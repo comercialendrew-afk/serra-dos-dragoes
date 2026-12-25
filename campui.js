@@ -99,7 +99,7 @@ function phaseEnd(win) {
 }
 function endAct(a) { // devolve true se a campanha cuidou do botão
   const f = S.phase; if (a === 'menu') { go('free'); return true; } if (!f) return false;
-  if (a === 'next') { S.pick = f.i + 1; if (f.i % 3 === 2) go('camp'); else playPhase(S.pick); } else if (a === 'again') UI.play(phaseMap(f), null, f); else if (a === 'sanct') { S.from = 'camp'; S.pick = null; go('sanct'); } else if (a === 'ending') story('end', () => go('home')); else if (a === 'camp') { S.pick = null; go('camp'); } return true;
+  if (a === 'next') { S.pick = f.i + 1; if (f.i % 3 === 2 || Tut.wants('sanct')) go('camp'); /* depois da fase 1 o tutorial passa pelo Santuário */ else playPhase(S.pick); } else if (a === 'again') UI.play(phaseMap(f), null, f); else if (a === 'sanct') { S.from = 'camp'; S.pick = null; go('sanct'); } else if (a === 'ending') story('end', () => go('home')); else if (a === 'camp') { S.pick = null; go('camp'); } return true;
 }
 
 // ---------- código de progresso ----------
@@ -108,16 +108,9 @@ $('pcopy').onclick = async () => { $('pcode').value = pack(); $('pcode').select(
 $('pload').onclick = () => {
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob($('pcode').value.trim())))), c = o.camp; if (o.v !== 1 || !c || typeof c.ph !== 'object' || !Array.isArray(c.eggs)) throw 0; const num = (v, m) => Math.max(0, Math.min(m, Math.floor(+v) || 0)), N = { ph: {}, esc: num(c.esc, 9999), up: {}, sp: {}, eggs: c.eggs.filter(t => TYPES.includes(t)), seen: {} };
-    PHASES.forEach((f, i) => { const p = c.ph[i]; if (p) N.ph[i] = { e: num(p.e, 10), s: num(p.s, 3), m: [!!(p.m || [])[0], !!(p.m || [])[1]] }; }); for (const p of PERKS) N.up[p.id] = num((c.up || {})[p.id], p.max); for (const t of TYPES) if ((c.sp || {})[t]) N.sp[t] = true; for (const k in STORY) if ((c.seen || {})[k]) N.seen[k] = true;
+    PHASES.forEach((f, i) => { const p = c.ph[i]; if (p) N.ph[i] = { e: num(p.e, 10), s: num(p.s, 3), m: [!!(p.m || [])[0], !!(p.m || [])[1]] }; }); for (const p of PERKS) N.up[p.id] = num((c.up || {})[p.id], p.max); for (const t of TYPES) if ((c.sp || {})[t]) N.sp[t] = true; for (const k of [...Object.keys(STORY), ...Tut.ids]) if ((c.seen || {})[k]) N.seen[k] = true;
     Camp.data = N; for (const m of MAPS) { store.stars[m.id] = num((o.stars || {})[m.id], 3); } saveCamp(); $('pmsg').textContent = 'Progresso carregado.'; if (S.screen === 'menu') go('home');
   } catch (e) { $('pmsg').textContent = 'Este código não é válido. Confira se copiou tudo.'; }
 };
 
-function boot(data) {
-  UI.ctl(); const r = data && data.run; if (r) { store.run = r; resumeRun(); } if (S.screen !== 'game') go('home');
-  new ResizeObserver(resize).observe(canvas.parentElement); $('load').remove(); requestAnimationFrame(frame);
-}
-// Se a página for atualizada no meio do jogo, volta ao começo da onda atual.
-const keepRun = () => S.screen !== 'game' || S.over ? {} : { run: S.running ? S.before : snapshot() };
-window.claude?.hot?.snapshot(keepRun);
-if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
+$('tutagain').onclick = () => { Tut.again(); $('guide').close(); UI.toast('O tutorial vai recomeçar na fase 1 da campanha.'); if (S.screen === 'menu') go('home'); };

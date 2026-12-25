@@ -20,7 +20,7 @@ const Gfx = {
   level: 2, auto: true, t: 0, n: 0, names: ['leve', 'médio', 'alto'],
   apply() {
     const l = this.level; if (world) for (const g of world.grass) g.count = Math.round(g.userData.full * [.15, .5, 1][l]);
-    const s = [1024, 2048, 2048][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
+    const s = [1024, 2048, 4096][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
   },
   tick(ms) { if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (++this.n < 90 && this.t < 5000) return; if (this.t / this.n > 30) { this.level--; this.apply(); UI.ctl(); } this.t = this.n = 0; },
 };
@@ -180,9 +180,9 @@ function tickDragon(d, dt) {
           .filter(h => h.ok).sort((a, b) => (b.f === e) - (a.f === e) || a.r - b.r).slice(0, s.targets);
         for (const { f } of hit) {
           if (!damage(f, s.dmg, el)) continue;
-          if (el === 'fire') { if (f.burnT <= 0 && f.hp > 0 && Math.random() < .6) cry(f, .8, 1.08); f.burnT = 2.5; f.burn = Math.max(f.burn, s.burn); continue; }
+          if (el === 'fire') { if (f.burnT <= 0 && f.hp > 0 && !f.imm.includes('fire')) { Snd.play('ignite', f); ache(f, 'burn', .1); } f.burnT = 2.5; f.burn = Math.max(f.burn, s.burn); continue; }
           f.slow = f.slowT > 0 ? Math.max(f.slow, s.slow) : s.slow; f.slowT = 1.9;
-          if (!f.def.boss && f.thaw <= 0 && Math.random() < s.freeze) { f.freezeT = 1.3; f.thaw = 4; Snd.play('freeze', f); }
+          if (!f.def.boss && f.thaw <= 0 && Math.random() < s.freeze) { f.freezeT = 1.3; f.thaw = 4; Snd.play('freeze', f); ache(f, 'cold', .15); }
           f.crackT = Math.min(f.crackT, .1 + Math.random() * .5);
         }
       }
@@ -251,7 +251,7 @@ const chest = e => V(e.x, .3 + e.model.height * .45, e.z);
 function chain(d, e, from) { // salta para o vizinho mais próximo, perdendo força
   let a = from.clone(), cur = e, dmg = d.st.dmg; const seen = new Set(); Snd.play('zap', e);
   for (let i = 0; i < d.st.targets && cur; i++) {
-    const b = chest(cur); lightning(a, b, .13 * (1 - i * .05)); FX.burst(b, 0xffffff, 0xffe14a, 6, 2.2, 1.4, .24); damage(cur, dmg, 'thunder'); cur.shockT = .22; seen.add(cur); a = b; dmg *= .86;
+    const b = chest(cur); lightning(a, b, .13 * (1 - i * .05)); FX.burst(b, 0xffffff, 0xffe14a, 6, 2.2, 1.4, .24); damage(cur, dmg, 'thunder'); jolt(cur, .5); seen.add(cur); a = b; dmg *= .86;
     let n = null, m = d.st.area; for (const f of S.foes) if (!seen.has(f) && f.hp > 0) { const q = Math.hypot(f.x - cur.x, f.z - cur.z); if (q < m) { m = q; n = f; } } cur = n;
   }
 }
@@ -280,7 +280,7 @@ function usePower(d) {
   if (d.type === 'fire') for (let i = 0; i < 16 * big; i++) after(.3 + i * .2, () => { const e = any(); if (!e) return; const q = world.at(e.d + e.v * e.dir * .55), x = q.x + FX.r(.5), z = q.z + FX.r(.5); throwOrb(V(x - 5, 15, z - 3), V(x, .3, z), .55, 0xff6a1a, .34, p => { Snd.play('boom', p, { rate: .85, vol: .8 }); explode(p.x, p.z, 1.7, s.dmg * 1.1 * big, 'fire', 8); for (const f of S.foes) if (!f.imm.includes('fire') && Math.hypot(f.x - p.x, f.z - p.z) < 2) { f.burnT = 3; f.burn = Math.max(f.burn, s.burn); } }); });
   else if (d.type === 'poison') { wide(170, 3, p => FX.emit({ x: p.x, y: .3 + Math.random(), z: p.z }, { x: .6, y: .25, z: 0 }, 2.4, 1.2, 3.6, 0xb8f04a, 0x3f7a12, .1)); Snd.play('splat', null, { vol: 1.5, rate: .6 }); for (const t of [.4, 1.6, 2.8]) after(t, () => { for (const e of S.foes) if (!e.imm.includes('poison')) { e.poison.set(d.type + 'P', { t: 6, dps: s.dmg * .9 * big }); e.slowT = 4; e.slow = Math.max(e.slowT > 0 ? e.slow : 0, .3); } else say(e, 'Imune', 'poison'); }); }
   else if (d.type === 'ice') { wide(260, 2.6, p => FX.emit({ x: p.x - 3, y: 4 + Math.random() * 3, z: p.z }, { x: 6, y: -3.4, z: 1 }, 1.5, .28, .12, 0xffffff, 0x9fe4ff, .6)); Snd.play('ice', null, { vol: 1.6, rate: .7 }); after(.6, () => { Snd.play('freeze', null, { vol: 1.5, rate: .8 }); for (const e of S.foes) { if (e.imm.includes('ice')) { say(e, 'Imune', 'ice'); continue; } damage(e, s.dmg * 1.5 * big, 'ice'); if (e.def.boss) { e.slowT = 4; e.slow = .6; } else { e.freezeT = 3 * big; e.thaw = 5; e.crackT = Math.random() * .4; } } }); }
-  else if (d.type === 'thunder') for (let i = 0; i < 18 * big; i++) after(.2 + i * .16, () => { const e = any(); if (!e) return; const b = chest(e); lightning(V(b.x + FX.r(1.5), 14, b.z + FX.r(1.5)), b, .24, .3); Snd.play(i % 4 ? 'zap' : 'boom', e, { rate: 1.2 }); explode(e.x, e.z, 1.2, s.dmg * 1 * big, 'thunder', 4); e.shockT = .3; });
+  else if (d.type === 'thunder') for (let i = 0; i < 18 * big; i++) after(.2 + i * .16, () => { const e = any(); if (!e) return; const b = chest(e); lightning(V(b.x + FX.r(1.5), 14, b.z + FX.r(1.5)), b, .24, .3); Snd.play(i % 4 ? 'zap' : 'boom', e, { rate: 1.2 }); explode(e.x, e.z, 1.2, s.dmg * 1 * big, 'thunder', 4); jolt(e, .5); });
   else if (d.type === 'twin') { d.fury = 8 * big; d.cd = 0; }
   else { const e = S.foes.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp)[0]; d.breath = 0; d.dive = { t: 0, e, a: V(d.perch.x, d.perch.y, d.perch.z), hit: false, x: e.x, z: e.z, dmg: s.dmg * 5 * big }; Snd.play('charge', d.perch, { rate: .7, vol: 1.6 }); }
   UI.dock(); return true;
@@ -364,6 +364,20 @@ function stun(d, t, ice) {
   d.cage = new THREE.Mesh(ice ? ICEG : CHAING, ice ? ICEM : CHAINM); d.cage.position.set(d.perch.x, d.perch.y + .8 * d.size, d.perch.z); d.cage.scale.set(1.25 * d.size, 1.15 * d.size, 1.45 * d.size); d.cage.rotation.y = d.yaw; scene.add(d.cage);
 }
 function unstun(d) { if (d.cage) { scene.remove(d.cage); d.cage = null; Snd.play('shatter', d.perch, { vol: .8 }); FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, 0x9fe4ff, 14, 3, .5); } d.stun = 0; }
+// Reações de dor: pain = [tipo, tempo até o próximo gemido]
+function ache(e, kind, wait = 0) { if (e.hp <= 0 || (e.ache === kind && e.acheT < 1.2)) return; e.ache = kind; e.acheT = wait; }
+function jolt(e, t) { if (e.hp <= 0 || e.imm.includes('thunder')) return; if (!(e.shockT > 0)) { Snd.play('buzz', e); moan(e, 'shock'); } e.shockT = Math.max(e.shockT || 0, t); }
+const EVERY = { burn: [1.1, 1.3], cold: [1.6, 1.8], sick: [1.5, 1.8] };
+function suffer(e, dt, pois) { // geme enquanto o efeito dura; o corpo e as partículas acompanham
+  const kind = e.freezeT > 0 ? null : e.burnT > 0 && !e.imm.includes('fire') ? 'burn' : pois ? 'sick' : e.slowT > 0 && !e.imm.includes('ice') ? 'cold' : null, h = e.model.height, at = (k, y) => ({ x: e.x + FX.r(k), y, z: e.z + FX.r(k) });
+  if (kind && kind !== e.ache) { e.ache = kind; e.acheT = Math.random() * .5; } if (!kind && e.freezeT <= 0) e.ache = null;
+  if (e.ache && (e.acheT -= dt) <= 0) { const [a, b] = EVERY[e.ache]; e.acheT = a + Math.random() * b; moan(e, e.ache, e.ache === 'cold' ? .75 : .9); }
+  e.pain = (e.pain || 0) + ((e.shockT > 0 ? 1 : kind === 'burn' ? .75 : kind === 'sick' ? .4 : 0) - (e.pain || 0)) * Math.min(1, dt * 9);
+  if (e.burnT > 0 && Math.random() < dt * 24) FX.emit(at(.24, .25 + Math.random() * h * .55), { x: 0, y: 1.7, z: 0 }, .5, .42, .05, 0xffd65a, 0xe0380a, 1); if (e.burnT > 0 && Math.random() < dt * 5) FX.emit(at(.2, h * .7), { x: .2, y: 1.3, z: 0 }, 1.1, .25, .8, 0x4a4040, 0x2a2424, 0);
+  if (pois && Math.random() < dt * 9) FX.emit(at(.28, .4 + Math.random() * h * .5), { x: 0, y: .8, z: 0 }, .8, .1, .24, 0xd8ff6a, 0x5a9a1a, .3);
+  if (kind === 'cold' && Math.random() < dt * 7) FX.emit(at(.25, h * .6), { x: .1, y: .3, z: .1 }, .9, .14, .5, 0xffffff, 0xa8dcf4, .1);
+  if (e.shockT > 0 && Math.random() < dt * 34) { const a = at(.32, .3 + Math.random() * h * .55), b = at(.32, .3 + Math.random() * h * .55); lightning(V(a.x, a.y, a.z), V(b.x, b.y, b.z), .035, .07); }
+}
 function tickFoe(e, dt) {
   e.sayT -= dt; e.thaw -= dt; e.burnT -= dt; e.slowT -= dt; e.freezeT -= dt;
   if (e.burnT > 0) damage(e, e.burn * dt, 'fire', true); else e.burn = 0;
@@ -398,10 +412,9 @@ function tickFoe(e, dt) {
   if (e.slowT > 0 || e.freezeT > 0) { if ((e.crackT -= dt) < 0) { e.crackT = e.freezeT > 0 ? .22 + Math.random() * .3 : .8 + Math.random() * 1.2; Snd.play('trec', e, { vol: e.freezeT > 0 ? 1 : .45 }); if (e.freezeT > 0) FX.burst(V(e.x, .9, e.z), 0xffffff, 0x8fdcff, 3, 1.2, .3, .16); } } else e.crackT = 9;
   if (e.hitT > 0) e.hitT -= dt;
   if (TOOL[e.type] && e.freezeT <= 0 && (e.toolT -= dt) < 0) { e.toolT = 2.5 + Math.random() * 5; e.hitT = .5; } if (e.hitT > 0 && e.hitT < .27 && !e.rang) { e.rang = true; Snd.play(TOOL[e.type], e, { vol: e.def.boss ? 1.5 : 1, rate: e.def.boss ? .7 : 1 }); } if (e.hitT <= 0) e.rang = false;
-  e.model.walk(e.walk, e.hitT > 0 ? Math.sin(e.hitT / .5 * Math.PI) : 0); e.model.root.position.set(e.x, .1, e.z); e.model.root.rotation.y = e.yaw;
+  suffer(e, dt, pois); e.model.walk(e.walk, e.hitT > 0 ? Math.sin(e.hitT / .5 * Math.PI) : 0, e.pain, e.shockT > 0 ? 1.6 : e.slowT > 0 && e.freezeT <= 0 && !e.imm.includes('ice') ? .7 : 0, S.time); e.model.root.position.set(e.x, .1, e.z); e.model.root.rotation.y = e.yaw;
   if (e.shockT > 0) e.shockT -= dt;
-  e.model.setMat(e.shockT > 0 ? MAT.shock : e.freezeT > 0 || (e.slowT > 0 && !pois && e.burnT <= 0) ? MAT.frozen : e.burnT > 0 ? MAT.burn : pois ? MAT.poison : MAT.base);
-  if (e.burnT > 0 && Math.random() < dt * 9) FX.emit({ x: e.x + FX.r(.2), y: .8, z: e.z + FX.r(.2) }, { x: 0, y: 1.6, z: 0 }, .45, .35, .05, 0xffd65a, 0xe0380a, 1);
+  e.model.setMat(e.shockT > 0 ? (Math.sin(S.time * 60) > -.3 ? MAT.shock : MAT.base) : e.freezeT > 0 || (e.slowT > 0 && !pois && e.burnT <= 0) ? MAT.frozen : e.burnT > 0 ? MAT.burn : pois ? MAT.poison : MAT.base);
   const f = Math.max(.001, e.hp / e.max); e.fg.scale.x = e.bw * f; e.fg.position.x = -e.bw * (1 - f) / 2;
 }
 
@@ -477,10 +490,16 @@ function resize() {
   if (tall === (camera.aspect < .95) && keep.base) { const z = keep.dist / keep.base; cam.dist = cam.base * z; cam.yaw = keep.yaw; if (z < .97) { cam.x = keep.x; cam.z = keep.z; } }
 }
 
-function draw() { if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
+function draw() { Post.fine = Gfx.level === 2; if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
 function tickKids(dt) { // passeiam aos pulinhos
   const n = world.nest; for (const k of S.kids) { k.t += dt; if (k.go > 0) { k.go -= dt; k.a += k.dir * dt * .38; } else if ((k.wait -= dt) < 0) { k.go = 1.2 + Math.random() * 1.6; k.wait = 2 + Math.random() * 4; if (Math.random() < .4) k.dir *= -1; } const x = n.x + Math.sin(k.a) * k.r, z = n.z + Math.cos(k.a) * k.r * .8, hop = k.go > 0 ? Math.abs(Math.sin(k.t * 8)) * .16 : 0, want = k.go > 0 ? k.a + k.dir * 1.57 : Math.atan2(camera.position.x - x, camera.position.z - z); k.m.root.position.set(x, Math.max(.05, world.height(x, z)) + hop, z); k.m.root.rotation.y += wrap(want - k.m.root.rotation.y) * Math.min(1, dt * 5); k.m.animate(k.t, 0, .1, k.go > 0 ? .55 : 0); }
   const g = S.egg; if (g) { g.t += dt; const a = Math.min(1, g.t / 2); g.m.rotation.z = Math.sin(g.t * (14 + a * 26)) * .16 * a; g.m.scale.setScalar(2.6 + a * .3); if (Math.random() < dt * 24 * a) FX.burst(g.m.position, 0xffffff, ELEM[g.type].color, 2, 2.4, 1.2, .3); if (g.t > 2.1) { const t = g.type; S.egg = null; scene.remove(g.m); g.done(t); } }
+}
+// Vida no ar de cada região: pólen, neve, fagulhas, vaga-lumes e cinza
+const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5] };
+function drift(dt) {
+  const [n, a, b, gl, s, vy] = AIR[S.map.id] || AIR.serra, menu = S.screen === 'menu', c = menu ? world.nest : { x: cam.x, z: cam.z }, R = menu ? 9 : Math.min(26, cam.dist * .6);
+  for (let k = dt * n * (calm ? .3 : 1); k > 0; k--) if (Math.random() < k) FX.emit({ x: c.x + FX.r(R), y: vy < 0 ? 4 + Math.random() * 5 : .4 + Math.random() * 2.5, z: c.z + FX.r(R * .75) }, { x: .25 + FX.r(.4), y: vy, z: FX.r(.3) }, 3.2 + Math.random() * 2, s, s * .7, a, b, gl);
 }
 let last = performance.now();
 function frame(t) {
@@ -492,8 +511,8 @@ function frame(t) {
   placeCamera(now); if (S.shake > 0 && !calm && S.screen === 'game' && !S.paused) { camera.position.x += FX.r(S.shake * .5); camera.position.y += FX.r(S.shake * .5); }
   for (const e of S.foes) e.bar.quaternion.copy(e.model.root.quaternion).invert().multiply(camera.quaternion);
   const sel = S.moving && S.hover && !S.hover.dragon ? S.hover : S.sel;
-  if (S.screen === 'game') for (const p of world.perches) if (!p.dragon) { const on = p === sel; p.ring.scale.setScalar(on ? 1.2 : 1 + (calm ? 0 : Math.sin(now * (S.moving ? 6 : 3) + p.x) * (S.moving ? .16 : .05))); p.ring.material.color.set(on ? 0xffffff : 0x4ff0d4); }
+  if (S.screen === 'game') for (const p of world.perches) if (!p.dragon) { const on = p === sel; const w = calm ? .5 : .5 + .5 * Math.sin(now * (S.moving ? 6 : 3) + p.x), t = S.running && !S.moving ? .55 : 1; p.ring.scale.setScalar(on ? 1.07 : 1 + w * .025); p.ring.material.color.set(on ? 0xffffff : 0x4ff0d4).multiplyScalar(on ? 1.5 : 1 + w * .7); p.glow.material.opacity = (on ? .5 : .16 + w * .16) * t; const k = .058 * (on ? 1.25 : 1) * (S.moving ? 1.15 : 1); p.mark.scale.set(k, k, 1); p.mark.position.y = .95 + (calm ? 0 : Math.sin(now * 2.4 + p.x) * .09); p.mark.material.opacity = t; }
   const rr = sel && (S.moving ? S.moving.st.range : sel.dragon ? !sel.dragon.fly && sel.dragon.st.range : UI.hoverRange); rangeRing.visible = rangeFill.visible = !!rr;
   if (rr) for (const m of [rangeRing, rangeFill]) { m.position.set(sel.x, .6, sel.z); m.scale.setScalar(rr); }
-  U.time.value = now; sky.position.copy(camera.position); UI.frame(real); Snd.frame(real); if (S.view !== 'camp' || S.screen !== 'menu') draw();
+  U.time.value = now; sky.position.copy(camera.position); UI.frame(real); Tut.tick(real); Snd.frame(real); if (Gfx.level && !S.paused) drift(real); if (S.view !== 'camp' || S.screen !== 'menu') draw();
 }

@@ -53,11 +53,11 @@ const UI = {
   dock() {
     const p = S.sel, el = $('dock');
     if (S.moving) {
-      el.innerHTML = `<header><h2>${icon(S.moving.type)} Para onde ele voa?</h2><button class="x" data-stay>${IC.x}Cancelar</button></header><p>Toque num rochedo livre, com anel brilhante. É de graça, mas só vale entre as ondas.</p>`;
+      el.innerHTML = `<header><h2>${icon(S.moving.type)} Para onde ele voa?</h2><button class="x" data-stay>${IC.x}Cancelar</button></header><p>Toque numa pedra livre, com contorno brilhante e o símbolo do dragão. É de graça, mas só vale entre as ondas.</p>`;
     } else if (!p) {
       const w = S.running ? S.wave : S.wave + 1, T = S.track, ms = S.phase ? `<ul class="ms mini" aria-label="Missões">${S.phase.mis.map(m => { const bad = (m[0] === 'touch' || m[0] === 'maxd' || m[0] === 'no') && !misOk(m, T), ok = !['touch', 'maxd', 'no', 'gold'].includes(m[0]) && misOk(m, T); return `<li class="${bad ? 'bad' : ''}">${TICK(ok)}${misText(m)}${bad ? '<small>perdida</small>' : ''}</li>`; }).join('')}</ul>` : '';
       el.innerHTML = S.running ? `<div class="wv"><div><h2>Onda ${w}</h2><p>${S.spotted.length ? 'Avistados até agora' : 'Os vigias observam a estrada'}</p><ul class="foes">${S.spotted.map(t => `<li>${ENEMIES[t].name}${t === 'hunter' ? '<small>imunidade muda</small>' : ENEMIES[t].imm.map(i => `<small>imune ${icon(i)}</small>`).join('')}</li>`).join('')}</ul></div>${ms}</div>`
-        : `<div class="wv"><div><h2>O que os vigias contam</h2>${hintFor(w).map(h => `<p class="hint">${h}</p>`).join('')}<p class="how">${S.dragons.length ? 'Toque num dragão para evoluir ou mover.' : 'Toque num rochedo com anel brilhante para chamar um dragão.'}</p></div>${ms}</div>`;
+        : `<div class="wv"><div><h2>O que os vigias contam</h2>${hintFor(w).map(h => `<p class="hint">${h}</p>`).join('')}<p class="how">${S.dragons.length ? 'Toque num dragão para evoluir ou mover.' : 'Toque numa pedra com o símbolo do dragão para colocar um dragão ali.'}</p></div>${ms}</div>`;
     } else if (!p.dragon) {
       el.innerHTML = `<header><h2>Chamar dragão</h2><p>Cada dragão em campo encarece o próximo.</p><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row six">${TYPES.map(t => {
         if (!Camp.has(t)) return `<div class="card lk"><span class="t">${LOCK}<b>${ELEM[t].name}</b></span><span class="d">Ovo com o chefe: ${REGIONS.find(r => r.gift === t).name}</span></div>`;

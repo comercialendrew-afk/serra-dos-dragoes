@@ -75,18 +75,26 @@ const Post = (() => {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), tri = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tri.frustumCulled = false; sc.add(tri);
   const mk = (fs, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;' + fs });
   const T = () => ({ t: { value: null } }), rt = o => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, ...o });
-  const main = rt({ samples: 4 }), A = [rt(), rt(), rt()], B = [rt(), rt(), rt()];
+  const main = rt({ samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }), aoT = new THREE.WebGLRenderTarget(4, 4), A = [rt(), rt(), rt()], B = [rt(), rt(), rt()];
   const bright = mk('uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*p;c+=min(texture2D(t,u+o).rgb,vec3(8.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.25,2.6,l),1.);}', { ...T(), p: { value: new THREE.Vector2() } });
   const blur = mk('uniform vec2 p;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+p*1.385).rgb+texture2D(t,u-p*1.385).rgb)*.316;c+=(texture2D(t,u+p*3.231).rgb+texture2D(t,u-p*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}', { ...T(), p: { value: new THREE.Vector2() } });
-  const out = mk(`uniform sampler2D b0,b1,b2;void main(){vec3 c=texture2D(t,u).rgb+(texture2D(b0,u).rgb+texture2D(b1,u).rgb+texture2D(b2,u).rgb)*.3;float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.12),0.);vec2 q=u-.5;c*=1.-dot(q,q)*.55;gl_FragColor=vec4(c,1.);
+  // Sombra de contato: escurece cantos e o chão sob patas, pedras e folhas, a partir da profundidade
+  const ao = mk(`uniform vec2 px;uniform float th,as;float Z(vec2 q){float k=textureLod(t,q,0.).r*2.-1.;return 260./(260.5-k*259.5);}vec3 P(vec2 q){float z=Z(q);return vec3((q*2.-1.)*vec2(as,1.)*th*z,z);}
+    void main(){vec3 p=P(u);if(p.z>90.){gl_FragColor=vec4(1.);return;}vec3 a=P(u+vec2(px.x,0.))-p,b=p-P(u-vec2(px.x,0.)),c=P(u+vec2(0.,px.y))-p,d=p-P(u-vec2(0.,px.y));vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));if(N.z>0.)N=-N;
+    float R=1.1,sr=min(.12,R/(2.*th*p.z)),an=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.283,o=0.;for(int i=0;i<12;i++){float f=float(i),q=sqrt((f+.5)/12.),g=f*2.4+an;vec3 v=P(u+vec2(cos(g)/as,sin(g))*q*sr)-p;float l=length(v)+1e-4;o+=max(dot(v,N)/l-.16,0.)*max(0.,1.-l*l/(R*R*1.6));}
+    gl_FragColor=vec4(vec3(max(0.,1.-o/12.*2.3)),1.);}`, { ...T(), px: { value: new THREE.Vector2() }, th: { value: 1 }, as: { value: 1 } });
+  const out = mk(`uniform sampler2D b0,b1,b2,ao;uniform vec2 px;uniform float on;void main(){vec3 c=texture2D(t,u).rgb;
+    if(on>.5){vec3 n=(texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb)*.25;c=max(c+clamp((c-n)*.35,-.12,.12),0.);vec2 h=px*1.5;float k=(texture2D(ao,u+h).r+texture2D(ao,u-h).r+texture2D(ao,u+vec2(h.x,-h.y)).r+texture2D(ao,u+vec2(-h.x,h.y)).r)*.25;c*=mix(vec3(.16,.13,.24),vec3(1.),mix(1.,k,.8));}
+    c+=(texture2D(b0,u).rgb+texture2D(b1,u).rgb+texture2D(b2,u).rgb)*.3;float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.12),0.);vec2 q=u-.5;c*=1.-dot(q,q)*.55;gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-  }`, { ...T(), b0: { value: null }, b1: { value: null }, b2: { value: null } });
-  const pass = (r, m, src, dst) => { tri.material = m; m.uniforms.t.value = src.texture; r.setRenderTarget(dst); r.render(sc, cam); };
+  }`, { ...T(), b0: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: aoT.texture }, px: { value: new THREE.Vector2() }, on: { value: 1 } });
+  const pass = (r, m, src, dst) => { tri.material = m; m.uniforms.t.value = src.texture || src; r.setRenderTarget(dst); r.render(sc, cam); };
   return {
-    size(w, h) { main.setSize(w, h); for (let i = 0; i < 3; i++) { const k = 4 << i; A[i].setSize(Math.max(1, w / k | 0), Math.max(1, h / k | 0)); B[i].setSize(A[i].width, A[i].height); } },
+    fine: true, // oclusão e nitidez só na qualidade alta
+    size(w, h) { main.setSize(w, h); aoT.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1)); out.uniforms.px.value.set(1 / w, 1 / h); ao.uniforms.px.value.set(1 / w, 1 / h); for (let i = 0; i < 3; i++) { const k = 4 << i; A[i].setSize(Math.max(1, w / k | 0), Math.max(1, h / k | 0)); B[i].setSize(A[i].width, A[i].height); } },
     render(r, scene, camera) {
-      r.setRenderTarget(main); r.render(scene, camera);
+      r.setRenderTarget(main); r.render(scene, camera); out.uniforms.on.value = this.fine ? 1 : 0; if (this.fine) { ao.uniforms.th.value = Math.tan(camera.fov * Math.PI / 360); ao.uniforms.as.value = camera.aspect; pass(r, ao, main.depthTexture, aoT); }
       for (let i = 0; i < 3; i++) {
         if (!i) { bright.uniforms.p.value.set(1 / main.width, 1 / main.height); pass(r, bright, main, A[0]); }
         const s = i ? A[i - 1] : A[0], p = blur.uniforms.p.value; p.set(1 / s.width, 0); pass(r, blur, s, B[i]); p.set(0, 1 / B[i].height); pass(r, blur, B[i], A[i]); out.uniforms['b' + i].value = A[i].texture;

@@ -207,3 +207,9 @@
 - `game-sound-effects/package/public/sounds/sci-fi-sounds/thrusterFire_002.mp3`
 - `game-sound-effects/package/public/sounds/sci-fi-sounds/thrusterFire_003.mp3`
 - `game-sound-effects/package/public/sounds/sci-fi-sounds/thrusterFire_004.mp3`
+- `game-sound-effects/package/public/sounds/freesound/bee-1.mp3`
+- `game-sound-effects/package/public/sounds/freesound/bee-3.mp3`
+- `game-sound-effects/package/public/sounds/freesound/burp-1.mp3`
+- `game-sound-effects/package/public/sounds/freesound/burp-3.mp3`
+- `game-sound-effects/package/public/sounds/opengameart/scream-1.mp3`
+- `game-sound-effects/package/public/sounds/opengameart/whoosh-1.mp3`
