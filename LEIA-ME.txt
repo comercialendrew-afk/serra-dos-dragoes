@@ -1,0 +1,14 @@
+SERRA DOS DRAGOES
+
+PARA JOGAR
+  Dois cliques em jogar.bat (precisa do Node.js: https://nodejs.org)
+  O navegador abre sozinho. Deixe a janela preta aberta enquanto joga.
+
+PARA CONTINUAR EDITANDO COM O CLAUDE
+  1. Dois cliques em editar-com-claude.bat
+  2. Na primeira vez, entre com a sua conta.
+  3. Escreva: leia o CLAUDE.md e publique o jogo no GitHub Pages
+
+  Se o Claude Code nao estiver instalado, a janela mostra o comando.
+
+A pasta "conversa" guarda nosso historico. Ela nao vai para o GitHub.

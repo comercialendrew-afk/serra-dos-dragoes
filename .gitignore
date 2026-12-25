@@ -1,0 +1,9 @@
+# a conversa fica só no seu computador, fora do GitHub
+conversa/
+node_modules/
+ferramentas/som/out*/
+ferramentas/som/mus/
+ferramentas/som/*_sfx/
+ferramentas/som/game-sound-effects/
+*.png
+*.f32

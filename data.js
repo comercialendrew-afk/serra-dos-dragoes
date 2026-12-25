@@ -1,0 +1,155 @@
+// Tudo que define o balanceamento do jogo mora aqui.
+const ELEMS = ['fire', 'poison', 'ice'];
+const ELEM = {
+  fire:   { name: 'Fogo',   color: 0xff6a1f, css: '#ff8a4a' },
+  poison: { name: 'Veneno', color: 0x8fd12a, css: '#a9dd4c' },
+  ice:    { name: 'Gelo',   color: 0x6fd6ff, css: '#8fdcff' },
+  thunder: { name: 'Trovão', color: 0xffe14a, css: '#ffe56a' },
+  twin:   { name: '2 Cabeças', color: 0xff8ac0, css: '#ffa6cf' },
+  night:  { name: 'Sombra', color: 0xa078ff, css: '#c0a8ff' },
+};
+const ICON = {
+  thunder: '<path d="M14 2L5 13.5h5.5L9 22l10-12.5h-6z"/>',
+  twin: '<path d="M7 2c.7 3 3.6 4.5 3.6 8.5a4.3 4.3 0 0 1-8.6 0C2 9 2.7 7.6 3.5 7c0 1.3.6 2 1.3 2C5.6 7 5 5 7 2zM17 9l1 3 3-.6-2 2.6 2 2.6-3-.6-1 3-1-3-3 .6 2-2.6-2-2.6 3 .6z"/>',
+  night: '<path d="M14 2a10 10 0 1 0 8 14.5A9 9 0 0 1 14 2zm4 3l.9 2.1L21 8l-2.1.9L18 11l-.9-2.1L15 8l2.1-.9z"/>',
+  fire: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 1-3 0-6 2-10z"/>',
+  poison: '<path d="M12 2c4 6 6 9 6 13a6 6 0 0 1-12 0c0-4 2-7 6-13z"/>',
+  ice: '<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+};
+const icon = e => `<svg class="ic" viewBox="0 0 24 24" fill="currentColor" style="color:${ELEM[e].css}" role="img" aria-label="${ELEM[e].name}">${ICON[e]}</svg>`;
+
+const DRAGONS = {
+  fire: {
+    name: 'Dragão de Fogo', cost: 110, dmg: 17, rate: 1.15, range: 6, area: 0.42, burn: 5,
+    text: 'Labareda em cone. Dano alto e queimadura.', tag: 'Labareda',
+    tracks: ['Calor', 'Labareda', 'Multidão'],
+  },
+  poison: {
+    name: 'Dragão de Veneno', cost: 130, dmg: 9, rate: 2.3, range: 7, area: 1.5,
+    text: 'Cospe poças tóxicas. O veneno ignora armadura.', tag: 'Poça tóxica',
+    tracks: ['Toxina', 'Tamanho da poça', 'Multidão'],
+  },
+  ice: {
+    name: 'Dragão de Gelo', cost: 100, dmg: 8, rate: 1.4, range: 5.6, area: 0.5, slow: 0.45, freeze: 0.1,
+    text: 'Sopro que deixa lento e às vezes congela.', tag: 'Congela',
+    tracks: ['Frio', 'Nevasca', 'Multidão'],
+  },
+  thunder: {
+    name: 'Dragão do Trovão', cost: 150, dmg: 23, rate: 1.55, range: 6.4, area: 2.3,
+    text: 'Raio que salta entre inimigos. Fere mais quem veste metal.', tag: 'Raio que salta',
+    tracks: ['Voltagem', 'Alcance do raio', 'Saltos'],
+  },
+  twin: {
+    name: 'Dragão de Duas Cabeças', cost: 210, dmg: 15, rate: .8, range: 6, area: .44, burn: 4, slow: .4, freeze: .07, elems: ['fire', 'ice'],
+    text: 'Uma cabeça de fogo e outra de gelo. Usa a que o alvo não resiste.', tag: 'Fogo e gelo',
+    tracks: ['Fúria', 'Sopro', 'Multidão'],
+  },
+  night: {
+    name: 'Sombra da Noite', cost: 270, dmg: 66, rate: 3.1, range: 8.8, area: 1.15, mode: 1,
+    text: 'Plasma de longe que explode. Dano extra em quem está com a vida cheia.', tag: 'Plasma explosivo',
+    tracks: ['Plasma', 'Explosão', 'Multidão'],
+  },
+};
+const MAXUP = 4;
+const POWER = [1, 1.45, 2.1, 3, 4.2];
+const CROWD = [2, 3, 5, 7, 10];
+const UPCOST = [0.5, 0.8, 1.25, 1.9];
+// Economia: o ouro vem de derrubar invasores e vencer ondas; cada dragão em campo encarece o próximo.
+const ECON = { start: 170, grow: .2, wave: w => 15 + w * 4, sell: .6 };
+const DIFFS = [
+  { name: 'Aprendiz', hp: .7, gold: 1.25, text: 'Invasores mais fracos e mais ouro.' },
+  { name: 'Guerreiro', hp: .85, gold: 1.1, text: 'Ouro contado. Cada escolha pesa.' },
+  { name: 'Lenda', hp: 1, gold: 1, text: 'Para quem já venceu. Quase sem margem de erro.' },
+];
+const TYPES = Object.keys(DRAGONS); for (const t of TYPES) DRAGONS[t].elems ??= [t];
+// Cinco formas: muda a cada 3 melhorias
+const STAGES = ['Filhote', 'Jovem', 'Adulto', 'Ancião', 'Lendário'];
+const STAGE_BONUS = [1, 1.1, 1.22, 1.42, 1.7];
+const stageOf = up => Math.floor((up[0] + up[1] + up[2]) / 3);
+// Poder especial: liberado na forma Ancião, usado com um toque durante a onda
+const POWER_STAGE = 3, POWER_CD = [0, 0, 0, 45, 32];
+const POWERS = {
+  fire: { name: 'Chuva de fogo', text: 'Meteoros caem sobre os invasores em todo o mapa.' },
+  poison: { name: 'Névoa venenosa', text: 'Envenena e atrasa todos os inimigos do mapa.' },
+  ice: { name: 'Nevasca', text: 'Congela todos por 3 segundos. O chefe só fica lento.' },
+  thunder: { name: 'Tempestade', text: 'Raios caem sem parar por 3 segundos.' },
+  twin: { name: 'Fúria dupla', text: 'As duas cabeças atacam sem parar por 8 segundos.' },
+  night: { name: 'Mergulho sombrio', text: 'Mergulha no inimigo mais forte e explode com dano enorme.' },
+};
+const MODES = ['primeiro', 'mais forte', 'mais perto'];
+
+// imm = imune, res = recebe metade do dano
+const ENEMIES = {
+  goblin:   { name: 'Goblin', hp: 40, speed: 2.4, armor: 0, gold: 4, imm: [], text: 'Fraco, mas rápido e em bando.' },
+  soldier:  { name: 'Soldado', hp: 75, speed: 1.6, armor: 3, gold: 6, imm: [], weak: ['thunder'], text: 'A armadura reduz os golpes, mas atrai raios.' },
+  shaman:   { name: 'Xamã goblin', hp: 85, speed: 1.6, armor: 0, gold: 10, imm: [], text: 'Cura os aliados próximos.' },
+  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], text: 'Sem carne para envenenar.' },
+  salaman:  { name: 'Cavaleiro Salamandra', hp: 105, speed: 1.5, armor: 3, gold: 9, imm: ['fire'], weak: ['thunder'], text: 'Armadura forjada em lava, mas metal atrai raio.' },
+  yeti:     { name: 'Yeti', hp: 130, speed: 1.5, armor: 0, gold: 9, imm: ['ice'], text: 'Nasceu na nevasca.' },
+  ogre:     { name: 'Ogro', hp: 330, speed: 1.05, armor: 2, gold: 20, imm: [], res: ['ice'], text: 'Enorme. O gelo faz só metade.' },
+  golem:    { name: 'Golem', hp: 620, speed: 0.85, armor: 6, gold: 38, imm: ['poison'], res: ['fire', 'thunder'], steal: 2, text: 'Pedra viva: fogo e raio fazem só metade. Leva dois ovos.' },
+  hunter:   { name: 'Caçador de Dragões', hp: 1700, speed: 0.9, armor: 4, gold: 120, imm: ['fire'], boss: true, steal: 3, text: 'Chefe. A imunidade muda a cada 5 segundos. Leva três ovos.' },
+};
+const TIERS = ['I', 'II', 'III'];
+const TIER_HP = [1, 1.25, 1.55];
+const TIER_ARMOR = [0, 1, 3];
+const tierOf = w => w >= 9 ? 2 : w >= 5 ? 1 : 0;
+
+const MAPS = [
+  {
+    id: 'serra', name: 'Serra do Ninho', level: 'Fácil', fav: 'fire',
+    dragon: { fire: 1.15, thunder: 1.1 }, enemy: { goblin: { speed: 1.1 } }, special: 'skeleton', alt: 'salaman', hp: 1,
+    text: 'Desfiladeiro verde. O capim seco alimenta o fogo; goblins correm mais.',
+    pts: [[-27,-6],[-17,-7],[-9,-2],[-13,6],[-4,9],[3,3],[0,-6],[9,-9],[15,-3],[12,5],[19,8]],
+    col: { path: 0xc9a26a, low: 0x6f9b3f, high: 0x4f7a35, rock: 0x8b7d6e, top: 0xf2f0e6, pool: 0x3f9fb5 },
+    sky: ['#4f9cc4', '#f6dfb0'], fog: 0xdfd9b8, sun: 0xffe2b0, amb: 0xbfe0ff, gnd: 0x6b6a3a, prop: 'pine', propCol: 0x3f6f38,
+  },
+  {
+    id: 'pico', name: 'Pico Gelado', level: 'Médio', fav: 'ice',
+    dragon: { ice: 1.35, fire: 0.8 }, enemy: { yeti: { hp: 1.25 } }, special: 'yeti', alt: 'salaman', hp: .92,
+    text: 'Nevasca eterna. O gelo ganha força, o fogo perde. Yetis são mais resistentes.',
+    pts: [[-27,8],[-18,8],[-14,0],[-16,-8],[-7,-9],[-5,0],[-3,8],[6,8],[7,0],[9,-8],[17,-7],[19,2]],
+    col: { path: 0xa9a7b4, low: 0xe9f1f6, high: 0xcfe0ea, rock: 0x74839a, top: 0xffffff, pool: 0x8fd8ee },
+    sky: ['#5d86b0', '#e8f0f2'], fog: 0xdbe6ec, sun: 0xfff1dc, amb: 0xc5dcf5, gnd: 0x8b98ad, prop: 'pine', propCol: 0x4e7f7c,
+  },
+  {
+    id: 'cratera', name: 'Cratera Rubra', level: 'Difícil', fav: 'fire',
+    dragon: { fire: 1.35, night: 1.15, ice: 0.75 }, enemy: { salaman: { hp: 1.25 } }, special: 'salaman', alt: 'skeleton', hp: .95,
+    text: 'Rios de lava. Fogo muito forte, gelo derrete. Salamandras são mais resistentes.',
+    pts: [[-27,0],[-19,-7],[-7,-10],[7,-9.5],[17,-5],[16,5],[5,9.5],[-8,8.5],[-12,2],[-5,-2.5],[4,0]],
+    col: { path: 0xd6b49c, low: 0x75606a, high: 0x5f4d59, rock: 0x86707a, top: 0x8c4a3a, pool: 0xff6a1a },
+    sky: ['#3b1a24', '#e0683a'], fog: 0xb0604a, sun: 0xffd2a8, amb: 0xffdccf, gnd: 0x9a4a38, prop: 'spike', propCol: 0x2f2529, hotPool: true,
+  },
+  {
+    id: 'pantano', name: 'Pântano da Névoa', level: 'Difícil', fav: 'poison',
+    dragon: { poison: 1.35, thunder: 1.2, fire: 0.85 }, enemy: { goblin: { speed: 1.15, hp: 1.2 }, skeleton: { hp: 1.2 } }, special: 'skeleton', alt: 'yeti', hp: 1.12,
+    text: 'Brejo tóxico. Veneno muito forte, fogo úmido. Goblins e esqueletos são mais perigosos.',
+    pts: [[-27,-9],[-16,-9],[-10,-3],[-16,3],[-12,10],[-3,8],[-1,0],[4,-8],[13,-8],[11,1],[18,6]],
+    col: { path: 0x94805a, low: 0x5a7347, high: 0x46603f, rock: 0x646a58, top: 0x9aa884, pool: 0x5f8f4e },
+    sky: ['#4b6f68', '#cfd6a0'], fog: 0xa9b78e, sun: 0xfff0c0, amb: 0xc8e6c4, gnd: 0x4d5b36, prop: 'mushroom', propCol: 0xb0503f,
+  },
+];
+
+const WAVES = 12;
+// Cada grupo: [tipo, quantidade, intervalo entre eles, atraso inicial]
+function waveFor(map, w) {
+  const S = map.special, A = map.alt;
+  const table = [
+    [['goblin', 8, .9, 0]],
+    [['goblin', 8, .7, 0], ['soldier', 4, 1.3, 5]],
+    [['soldier', 9, 1.1, 0]],
+    [[S, 6, 1.2, 0], ['goblin', 10, .6, 4]],
+    [['goblin', 18, .5, 0], ['shaman', 1, 1, 3], ['soldier', 5, 1.1, 7]],
+    [['soldier', 9, .9, 0], [S, 7, 1.1, 5]],
+    [['ogre', 2, 4, 0], [A, 8, 1, 3]],
+    [[S, 12, .8, 0], ['shaman', 2, 4, 2]],
+    [['goblin', 24, .4, 0], ['soldier', 10, .8, 6]],
+    [['ogre', 4, 3, 0], [A, 10, .9, 2], ['shaman', 2, 4, 4]],
+    [['golem', 2, 7, 0], [S, 13, .8, 3]],
+    [['soldier', 12, .8, 0], ['hunter', 1, 1, 7], [A, 10, .9, 9]],
+  ];
+  if (w <= WAVES) return table[w - 1];
+  const k = 1 + (w - WAVES) * .07;
+  return table[4 + (w - WAVES - 1) % 8].map(([t, n, g, d]) => [t, Math.round(n * k), g * .9, d]);
+}
+const hpScale = (map, w) => map.hp * Math.pow(1.085, w - 1) * TIER_HP[tierOf(w)];
