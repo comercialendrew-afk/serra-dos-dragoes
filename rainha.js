@@ -51,7 +51,8 @@ S.fest = null;
 function clearFest() { const F = S.fest; if (!F) return; S.fest = null; for (const f of F.fly) dropModel(f.m.root); }
 function thanks() {
   clearTale(); S.view = 'thanks'; S.kidsOn = false; S.show = { t: 'queen', s: 4 }; UI.menuMap = { ...MAPS[0], sky: ['#5a7fc0', '#ffcf9a'], fog: 0xf0cfa8, sun: 0xffd9a0 }; UI.menu(); document.body.dataset.v = 'thanks'; for (const e of world.eggs) e.visible = false;
-  const fly = TYPES.map((t, i) => { const m = dragonModel(t, 4); m.root.scale.setScalar(.62); scene.add(m.root); return { m, a: i / TYPES.length * 6.283, y: 5.2 + (i % 3) * 1.1, t: i * 1.3 }; });
+  const fly = TYPES.map((t, i) => { const m = dragonModel(t, 4); m.root.scale.setScalar(.62); scene.add(m.root); return { m, a: i / (TYPES.length + 1) * 6.283, y: 5.2 + (i % 3) * 1.1, t: i * 1.3 }; });
+  { const I = ironModel(); I.air = 1; I.rider.visible = I.armor.visible = false; I.root.scale.setScalar(.6); scene.add(I.root); fly.push({ m: { root: I.root, animate: t => I.walk(0, 0, 0, 0, t) }, a: TYPES.length / (TYPES.length + 1) * 6.283, y: 6, t: 4 }); } // o dragão que o Caçador prendia no ferro, agora livre
   for (let i = 0; i < 6; i++) { const m = dragonModel(TYPES[i], 0); m.root.scale.setScalar(.66); scene.add(m.root); S.kids.push({ m, a: i * 1.05 + .3, r: 2.6 + (i % 3) * .7, t: i * 1.7, go: 0, wait: i * .5, dir: i % 2 ? 1 : -1 }); }
   const D = Camp.data, stars = Object.values(D.ph).reduce((s, p) => s + p.s, 0), el = $('thanksbox');
   el.innerHTML = `<h2>Obrigado por chegar até aqui</h2>

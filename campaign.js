@@ -156,10 +156,14 @@ const STORY = {
     ['O riso do Caçador', 'O ferro se parte, e o dragão preso dentro dele sobe, livre. No chão, o Caçador ri baixo: “Vocês chegaram tarde. Ele já acordou.”'],
     ['A serra se abre', 'O cume treme e racha até a raiz. Da fenda vem um brilho azul e um frio antigo. Os ovos roubados estão lá embaixo.'],
   ],
-  r7: [['Um vale sem sol', 'O Colosso virou cacos, e a gruta termina num vale coberto de ossos. Aqui vive o Devorador, o dragão que come o que ainda não nasceu. Foi para ele que o Caçador trabalhou.']],
+  r7: [
+    ['Um vale sem sol', 'O Colosso virou cacos, e a gruta termina num vale coberto de ossos. Aqui vive o Devorador, o dragão que come o que ainda não nasceu. Foi para ele que o Caçador trabalhou.'],
+    ['O medo do Caçador', '“O Caçador já foi guardião, como você”, conta a Rainha. “O Devorador prometeu poupar a vida dele enquanto não faltassem ovos. Ele teve medo e aceitou.”'],
+  ],
   end: [
     ['O Devorador caiu', 'O chão para de tremer. No escuro onde ele dormia, pequenas luzes se acendem uma a uma: são os ovos roubados, e ainda estão quentes.'],
-    ['O caminho de volta', 'Os dragões descem a serra a noite inteira, cada um com um ovo. Quando o sol nasce, não sobra um só ninho vazio.'],
+    ['O Caçador', 'Na beira da fenda, o Caçador espera sem armas. A Rainha não o acorrenta: manda que ele refaça, um a um, todos os ninhos que esvaziou.'],
+    ['O caminho de volta', 'Os dragões descem a serra a noite inteira, cada um com um ovo. O que vivia preso no ferro vai na frente, abrindo o caminho. Quando o sol nasce, não sobra um só ninho vazio.'],
     ['A serra respira', 'Os ovos que você salvou cresceram e voam ao lado dela. A Rainha olha para você, guardião, e baixa a cabeça.'],
   ],
 };

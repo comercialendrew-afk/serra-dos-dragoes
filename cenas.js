@@ -116,7 +116,7 @@ const TALES = {
   r5: { i: 14, boss: 'warden', star: 'queen', pal: [0xd8d0e8, 0x5a5468, .3], flyby: true },
   r6: { i: 17, boss: 'hunter', star: 'fire', pal: [0xd0c0ff, 0x4a3a78, .5], freed: true },
   r7: { i: 20, boss: 'geode', star: 'ice', pal: [0xf0d8ff, 0x7a4ad0, 1] },
-  end: { i: 24, boss: 'devourer', star: 'queen', pal: [0xffe9b0, 0xff8a4a, 1.4] },
+  end: { i: 24, boss: 'devourer', star: 'queen', pal: [0xffe9b0, 0xff8a4a, 1.4], freed: true },
 };
 const FALL_AT = 1.5, FLY_IN = 2.3, FLY_T = 2.2;
 S.tale = null;

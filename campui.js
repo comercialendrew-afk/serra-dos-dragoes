@@ -72,7 +72,7 @@ function playPhase(i) { const f = PHASES[i], key = 'r' + f.r; S.diff = store.dif
 
 // ---------- história ----------
 function story(key, then, again) {
-  const L = STORY[key]; let i = 0; Camp.data.seen[key] = true; saveCamp(); const stage = () => { if (TALES[key] && i === 0) return tale(key); if (i > 1 || i === 1 && key !== 'end') return; clearTale(); S.view = 'home'; S.kidsOn = false; S.show = { t: 'queen', s: 4 }; UI.menuMap = key === 'end' ? MAPS[0] : CUME; UI.menu(); };
+  const L = STORY[key]; let i = 0; Camp.data.seen[key] = true; saveCamp(); const stage = () => { if (TALES[key] && i === 0) return tale(key); if (i && (key !== 'end' || i !== 2)) return; /* no final, a página do Caçador ainda é no covil */ clearTale(); S.view = 'home'; S.kidsOn = false; S.show = { t: 'queen', s: 4 }; UI.menuMap = key === 'end' ? MAPS[0] : CUME; UI.menu(); };
   const draw = () => { stage(); document.body.dataset.v = 'story'; resize(); $('story').innerHTML = `<div><h2>${L[i][0]}</h2><p>${L[i][1]}</p></div><div class="acts"><button data-s="skip" ${L.length < 2 ? 'hidden' : ''}>Pular</button><button class="main" data-s="next">${i < L.length - 1 ? 'Continuar' : again ? 'Voltar' : key === 'end' ? 'Continuar' : 'Vamos'}</button></div>`; $('story').querySelector('.main').focus(); };
   $('story').onclick = e => { const s = e.target.dataset.s; if (!s) return; if (s === 'skip' || ++i >= L.length) return then(); draw(); }; draw();
 }
