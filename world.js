@@ -36,7 +36,7 @@ function buildWorld(map) {
   cand.sort((a, b) => b.cover - a.cover);
   const was = []; for (const c of cand) if (was.length < 11 && was.every(p => Math.hypot(p.x - c.x, p.z - c.z) > 4.7)) was.push(c); // disposição antiga, para partidas salvas
   // Poucas pedras, proporcionais ao trajeto e bem espalhadas
-  const many = Math.max(map.id === 'fortaleza' || map.id === 'cume' ? 7 : 5, Math.min(8, Math.round(len / 11.5))), perches = [];
+  const many = Math.max(['fortaleza', 'cume', 'gruta', 'covil'].includes(map.id) ? 7 : 5, Math.min(8, Math.round(len / 11.5))), perches = [];
   for (let gap = 7.6; perches.length < many && gap > 4.6; gap -= .4) for (const c of cand) if (perches.length < many && perches.every(p => Math.hypot(p.x - c.x, p.z - c.z) > gap)) perches.push({ ...c });
 
   const pools = [];
@@ -134,7 +134,7 @@ function buildWorld(map) {
     const at2 = (a, k, y) => V(Math.cos(a) * ro(a) * k, y, Math.sin(a) * ro(a) * k), rock = (a, k, y, s, sy = 1) => parts.push(P(G_.rock, wall, at2(a, k, y), V(s * 1.15, s * sy, s), [a * 3, a, s * 5]));
     const nB = { boulders: 11, steps: 4, moss: 6, runes: 2, roots: 4 }[ex] ?? 5; for (let i = 0; i < nB; i++) rock(sd * 3 + i * 6.283 / nB + (i % 3) * .2, ex === 'boulders' ? 1.12 + (i % 2) * .22 : 1.22, ex === 'boulders' ? -.5 - (i % 3) * .28 : -.95, (ex === 'boulders' ? .42 : .24) + ((i * 7 + kd) % 4) * .07);
     if (ex === 'steps') for (let i = 0; i < 3; i++) parts.push(P(G_.rock, (x, y, z) => wall(x, y, z).lerp(topC, .3), at2(sd + i * .16, 1.2 + i * .26, -.42 - i * .3), V(.58 - i * .05, .2, .46), [0, -sd - i * .16, 0]));
-    if (ex === 'crystal') for (let i = 0; i < 9; i++) { const a = sd + (i % 3) * 2.1 + i * .13, b = at2(a, 1.06, -.75 + (i % 2) * .15), l = .45 + (i * 5 % 4) * .16, c = map.hotPool ? [0xc4380a, 0xffc04a] : snow0 ? [0x5aa8dc, 0xf0fcff] : map.id === 'pantano' ? [0x3f7a2a, 0xc8ff6a] : map.id === 'fortaleza' || map.id === 'cume' ? [0x4a2a8a, 0xb89aff] : [0x2f8f9a, 0x9af4e8]; glow.push(blade(CRYSTAL, b, b.clone().add(V(Math.cos(a + i) * .16 + Math.cos(a) * .28, l, Math.sin(a + i) * .16 + Math.sin(a) * .28)), .1, .1, c, V(0, 0, 1), 3)); }
+    if (ex === 'crystal') for (let i = 0; i < 9; i++) { const a = sd + (i % 3) * 2.1 + i * .13, b = at2(a, 1.06, -.75 + (i % 2) * .15), l = .45 + (i * 5 % 4) * .16, c = map.hotPool ? [0xc4380a, 0xffc04a] : snow0 ? [0x5aa8dc, 0xf0fcff] : map.id === 'pantano' ? [0x3f7a2a, 0xc8ff6a] : map.id === 'covil' ? [0x6a1020, 0xff7a6a] : map.id === 'gruta' ? [0x2a6ac0, 0xc8f8ff] : map.id === 'fortaleza' || map.id === 'cume' ? [0x4a2a8a, 0xb89aff] : [0x2f8f9a, 0x9af4e8]; glow.push(blade(CRYSTAL, b, b.clone().add(V(Math.cos(a + i) * .16 + Math.cos(a) * .28, l, Math.sin(a + i) * .16 + Math.sin(a) * .28)), .1, .1, c, V(0, 0, 1), 3)); }
     if (ex === 'runes') for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, f = (y0, y1, d0, d1) => glow.push(rod(at2(a + d0, .915, y0), at2(a + d1, .915, y1), .022, .022, 0x4fe0c0)); f(-.45, -.85, 0, 0); if (i % 3 === 0) { f(-.5, -.62, 0, .12); f(-.62, -.74, .12, 0); } else if (i % 3 === 1) { f(-.45, -.6, 0, .13); f(-.66, -.82, 0, .13); } else { f(-.65, -.48, -.1, 0); f(-.65, -.48, .1, 0); } }
     if (ex === 'roots') for (let i = 0; i < 7; i++) { const a = sd + i * .9; glow.push(tube([at2(a, .98, -.12), at2(a + .1, 1.04, -.4), at2(a + .22, .76, -.85), at2(a + .1, 1.1, -1.55)], [.03, .06, .05, .035], map.hotPool ? 0x2a1a1c : 0x5d4030, 10, 6)); }
     if (ex === 'bones') { const b = 0xe4dcc4; for (let i = 0; i < 5; i++) { const a = sd + .3 + i * .2; glow.push(tube([at2(a, 1.02, -.9), at2(a, 1.42, -.62), at2(a, 1.36, -.2), at2(a, 1.1, .02)].map(p => p), [.05, .05, .04, .008], b, 10, 7)); } glow.push(P(G_.ball2, b, at2(sd - .25, 1.26, -.72), V(.24, .2, .28), [0, -sd, 0]), ...[-1, 1].map(k => P(G_.ball, 0x1c1014, at2(sd - .25 + k * .07, 1.42, -.68), .055)), ...[-1, 1].flatMap(k => horn(at2(sd - .25 + k * .1, 1.26, -.6), V(k * .4, .8, 0).normalize(), .3, .05, b))); }
@@ -166,7 +166,7 @@ function buildWorld(map) {
     return merge(L);
   };
   const leaves = (n, cx, cy, cz, rx, ry, rz, l, c) => Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, h = Math.sqrt(1 - y * y), a = i * 2.39996, k = .86 + R() * .24, p = V(cx + Math.cos(a) * h * rx * k, cy + y * ry * k, cz + Math.sin(a) * h * rz * k); return blade(TUFT, p, p.clone().add(V((Math.cos(a) * h * .45 - Math.sin(a) * .7) * l, (y * .4 - .35) * l, (Math.sin(a) * h * .45 + Math.cos(a) * .7) * l)), l * .5, l * .07, c, V(Math.cos(a) * h, y + .2, Math.sin(a) * h), 0); });
-  const BC = { serra: [0x5f8a34, 0x9cc452, 0xe04a5a], pico: [0x7f9aa4, 0xf4fafd, 0xd84a5a], cratera: [0x4a2a2a, 0x8a4434, 0xff9a3a], pantano: [0x3f5a2c, 0x7f9a3c, 0xc8ff6a], fortaleza: [0x3f4a44, 0x6f7f6a, 0x8a5ac0], cume: [0x5a5234, 0xb8a45c, 0xb48aff] }[map.id].map(C3);
+  const BC = { serra: [0x5f8a34, 0x9cc452, 0xe04a5a], pico: [0x7f9aa4, 0xf4fafd, 0xd84a5a], cratera: [0x4a2a2a, 0x8a4434, 0xff9a3a], pantano: [0x3f5a2c, 0x7f9a3c, 0xc8ff6a], fortaleza: [0x3f4a44, 0x6f7f6a, 0x8a5ac0], cume: [0x5a5234, 0xb8a45c, 0xb48aff], gruta: [0x2a5a78, 0x6ac8d0, 0xd88aff], covil: [0x3a2c30, 0x7a5a54, 0xc83a3a] }[map.id].map(C3);
   const oak = () => merge([tube([V(0, -.1, 0), V(.04, .4, .02), V(-.02, .9, 0)], [.13, .08, .05], 0x6b4a34, 6, 9), ...[[0, 1.15, 0, .5], [.36, .95, .1, .34], [-.34, 1, .14, .36], [.05, .95, -.36, .34], [-.05, .92, .38, .32], [.12, 1.5, .02, .3]].map(([x, y, z, r], i) => paint(lumpy(new THREE.SphereGeometry(r, 16, 12), .13, 9 / r * .5, i * 3).translate(x, y, z), (X, Y) => tint.set(i % 2 ? 0x7fa63c : 0x6a9638).multiplyScalar(.45 + .75 * smooth(.6, 1.7, Y)))), ...leaves(170, 0, 1.16, 0, .56, .48, .52, .17, [0x5f8a30, 0xb4d25a])]);
   const bush = () => merge([[0, .16, 0, .3], [.24, .12, .1, .22], [-.2, .13, .14, .24]].map(([x, y, z, r], i) => paint(lumpy(new THREE.SphereGeometry(r, 12, 9), .14, 8, i * 2).translate(x, y, z), (X, Y) => tint.copy(BC[0]).multiplyScalar(.5 + 1.1 * smooth(0, .45, Y)))).concat(leaves(64, 0, .18, .05, .4, .28, .34, .13, BC), [0, 1, 2, 3, 4].map(i => P(G_.ball, BC[2], V(Math.cos(i * 2.4) * .32, .2 + (i % 3) * .08, .05 + Math.sin(i * 2.4) * .28), .035, null, map.hotPool || map.id === 'pantano' ? 2 : 0))));
   const reed = () => merge([...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = .05 + i * .02, h = .7 + (i % 4) * .16; return blade(TUFT, V(Math.cos(a) * r, -.05, Math.sin(a) * r), V(Math.cos(a) * r * 3.4, h, Math.sin(a) * r * 3.4), .024, .01, [0x4a6a2a, 0xa8c05a], V(Math.sin(a), 0, Math.cos(a)), 0); }), ...[0, 1, 2].flatMap(i => { const a = i * 2.1, x = Math.cos(a) * .1, z = Math.sin(a) * .1, h = .85 + i * .12; return [rod(V(x, 0, z), V(x * 1.5, h, z * 1.5), .009, .008, 0x7a8a3a), P(G_.ball, 0x6a3f22, V(x * 1.5, h, z * 1.5), V(.03, .11, .03))]; })]);
@@ -195,6 +195,12 @@ function buildWorld(map) {
   scatter(bush(), 170, 2.1, .7, 1.4 * .55, MAT.tree);
   if (snow || map.hotPool) scatter(shard(snow ? [0x5aa8dc, 0xf0fcff] : [0xc4380a, 0xffc04a]), 60, 2.3, .55, .79, MAT.base);
   if (map.id === 'cume') { scatter(shard([0x4a22a0, 0xe0c4ff]), 46, 2.9, 1.2, 2.5, MAT.base); scatter(shard([0x4a22a0, 0xe0c4ff]), 70, 2.2, .4, .78, MAT.base); }
+  if (map.id === 'gruta') { scatter(shard([0x2458b8, 0xbff4ff]), 80, 2.9, 1.3, 3, MAT.base); scatter(shard([0x6a22b8, 0xf0b8ff]), 46, 2.9, 1.1, 2.6, MAT.base); scatter(shard([0x2458b8, 0xbff4ff]), 90, 2.2, .4, .78, MAT.base); }
+  if (map.id === 'covil') { // costelas de dragões antigos e crânios meio enterrados
+    const bn = 0xd8ccb4, rib = merge([...[0, 1, 2, 3].flatMap(i => [-1, 1].map(s => tube([V(.1 * s, -.1, i * .3 - .45), V(.62 * s, .45, i * .3 - .5), V(.5 * s, 1.05 - i * .1, i * .3 - .42), V(.08 * s, 1.3 - i * .13, i * .3 - .3)], [.07, .075, .055, .01], bn, 16, 8))), tube([V(0, .02, -.75), V(0, .06, 0), V(0, .02, .75)], [.05, .09, .05], 0xb8aa90, 14, 8)]);
+    const skull = merge([P(G_.ball2, bn, V(0, .26, 0), V(.34, .27, .4)), P(G_.ball2, bn, V(0, .16, .42), V(.2, .14, .34)), ...[-1, 1].flatMap(s => [P(G_.ball, 0x1c1014, V(.17 * s, .32, .27), V(.09, .08, .09)), P(G_.ball, 0x1c1014, V(.06 * s, .22, .73), .035), ...horn(V(.2 * s, .42, -.1), V(s * .6, .6, -.6).normalize(), .5, .08, 0xb8aa90)])]);
+    scatter(rib, 26, 3, 1.2, 2.4, MAT.base); scatter(skull, 34, 2.3, .5, .79, MAT.base);
+  }
   if (!snow && !map.hotPool) { const im = new THREE.InstancedMesh(reed(), MAT.tree, pools.length * 12), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0; for (const p of pools) for (let i = 0; i < 12; i++) { if (R() < .35) continue; const a = R() * 6.28, r = p.r * (1.02 + R() * .22), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, s = .6 + R() * .5; if (dist(x, z) < 1.7) continue; q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, height(x, z) - .04, z), q, V(s, s, s))); } im.count = k; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im); }
 
   // Capim (e flores): milhares de tufos instanciados que balançam ao vento
@@ -202,7 +208,7 @@ function buildWorld(map) {
     pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x - dx * .7 + ox * .35, H * .55, z - dz * .7 + oz * .35, x + dx * .7 + ox * .35, H * .55, z + dz * .7 + oz * .35, x + ox, H, z + oz); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4);
     for (let k = 0; k < 5; k++) { nor.push(0, 1, 0); uv.push(0, 0); sf.push(0); tint.setScalar([.5, .5, .85, .85, 1.25][k]); if (k === 4 && tipC) tint.multiply(C3(tipC)); tint.toArray(col, col.length); } }
     const g = new THREE.BufferGeometry(); for (const [nm, ar, s] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2], ['surf', sf, 1]]) g.setAttribute(nm, new THREE.Float32BufferAttribute(ar, s)); g.setIndex(idx); return g; };
-  const cfg = { serra: [15000, .34, 1.1, null], pico: [3500, .24, .9, 0xffffff], cratera: [3000, .26, 1.1, 0xffa060], pantano: [13000, .42, 1.15, null], fortaleza: [5000, .26, 1, null], cume: [9000, .32, 1.1, 0xffe0b0] }[map.id], grass = [];
+  const cfg = { serra: [15000, .34, 1.1, null], pico: [3500, .24, .9, 0xffffff], cratera: [3000, .26, 1.1, 0xffa060], pantano: [13000, .42, 1.15, null], fortaleza: [5000, .26, 1, null], cume: [9000, .32, 1.1, 0xffe0b0], gruta: [6500, .3, 1.15, 0x9af0ff], covil: [3200, .3, 1, 0xd8b0a0] }[map.id], grass = [];
   const sow = (g, count, ok, colour) => {
     const im = new THREE.InstancedMesh(g, GRASS, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(), E = new THREE.Euler(); let k = 0;
     for (let t = 0; t < count * 4 && k < count; t++) {
@@ -266,18 +272,18 @@ function buildWorld(map) {
     const fx = s * (RX + (castle ? .55 : 1.3)), fy = castle ? 3.4 : 0; if (!castle) { sg.push(rod(V(fx, -.3, .75), V(fx, 4.3, .75), .08, .06, 0x5b3d2a), rod(V(fx - .5, 4.05, .75), V(fx + .5, 4.05, .75), .05, .05, 0x5b3d2a), P(roundBox, 0x9c1f33, V(fx, 3.25, .8), V(.8, 1.5, .06))); }
   }
   const cm = mesh(merge(deco), MAT.stone); cm.receiveShadow = true; cave.add(cm, mesh(merge(sg), MAT.base)); root.add(cave);
-  let queen = null;
-  if (castle || map.id === 'cume') { // a Rainha acorrentada e, na fortaleza, as muralhas
+  let queen = null, chains = null;
+  if (castle) { // a Rainha acorrentada e, na fortaleza, as muralhas
     const st = 0x6a6d78, dk = 0x4a4c58, T = [], tower = (x, z, r, h) => { T.push(P(G_.cyl, st, V(x, h / 2 - 1, z), V(r, h + 2, r)), P(G_.cyl, dk, V(x, h + .1, z), V(r * 1.18, .5, r * 1.18)), P(new THREE.ConeGeometry(1, 1, 20), 0x5a1f2c, V(x, h + 1.9, z), V(r * 1.15, 2.4, r * 1.15))); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; T.push(P(roundBox, st, V(x + Math.sin(a) * r * 1.1, h + .55, z + Math.cos(a) * r * 1.1), V(.34, .5, .34))); } for (let i = 0; i < 3; i++) T.push(P(roundBox, 0xff7a2a, V(x + (i - 1) * r * .45, h * .6 + (i % 2) * .7, z + r * .93), V(.16, .42, .1), null, 2)); T.push(P(roundBox, 0x9c1f33, V(x, h * .35, z + r * 1.0), V(.6, 1.7, .06))); };
     if (castle) { tower(-3.6, -1, 1.35, 6.4); tower(3.6, -1, 1.35, 6.4); tower(-9.5, -2, 1.6, 8); tower(9.5, -2, 1.6, 8);
     for (const s of [-1, 1]) { T.push(P(roundBox, st, V(s * 6.5, 1.6, -1.4), V(5.4, 5.4, 1.3))); for (let i = 0; i < 6; i++) T.push(P(roundBox, dk, V(s * (4.6 + i * .8), 4.6, -.9), V(.42, .6, .4))); }
     const cs = mesh(merge(T), MAT.stone); cs.position.copy(cave.position); cs.rotation.copy(cave.rotation); root.add(cs); }
     queen = dragonModel('queen', 4); const qx = -15.5, qz = -12.6, qy = height(qx, qz) + .6; queen.root.position.set(qx, qy, qz); queen.root.rotation.y = .7; queen.root.scale.setScalar(1.35); root.add(queen.root);
-    const R0 = [P(G_.cyl, dk, V(0, -.6, 0), V(2.1, 1.3, 2.1))]; for (const [x, z] of [[-1.9, 1.3], [1.9, 1.3], [-1.9, -1.5], [1.9, -1.5]]) { R0.push(P(G_.cyl, 0x3c4152, V(x, .8, z), V(.12, 2.8, .12))); for (let i = 0; i < 9; i++) { const k = i / 8, p = V(x, 2, z).lerp(V(x * .28, .9, z * .3), k); p.y -= Math.sin(k * Math.PI) * .35; R0.push(P(new THREE.TorusGeometry(.12, .035, 6, 12), 0x9aa3ad, p, 1, [i % 2 * 1.57, .5, 0])); } }
-    const rm = mesh(merge(R0)); rm.position.set(qx, qy, qz); root.add(rm);
+    const R0 = [], base = mesh(P(G_.cyl, dk, V(0, -.6, 0), V(2.1, 1.3, 2.1))); base.position.set(qx, qy, qz); root.add(base); for (const [x, z] of [[-1.9, 1.3], [1.9, 1.3], [-1.9, -1.5], [1.9, -1.5]]) { R0.push(P(G_.cyl, 0x3c4152, V(x, .8, z), V(.12, 2.8, .12))); for (let i = 0; i < 9; i++) { const k = i / 8, p = V(x, 2, z).lerp(V(x * .28, .9, z * .3), k); p.y -= Math.sin(k * Math.PI) * .35; R0.push(P(new THREE.TorusGeometry(.12, .035, 6, 12), 0x9aa3ad, p, 1, [i % 2 * 1.57, .5, 0])); } }
+    const rm = chains = mesh(merge(R0)); rm.position.set(qx, qy, qz); root.add(rm);
   }
 
-  return { root, map, len, torches, was, grass, mask, queen, at, height, perches, pools, nest, eggs,
+  return { root, map, len, torches, was, grass, mask, queen, chains, at, height, perches, pools, nest, eggs,
     dispose() { root.traverse(o => { if (o.geometry && o.geometry !== EGG) o.geometry.dispose(); }); mask.dispose(); groundMat.dispose(); pm.dispose(); } };
 }
 const GRASS = objectMaterial({ side: THREE.DoubleSide, roughness: .9, envMapIntensity: .3 }, '.28');

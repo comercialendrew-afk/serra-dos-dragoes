@@ -16,6 +16,9 @@ SKIN.twin.forms = SKIN.twin.forms || SKIN.fire.forms.map((f, i) => f.map((c, k) 
 // Dragão de Ferro, o chefe final: anatomia de fogo, mais pesada, com couro de aço e brasa por dentro
 const IRON = { horn: 0x23252d, eye: 0xff4a2a, glow: 0xff5a1c, rough: .3, kind: 0, forms: Array(5).fill([0x5a6070, 0x23262f, 0x8a8f9c, 0x5c2430, 0x20222a]) };
 function ironDragon() { const s = SKIN.fire, b = BODY.fire, m = matCache.fire4; SKIN.fire = IRON; matCache.fire4 = matCache.iron; BODY.fire = { ...b, trunk: b.trunk.map(([w, h]) => [w * 1.12, h * 1.06]), wing: ['bat', 1.22, .42, .25] }; try { return dragonModel('fire', 4); } finally { matCache.iron = matCache.fire4; SKIN.fire = s; BODY.fire = b; if (m) matCache.fire4 = m; else delete matCache.fire4; } }
+// O Devorador, chefe final: corpo de serpente couraçada, couro negro, chifres de osso e brasa vermelha por dentro. Monta um dragão com outra pele e outra anatomia
+const DEVOUR = { horn: 0xd8ccb4, eye: 0xff3020, glow: 0xff2438, rough: .34, kind: 0, forms: Array(5).fill([0x2c2430, 0x100c14, 0x8a2430, 0x6a1420, 0x1c1018]) };
+function devourerDragon() { const s = SKIN.poison, b = BODY.poison, m = matCache.poison4; SKIN.poison = DEVOUR; matCache.poison4 = matCache.devourer; BODY.poison = { ...b, H: .98, lift: .2, trunk: b.trunk.map(([w, h]) => [w * 1.42, h * 1.34]), neck: .36, nw: [1.45, 1.5, 1.6, 1.5, 1.25], nh: [1.35, 1.25, 1.15, 1.1, 1.1], TL: 1.35, legs: [1.15, 1.5, -.38, 1], wing: ['rag', 1.38, .44, .24] }; try { return dragonModel('poison', 4); } finally { matCache.devourer = matCache.poison4; SKIN.poison = s; BODY.poison = b; if (m) matCache.poison4 = m; else delete matCache.poison4; } }
 // Traços que mudam a cada forma: quanto maior, mais imponente
 const FORM = {
   head: [1.38, 1.16, 1.04, 1.02, 1.05], eye: [1.6, 1.3, 1.05, .95, .95], neck: [.72, .9, 1, 1.08, 1.14], bulk: [.94, .96, 1.02, 1.08, 1.15], wing: [.68, .85, 1, 1.09, 1.17],
@@ -271,7 +274,7 @@ for (let i = 0; i < 6; i++) { const z = .42 - i * .2, h = 1 - Math.abs(i - 2) * 
   body.position.y = B.H;
   const rest = B.rest, trest = B.tr, low = type === 'night', snake = type === 'poison' ? 1.4 : low ? 1.5 : 1, op = heads.map(() => 0); let any = 0;
   return {
-    root, mouths: heads.map(h => h.mouth), mouth: heads[0].mouth,
+    root, wings, heads, mouths: heads.map(h => h.mouth), mouth: heads[0].mouth,
     // breath 0..1 = boca aberta; pitch = quanto a cabeça abaixa; fly 0..1 = voando; hd = qual cabeça sopra (-1 = todas)
     animate(time, breath, pitch, fly = 0, hd = -1) {
       any += (breath - any) * .25; const f = Math.sin(time * 1.7); body.position.y = B.H + f * .015;

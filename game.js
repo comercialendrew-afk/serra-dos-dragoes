@@ -48,7 +48,7 @@ function clearUnits() {
   for (const s of S.shots) scene.remove(s.mesh);
   for (const p of S.pools) scene.remove(p.mesh);
   if (hero) { dropModel(hero.root); hero = null; }
-  clearFx(); clearDead(); clearTale();
+  clearFx(); clearDead(); clearTale(); clearFest(); setQueen(null);
   S.foes = []; S.dragons = []; S.shots = []; S.pools = []; S.queue = []; S.sel = null; S.moving = null; clearGround(); FX.clear();
 }
 function showMenu(map) {
@@ -67,7 +67,7 @@ function showMenu(map) {
 const newTrack = () => ({ max: 0, types: [], stage: 0, powers: 0, stolen: 0 });
 function startMap(map, save, phase) {
   if (save) S.diff = save.diff ?? 1; S.phase = phase || null; S.kidsOn = false;
-  loadWorld(map); S.track = save && save.track ? { ...newTrack(), ...save.track } : newTrack();
+  loadWorld(map); setQueen(S.phase); S.track = save && save.track ? { ...newTrack(), ...save.track } : newTrack();
   Object.assign(S, { screen: 'game', wave: 0, gold: Math.round(ECON.start * DIFFS[S.diff].gold * (1 + Camp.perk('gold'))), purse: 0, nest: 10, lost: 0, running: false, endless: false, paused: false, over: false, time: 0, rescued: false });
   if (save) {
     Object.assign(S, { wave: save.wave, gold: save.gold, lost: save.lost, nest: 10 - save.lost - (save.eggs || []).length, endless: !!save.endless, rescued: !!save.resc }); for (const q of save.eggs || []) addGround(q[0], q[1]);
@@ -342,6 +342,7 @@ function damage(e, n, elem, dot) {
   if (e.hp <= 0) return false;
   if (e.imm.includes(elem)) { if (!dot) say(e, 'Imune', elem); return false; }
   if (e.res.includes(elem)) n *= .5; if (e.def.weak && e.def.weak.includes(elem)) n *= 1.4;
+  if (e.shell > 0) { n *= .2; if (!dot) say(e, 'Casca!', 'twin'); }
   if (elem !== 'poison' && !dot) n = Math.max(n * .3, n - e.armor);
   e.hp -= n; e.last = elem; if (!dot) combo(e, elem, n); return true;
 }
@@ -401,15 +402,23 @@ function bossAct(e, dt) {
   if (e.type === 'gking') { e.abT = 8; call('goblin', 3); Snd.play('horn', e, { rate: 1.25, vol: .6 }); }
   else if (e.type === 'lich') { e.abT = 7; call('skeleton', 2); Snd.play('bone', e, { vol: 2, rate: .7 }); }
   else if (e.type === 'warden') { e.abT = 11; e.hitT = .5; for (const f of S.foes) if (f !== e && f.dir > 0) { f.rush = 3; FX.burst(V(f.x, f.y + .6, f.z), 0xffffff, 0xffd15a, 3, 1.4, 1, .22); } Snd.play('clang', e, { rate: .4, vol: 2.4 }); Snd.play('clang', e, { rate: .4, vol: 1.6, delay: .55 }); shockwave(e.x, .5, e.z, 7, 0xffd15a); UI.float(e.x, e.model.height + 1, e.z, 'O sino tocou!', '#ffd15a'); }
-  else { // gigante, Caçador e Dragão de Ferro: tiram um dragão de combate por alguns segundos
+  else if (e.type === 'geode') { // fecha a casca de cristal
+    e.abT = 11; e.shell = 3.6; e.hitT = .5; UI.float(e.x, e.model.height + 1, e.z, 'Casca de cristal!', '#e0b0ff'); Snd.play('freeze', e, { vol: 1.8, rate: .6 }); Snd.play('crumble', e, { vol: 1.2 }); shockwave(e.x, .5, e.z, 5, 0xd88aff);
+    if (!e.husk) { e.husk = new THREE.Mesh(ICEG, HUSKM); e.husk.position.y = e.model.height * .5; e.husk.scale.set(1.5, e.model.height * .62, 1.5); e.model.root.add(e.husk); }
+  } else if (e.type === 'devourer') { // apaga os dois dragões mais próximos; aos dois terços e a um terço da vida, chama Espectros
+    const n = e.hp < e.max * .33 ? 2 : e.hp < e.max * .66 ? 1 : 0; if (n > (e.calls || 0)) { e.calls = n; e.abT = 3; call('wraith', 3); Snd.play('roarNight', e, { vol: 1.4, rate: .7 }); UI.toast('<b>O Devorador chama os Espectros</b>Eles somem e reaparecem mais perto do ninho.', 2600); return; }
+    const L = S.dragons.filter(d => !d.fly && !d.dive && !(d.stun > 0) && Math.hypot(d.perch.x - e.x, d.perch.z - e.z) < 9).sort((a, b) => Math.hypot(a.perch.x - e.x, a.perch.z - e.z) - Math.hypot(b.perch.x - e.x, b.perch.z - e.z)).slice(0, 2); if (!L.length) { e.abT = 1; return; }
+    e.abT = 11; e.hitT = .5; Snd.play('roarNight', e, { vol: 1.2, rate: .75 }); for (const d of L) throwOrb(V(e.x, e.y + 3, e.z), V(d.perch.x, d.perch.y + 1, d.perch.z), .6, 0xff2438, .3, () => { if (S.dragons.includes(d)) stun(d, 3, false, 'Apagado!'); }, 1.5);
+  } else { // gigante, Caçador e Dragão de Ferro: tiram um dragão de combate por alguns segundos
     const L = S.dragons.filter(d => !d.fly && !d.dive && !(d.stun > 0) && Math.hypot(d.perch.x - e.x, d.perch.z - e.z) < 8.5).sort((a, b) => Math.hypot(a.perch.x - e.x, a.perch.z - e.z) - Math.hypot(b.perch.x - e.x, b.perch.z - e.z)), d = L[0]; if (!d) { e.abT = 1; return; }
     const ice = e.type === 'icegiant'; e.abT = ice ? 9 : 11; e.hitT = .5; if (e.type === 'iron') { e.land = 3.4; Snd.play('land', e, { vol: 1.6, rate: .75 }); if (!e.called && e.hp < e.max * .5) { e.called = true; call('gargoyle', 3); UI.toast('<b>Gárgulas!</b>O Caçador chamou reforço do céu.', 2400); } } throwOrb(chest(e), V(d.perch.x, d.perch.y + 1, d.perch.z), .5, ice ? 0x8fe4ff : 0xffb070, .26, () => { if (!S.dragons.includes(d)) return; stun(d, ice ? 4 : 3, ice); }, 1.5);
   }
 }
+const HUSKM = new THREE.MeshStandardMaterial({ color: 0xd8a8ff, transparent: true, opacity: .42, roughness: .06, emissive: 0x6a2ac0, emissiveIntensity: .6, flatShading: true, depthWrite: false });
 const ICEM = new THREE.MeshStandardMaterial({ color: 0xa8e8ff, transparent: true, opacity: .5, roughness: .08, emissive: 0x2a7fae, emissiveIntensity: .5, flatShading: true, depthWrite: false }), CHAINM = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .8, roughness: .35 });
 const ICEG = new THREE.IcosahedronGeometry(1, 1), CHAING = (() => { const T = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; T.push(P(new THREE.TorusGeometry(.13, .04, 6, 10), 0x9aa3ad, V(Math.sin(a), (r - 1) * .45 + Math.sin(a * 2) * .12, Math.cos(a)), 1, [i % 2 * 1.57, a + 1.57, 0])); } return merge(T); })();
-function stun(d, t, ice) {
-  d.stun = t; d.breath = 0; UI.float(d.perch.x, d.perch.y + 2.6 * d.size, d.perch.z, ice ? 'Congelado!' : 'Acorrentado!', ice ? '#8fdcff' : '#ffc890'); Snd.play(ice ? 'freeze' : 'clang', d.perch, { vol: 1.6 });
+function stun(d, t, ice, word) {
+  d.stun = t; d.breath = 0; UI.float(d.perch.x, d.perch.y + 2.6 * d.size, d.perch.z, word || (ice ? 'Congelado!' : 'Acorrentado!'), ice ? '#8fdcff' : '#ffc890'); Snd.play(ice ? 'freeze' : 'clang', d.perch, { vol: 1.6 });
   d.cage = new THREE.Mesh(ice ? ICEG : CHAING, ice ? ICEM : CHAINM); d.cage.position.set(d.perch.x, d.perch.y + .8 * d.size, d.perch.z); d.cage.scale.set(1.25 * d.size, 1.15 * d.size, 1.45 * d.size); d.cage.rotation.y = d.yaw; scene.add(d.cage);
 }
 function unstun(d) { if (d.cage) { scene.remove(d.cage); d.cage = null; Snd.play('shatter', d.perch, { vol: .8 }); FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, 0x9fe4ff, 14, 3, .5); } d.stun = 0; }
@@ -438,7 +447,7 @@ function tickFoe(e, dt) {
   for (const [k, p] of e.poison) { p.t -= dt; if (p.t <= 0) e.poison.delete(k); else pois = damage(e, p.dps * dt, 'poison', true) || pois; }
   if (e.def.boss) {
     e.cyc += dt; if (e.type === 'hunter') { const c = Math.floor(e.cyc / 5) % 3; if (e.c !== c) { e.c = c; e.imm = [ELEMS[c]]; e.icon.material = immTex[ELEMS[c]]; e.aura.material.color.set(ELEM[ELEMS[c]].color); } }
-    e.aura.scale.setScalar((1.1 + Math.sin(e.cyc * 4) * .1) * Math.max(1, e.model.height / 2.6)); if (e.freezeT <= 0) bossAct(e, dt);
+    e.aura.scale.setScalar((1.1 + Math.sin(e.cyc * 4) * .1) * Math.max(1, e.model.height / 2.6)); if (e.freezeT <= 0) bossAct(e, dt); watchQueen(e); if (e.husk) { e.shell -= dt; e.husk.visible = e.shell > 0; e.husk.rotation.y += dt * .7; }
   }
   if ((e.type === 'shaman' || e.type === 'lich') && (e.healT -= dt) < 0) {
     e.healT = 3; let any = false;
@@ -446,6 +455,9 @@ function tickFoe(e, dt) {
     if (any) FX.burst(V(e.x, 1.3, e.z), 0xffffff, 0x3fe08a, 10, 2, .7), Snd.play('heal', e);
   }
   e.rush = (e.rush || 0) - dt; if (e.type === 'iron') { e.land = (e.land || 0) - dt; e.model.air = e.land > 0 || e.freezeT > 0 ? 0 : 1; }
+  if (e.type === 'wraith' && !e.gone && e.hp > 0 && e.hp < e.max * .5 && e.out) { // some e reaparece adiante, limpo de efeitos
+    e.gone = true; const puff = () => FX.burst(V(e.x, e.y + .9, e.z), 0xe8f8ff, 0x5a4ab0, 20, 2.6, .8, .5); puff(); e.d = e.dir > 0 ? Math.min(world.len - 2, e.d + 3.6) : Math.max(OUT + .5, e.d - 3.6); e.burnT = e.slowT = e.freezeT = 0; e.burn = 0; e.poison.clear(); placeFoe(e, dt); puff(); Snd.play('charge', e, { rate: 1.5, vol: .8 });
+  }
   if (e.hp <= 0) { kill(e); removeFoe(e, true); lay(e); return; }
   e.v = e.freezeT > 0 || e.land > 0 ? 0 : e.speed * (e.rage ? 1.75 : e.rush > 0 ? 1.7 : 1) * (e.carry ? (1 - Camp.perk('thief')) * (e.heavy ? FALL.slow : 1) : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
   const end = world.len - 1.3;
@@ -487,7 +499,7 @@ function step(dt) {
   S.time += dt;
   if (S.running) { S.waveT += dt; while (S.queue.length && S.queue[0].at <= S.waveT) spawn(S.queue.shift().t); }
   for (const d of S.dragons) tickDragon(d, dt);
-  tickShots(dt); tickCoins(dt); tickFx(dt); tickDead(dt); tickGround(dt);
+  tickShots(dt); tickCoins(dt); tickFx(dt); tickDead(dt); tickGround(dt); tickQueen(dt);
   for (const e of S.foes.slice()) tickFoe(e, dt);
   if (S.over) return;
   if (S.lost >= 10) { S.over = true; S.running = false; UI.end(false); return; }
@@ -505,7 +517,7 @@ function resetCamera() {
   cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5; cam.home = null; cam.free = false; if (tall && world && S.screen === 'game') fitTall();
 }
 function placeCamera(now) {
-  if (S.tale) return taleCamera();
+  if (S.tale) return taleCamera(); if (S.fest) return festCamera(now);
   if (S.screen === 'menu') {
     const n = world.nest, tall = camera.aspect < .95, y = .2 + (calm ? 0 : Math.sin(now * .25) * .22) + (S.show ? .35 : 0), d = (tall ? 14 : 10.5) - (S.show ? 1 : 0), right = tall || S.show ? 0 : 2.6;
     camera.position.set(n.x + Math.sin(y) * d - right, 4.7, n.z + Math.cos(y) * d); camera.lookAt(n.x - right, tall ? 3.4 : 2.1, n.z - 1.5); return;
@@ -559,7 +571,7 @@ function tickKids(dt) { // passeiam aos pulinhos
   const g = S.egg; if (g) { g.t += dt; const a = Math.min(1, g.t / 2); g.m.rotation.z = Math.sin(g.t * (14 + a * 26)) * .16 * a; g.m.scale.setScalar(2.6 + a * .3); if (Math.random() < dt * 24 * a) FX.burst(g.m.position, 0xffffff, ELEM[g.type].color, 2, 2.4, 1.2, .3); if (g.t > 2.1) { const t = g.type; S.egg = null; scene.remove(g.m); g.done(t); } }
 }
 // Vida no ar de cada região: pólen, neve, fagulhas, vaga-lumes e cinza
-const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5], cume: [26, 0xf0e4ff, 0xa884ff, .7, .08, .35] };
+const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5], cume: [26, 0xf0e4ff, 0xa884ff, .7, .08, .35], gruta: [24, 0xe8ffff, 0x6ad8ff, 1.4, .09, .25], covil: [22, 0xff9a7a, 0x8a1a20, .9, .08, .5] };
 function drift(dt) {
   if (S.screen === 'game') for (const q of world.torches) if (Math.random() < dt * 16) FX.emit({ x: q.x + FX.r(.05), y: q.y, z: q.z + FX.r(.05) }, { x: FX.r(.12), y: 1.3, z: FX.r(.12) }, .55, .34, .04, 0xffd65a, 0xe0380a, 1);
   if (S.map.id === 'cume' && S.screen === 'game' && !calm && Math.random() < dt * .16) { const x = -30 + Math.random() * 50, z = -24 - Math.random() * 6; lightning(V(x + FX.r(3), 22, z), V(x, 6, z), .2, .16); Snd.play('zap', null, { vol: .25, rate: .5 }); } // raios ao longe
@@ -570,7 +582,7 @@ let last = performance.now();
 function frame(t) {
   requestAnimationFrame(frame); Gfx.tick(t - last); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
   if (S.cine && !S.paused) tickScene(real); else if (S.screen === 'game' && !S.paused && !S.over) for (let i = 0; i < S.speed; i++) step(real);
-  if (S.tale) tickTale(real); else if (S.screen === 'menu') tickKids(real); if (world.queen) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
+  if (S.tale) tickTale(real); else if (S.screen === 'menu') tickKids(real); if (S.fest) tickFest(real); if (S.over && !S.paused) tickQueen(real); if (world.queen && !queenOut()) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
   if (hero) hero.animate(now, S.show && now % 7 > 5.6 ? 1 : 0, .15, S.show && now % 7 > 2 && now % 7 < 3.6 ? Math.sin((now % 7 - 2) / 1.6 * Math.PI) * .6 : 0);
   if (!S.paused) FX.update(real * (S.screen === 'game' ? S.speed : 1));
   if (!S.cine && !S.paused) followFight(real); placeCamera(now); if (S.shake > 0 && !calm && S.screen === 'game' && !S.paused) { camera.position.x += FX.r(S.shake * .5); camera.position.y += FX.r(S.shake * .5); }

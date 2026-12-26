@@ -18,7 +18,7 @@ const comboWith = t => S.dragons.some(d => Object.values(COMBOS).some(c => { con
 S.dead = []; S.bits = [];
 const BITG = { ice: [0, 1, 2].map(i => P(CRYSTAL, i % 2 ? 0xe8f8ff : 0x9fdcff, V(0, 0, -.2), V(.12 + i * .03, .1, .36 + i * .08))), stone: [0, 1, 2].map(i => P(lumpy(new THREE.SphereGeometry(1, 10, 8), .16, 3, i * 3), [0x8a8078, 0x6d655f, 0x7a7884][i], V(0, 0, 0), V(.17 + i * .05, .13 + i * .03, .15 + i * .03))) };
 const melts = Array.from({ length: 24 }, () => { const u = { uD: { value: 0 }, uK: { value: 0 }, uC: { value: C3(0) }, uE: { value: C3(0) } }; return { m: meltMaterial(u), u, busy: false }; });
-const SOFT = { fire: [0x120c0a, 0xff6a14, 1.9], poison: [0x4f8a14, 0xb8ff3a, 2], thunder: [0x1c1a20, 0xfff08a, 1.7], night: [0x2a1450, 0xa070ff, .95], fall: [0x4a4040, 0xc8b8a0, 1.5] };
+const SOFT = { fire: [0x120c0a, 0xff6a14, 1.9], poison: [0x4f8a14, 0xb8ff3a, 2], thunder: [0x1c1a20, 0xfff08a, 1.7], night: [0x2a1450, 0xa070ff, .95], fall: [0x4a4040, 0xc8b8a0, 1.5], queen: [0xfff0c8, 0xffe08a, 1.3] };
 function shatter(e, kind) {
   const n = e.def.boss ? 24 : e.def.hp > 200 ? 14 : 9, h = e.model.height, k = .7 + h * .22;
   for (let i = 0; i < n; i++) {
@@ -28,11 +28,12 @@ function shatter(e, kind) {
   FX.burst(V(e.x, e.y + h * .4, e.z), kind === 'ice' ? 0xffffff : 0xd8ccb8, kind === 'ice' ? 0x8fdcff : 0x7a6e60, n * 2, 3, kind === 'ice' ? .8 : 0, .3); while (S.bits.length > 90) scene.remove(S.bits.shift().m);
 }
 function lay(e) { // o invasor saiu de S.foes; aqui o corpo termina a cena
+  if (e.type === 'devourer') { const M = e.model; M.setMat(MAT.base); for (const k of M.root.children) if (k !== M.g) k.visible = false; shockwave(e.x, .6, e.z, 8, 0xff2438); S.shake = .5; Snd.play('roarNight', e, { vol: 1.5, rate: .6 }); S.dead.push({ e, M, free: true, dark: true, t: 0, y: e.y }); return; }
   if (e.type === 'iron') { // a armadura se desfaz e o dragão sobe, livre
     const M = e.model; M.setMat(MAT.base); M.rider.visible = M.armor.visible = false; for (const k of M.root.children) if (k !== M.g) k.visible = false; shatter(e, 'stone'); shockwave(e.x, .6, e.z, 6, 0xffb070); Snd.play('roarThunder', e, { delay: .5, vol: 1.3, rate: .9 }); S.dead.push({ e, M, free: true, t: 0, y: e.y }); return;
   }
-  const how = e.how, rock = e.type === 'golem' || e.type === 'gargoyle', M = e.model;
-  if (how === 'ice' || rock && how !== 'night') { scene.remove(M.root); shatter(e, how === 'ice' ? 'ice' : 'stone'); return; }
+  const how = e.how, rock = e.type === 'golem' || e.type === 'gargoyle' || e.type === 'geode', M = e.model;
+  if (how === 'ice' || rock && how !== 'night') { scene.remove(M.root); shatter(e, how === 'ice' || e.type === 'geode' ? 'ice' : 'stone'); return; }
   const slot = melts.find(q => !q.busy); if (!slot) { scene.remove(M.root); FX.burst(V(e.x, e.y + .6, e.z), 0xfff2d0, 0x8a6a50, 10, 2.5, .2); return; }
   const [c, edge, T] = SOFT[how] || SOFT.fall; slot.busy = true; slot.u.uD.value = slot.u.uK.value = 0; slot.u.uC.value.set(c); slot.u.uE.value.set(edge).multiplyScalar(how === 'fall' ? .3 : 3);
   for (const k of M.root.children) if (k !== M.g) k.visible = false; for (const m of M.parts) { m.material = slot.m; m.children[0].visible = false; }
@@ -44,6 +45,9 @@ function unlay(o) { scene.remove(o.M.root); if (o.free) return; o.slot.busy = fa
 function tickDead(dt) {
   for (let i = S.bits.length; i--;) { const b = S.bits[i], p = b.m.position; b.t += dt; b.vy -= 12 * dt; p.x += b.vx * dt; p.y += b.vy * dt; p.z += b.vz * dt; if (p.y < .2) { p.y = .2; b.vy *= -.3; b.vx *= .55; b.vz *= .55; b.s *= .4; } b.m.rotation.x += b.s * dt; b.m.rotation.z += b.s * .7 * dt; b.m.scale.setScalar(b.k * Math.min(1, (1.9 - b.t) * 3)); if (b.t > 1.88) { scene.remove(b.m); S.bits.splice(i, 1); } }
   for (let i = S.dead.length; i--;) {
+    if (S.dead[i].dark) { // o Devorador tomba, apaga e solta as luzes dos ovos que engoliu
+      const o = S.dead[i], k = (o.t += dt) / 3.4, M = o.M, q = smooth(.05, .32, k); M.air = 1 - q; M.down = q * q; M.walk(0, k < .3 ? 1 : 0, k < .3 ? 1 : 0, 0, S.time); if (q > .98 && !o.hit) { o.hit = true; Snd.play('stomp', o.e, { vol: 2, rate: .6 }); S.shake = .5; FX.burst(V(o.e.x, .3, o.e.z), 0xd8ccb8, 0x8a7a68, 40, 5, 0, .8); }
+      if (Math.random() < dt * 40) FX.emit({ x: o.e.x + FX.r(1.6), y: .4 + Math.random() * 1.6, z: o.e.z + FX.r(1.6) }, { x: FX.r(.6), y: 1.8 + Math.random(), z: FX.r(.6) }, 1.8, .2, .05, 0xffffff, [0xffd98a, 0x7fd8ee, 0x9cd850, 0xff7a4a][Math.random() * 4 | 0], 1.4); if (k > .8) M.root.scale.setScalar(Math.max(.01, (1 - k) * 5)); if (k >= 1) { unlay(o); S.dead.splice(i, 1); } continue; }
     if (S.dead[i].free) { const o = S.dead[i], k = (o.t += dt) / 3.4, q = k * k, r = o.M.root.position; o.M.air = 1; o.M.walk(0, k < .4 ? 1 : 0, 0, 0, S.time); r.y = o.y + q * 17; r.x = o.e.x + Math.sin(o.e.yaw) * q * 12; r.z = o.e.z + Math.cos(o.e.yaw) * q * 12; if (k >= 1) { unlay(o); S.dead.splice(i, 1); } continue; }
     const o = S.dead[i], { M, e, how } = o, u = o.slot.u, k = (o.t += dt) / o.T, h = M.height, R = M.root, at = (r, y) => ({ x: e.x + FX.r(r), y: o.y + y, z: e.z + FX.r(r) });
     if (k >= 1) { unlay(o); S.dead.splice(i, 1); continue; }
@@ -69,7 +73,7 @@ function tickDead(dt) {
 function clearDead() { for (const o of S.dead) unlay(o); for (const b of S.bits) scene.remove(b.m); S.dead = []; S.bits = []; S.cine = null; document.getElementById('view').classList.remove('cine'); }
 
 // ---------- entrada do chefe ----------
-const BOSS_ROAR = { gking: [['roarPoison', 1.05], ['horn', 1.2]], icegiant: [['roarIce', .7], ['stomp', .7]], lich: [['roarNight', .75], ['bone', .7]], salalord: [['roarFire', .85], ['clang', .7]], hunter: [['horn', .8], ['dieBig', .8]], warden: [['clang', .42], ['dieBig', .75]], iron: [['roarFire', .7], ['roarThunder', .75]] };
+const BOSS_ROAR = { gking: [['roarPoison', 1.05], ['horn', 1.2]], icegiant: [['roarIce', .7], ['stomp', .7]], lich: [['roarNight', .75], ['bone', .7]], salalord: [['roarFire', .85], ['clang', .7]], hunter: [['horn', .8], ['dieBig', .8]], warden: [['clang', .42], ['dieBig', .75]], iron: [['roarFire', .7], ['roarThunder', .75]], geode: [['crumble', .6], ['stomp', .6]], devourer: [['roarNight', .6], ['roarFire', .6]] };
 const CINE = 4.4;
 function bossScene(e) { // o tempo para, a câmera desce até a toca e o chefe ruge
   if (calm) { UI.toast(`<b>${e.def.name}</b>${e.def.hint}`, 4200); return; }
@@ -84,7 +88,7 @@ function tickScene(dt) {
 }
 const cineA = V(0, 0, 0), cineB = V(0, 0, 0), cineC = V(0, 0, 0);
 function sceneCamera() { // mistura a câmera do jogo com a do chefe
-  const { e, t } = S.cine, k = smooth(0, .9, t) * smooth(CINE, CINE - .9, t), h = e.model.height, q = world.at(e.d + 1.2), dx = q.x - world.at(e.d - .4).x, dz = q.z - world.at(e.d - .4).z, l = Math.hypot(dx, dz) || 1, D = (2.6 + h * 1.3) * (camera.aspect < .95 ? 1.3 : 1) * (e.type === 'iron' ? 1.4 : 1);
+  const { e, t } = S.cine, k = smooth(0, .9, t) * smooth(CINE, CINE - .9, t), h = e.model.height, q = world.at(e.d + 1.2), dx = q.x - world.at(e.d - .4).x, dz = q.z - world.at(e.d - .4).z, l = Math.hypot(dx, dz) || 1, D = (2.6 + h * 1.3) * (camera.aspect < .95 ? 1.3 : 1) * (e.type === 'iron' ? 1.4 : e.type === 'devourer' ? 1.5 : 1);
   cineA.set(e.x + dx / l * D - dz / l * D * .34, 1.1 + h * .62, e.z + dz / l * D + dx / l * D * .34); cineB.set(cam.x, 0, cam.z).lerp(cineC.set(e.x, h * .56, e.z), k); camera.position.lerp(cineA, k); camera.lookAt(cineB);
 }
 
@@ -109,18 +113,20 @@ const TALES = {
   r2: { i: 5, boss: 'icegiant', star: 'thunder', pal: [0xffffff, 0x9fd8f4, .4] },
   r3: { i: 8, boss: 'lich', star: 'twin', pal: [0x9affc8, 0x1f7a5a, 1] },
   r4: { i: 11, boss: 'salalord', star: 'night', pal: [0xffb04a, 0x5a2a1a, .9] },
-  r5: { i: 14, boss: 'warden', star: 'night', pal: [0xd8d0e8, 0x5a5468, .3], flyby: true },
-  end: { i: 17, boss: 'hunter', star: 'fire', pal: [0xd0c0ff, 0x4a3a78, .5], freed: true },
+  r5: { i: 14, boss: 'warden', star: 'queen', pal: [0xd8d0e8, 0x5a5468, .3], flyby: true },
+  r6: { i: 17, boss: 'hunter', star: 'fire', pal: [0xd0c0ff, 0x4a3a78, .5], freed: true },
+  r7: { i: 20, boss: 'geode', star: 'ice', pal: [0xf0d8ff, 0x7a4ad0, 1] },
+  end: { i: 24, boss: 'devourer', star: 'queen', pal: [0xffe9b0, 0xff8a4a, 1.4] },
 };
 const FALL_AT = 1.5, FLY_IN = 2.3, FLY_T = 2.2;
 S.tale = null;
 function clearTale() { const c = S.tale; if (!c) return; S.tale = null; delete document.body.dataset.tale; scene.remove(c.M.root); if (c.slot) c.slot.busy = false; for (const m of [c.D, ...c.kids.map(k => k.m)]) dropModel(m.root); if (c.iron) dropModel(c.iron.root); }
 function tale(key) {
-  const T = TALES[key], f = PHASES[T.i]; UI.menuMap = { ...phaseMap(f), pts: [[-27, -5], [-19, -3], [-12, 2], [-5, 4.4], [2, 4.6], [6.2, 3], [6, -.6]] }; loadWorld(UI.menuMap); /* estrada própria: passa pela frente do ninho, onde o chefe cai */ S.screen = 'menu'; S.view = 'story'; S.show = null; S.kidsOn = false; document.body.className = 'menu'; document.body.dataset.tale = key; for (const p of world.perches) p.ring.visible = false;
-  const n = world.nest, M = enemyModel(T.boss, 2), big = Math.max(1, 4 / M.height), h = M.height * big, flip = T.boss === 'salalord' || T.boss === 'hunter' ? -1 : 1, yaw = flip * (Math.PI / 2 + .12), /* flip: cai com o escudo para trás */ x = n.x - 3.4, z = n.z + 4.3, fx = Math.sin(yaw), fz = Math.cos(yaw);
-  const st = S.star && T.i === S.star.i ? S.star : { t: T.star, s: 3 }, D = dragonModel(st.t, Math.max(2, st.s)), k = 1.25 + st.s * .12, gy = (a, b) => Math.max(.1, world.height(a, b));
+  const T = TALES[key], f = PHASES[T.i]; UI.menuMap = { ...phaseMap(f), pts: [[-27, -5], [-19, -3], [-12, 2], [-5, 4.4], [2, 4.6], [6.2, 3], [6, -.6]] }; loadWorld(UI.menuMap); /* estrada própria: passa pela frente do ninho, onde o chefe cai */ S.screen = 'menu'; S.view = 'story'; S.show = null; S.kidsOn = false; document.body.className = 'menu'; document.body.dataset.tale = key; for (const p of world.perches) p.ring.visible = false; if (world.queen) { world.queen.root.visible = world.chains.visible = false; }
+  const n = world.nest, M = enemyModel(T.boss, 2), big = Math.max(1, 4 / M.height), h = M.height * big, flip = T.boss === 'salalord' || T.boss === 'hunter' ? -1 : 1, yaw = flip * (Math.PI / 2 + .12), /* flip: cai com o escudo para trás */ x = n.x - (T.boss === 'devourer' ? 6.8 : 3.4), z = n.z + 4.3, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const st = T.star === 'queen' ? { t: 'queen', s: 4 } : S.star && T.i === S.star.i ? S.star : { t: T.star, s: 3 }, D = dragonModel(st.t, Math.max(2, st.s)), k = st.t === 'queen' ? 1.3 : 1.25 + st.s * .12, gy = (a, b) => Math.max(.1, world.height(a, b));
   const c = S.tale = { key, T, M, h, D, st, k, t: 0, x, z, fx, fz, yaw, c: V(x, gy(x, z), z), kids: [], beat: 0 };
-  M.root.position.set(x + fx * h * .45, c.c.y, z + fz * h * .45); M.root.rotation.y = yaw; M.root.scale.setScalar(big); scene.add(M.root);
+  { const off = M.dragon ? 0 : h * .45; M.root.position.set(x + fx * off, c.c.y, z + fz * off); } M.root.rotation.y = yaw; M.root.scale.setScalar(big); scene.add(M.root);
   const P0 = world.perches.slice().sort((p, q) => Math.hypot(p.x - x + 1.6, p.z - z + 4) - Math.hypot(q.x - x + 1.6, q.z - z + 4))[0], a = P0.x, b = P0.z; c.to = V(a, P0.y, b); // pousa na pedra atrás do chefe
   c.from = V(a - 15, 15, b - 9); c.face = .62; D.root.scale.setScalar(k); D.root.position.copy(c.from); scene.add(D.root);
   for (let i = 0; i < 3; i++) { const m = dragonModel([st.t, 'fire', 'ice'][i], 0), q = [[-2.6, .4], [-1.7, 2.1], [1.6, -1.6]][i], X = n.x + q[0], Z = n.z + q[1]; m.root.scale.setScalar(.6 + i * .06); m.root.position.set(X, gy(X, Z), Z); m.root.rotation.y = Math.atan2(x - X, z - Z); scene.add(m.root); c.kids.push({ m, x: X, z: Z, y: gy(X, Z), a: m.root.rotation.y, w: i * 1.3 }); }
@@ -132,8 +138,9 @@ function tickTale(dt) {
   const c = S.tale, { M, D, T, h, st, k } = c; if (!calm) c.t += dt; const t = c.t, now = performance.now() / 1000, g = M.g, was = c.beat, hit = n => { if (c.beat < n && !calm) { c.beat = n; return true; } };
   // o chefe cambaleia, desaba e fica no chão
   const q = smooth(FALL_AT - .1, FALL_AT + .62, t), down = q * q, bounce = Math.max(0, Math.sin((t - FALL_AT - .62) * 9)) * Math.max(0, .1 - (t - FALL_AT - .62) * .2);
-  M.walk(t < FALL_AT ? Math.sin(t * 5) * .5 : .5, 0, 1 - smooth(FALL_AT + .3, FALL_AT + .9, t), 0, t); g.rotation.x = t < FALL_AT ? Math.sin(t * 3.4) * .13 : -1.5 * down + bounce; g.rotation.y = 0; g.rotation.z = t < FALL_AT ? Math.sin(t * 4.3) * .12 : .1 * down; g.position.y = .16 * h * .3 * down;
-  if (q > .5) { const [, l1, l2, a1, a2] = M.parts; l1.rotation.x = .12; l2.rotation.x = -.2; a1.rotation.set(-.35 * q, 0, .95 * q); a2.rotation.set(-.2 * q, 0, -1.15 * q); }
+  if (M.dragon) { M.air = 1 - q; M.down = down; }
+  M.walk(t < FALL_AT ? Math.sin(t * 5) * .5 : .5, 0, 1 - smooth(FALL_AT + .3, FALL_AT + .9, t), 0, t); if (!M.dragon) { g.rotation.x = t < FALL_AT ? Math.sin(t * 3.4) * .13 : -1.5 * down + bounce; g.rotation.y = 0; g.rotation.z = t < FALL_AT ? Math.sin(t * 4.3) * .12 : .1 * down; g.position.y = .16 * h * .3 * down; }
+  if (!M.dragon && q > .5) { const [, l1, l2, a1, a2] = M.parts; l1.rotation.x = .12; l2.rotation.x = -.2; a1.rotation.set(-.35 * q, 0, .95 * q); a2.rotation.set(-.2 * q, 0, -1.15 * q); }
   if (t > .15 && hit(1)) Snd.play('dieBig', null, { vol: .9, rate: .85 });
   if (t > FALL_AT + .55 && hit(2)) { c.shake = .35; Snd.play('stomp', null, { vol: 1.5, rate: .7 }); for (let i = 0; i < 34; i++) { const u = Math.random() - .5, s = i % 2 ? 1 : -1; FX.emit({ x: c.x + c.fx * u * h, y: c.c.y + .2, z: c.z + c.fz * u * h }, { x: c.fz * s * (1 + Math.random() * 3) + FX.r(1), y: .5 + Math.random() * 1.6, z: -c.fx * s * (1 + Math.random() * 3) }, .8 + Math.random() * .8, .35, 1.25, 0xd8ccb8, 0x8a7a68, 0, 0, 2); } if (T.boss === 'warden') Snd.play('clang', null, { vol: .9, rate: .45, delay: .1 }); }
   const lying = t > FALL_AT + .7; if (lying && Math.random() < dt * 15) { const u = Math.random() - .5; FX.emit({ x: c.x + c.fx * u * h * .8 + FX.r(.3), y: c.c.y + .35 + Math.random() * .4, z: c.z + c.fz * u * h * .8 + FX.r(.3) }, { x: .12 + FX.r(.15), y: .75, z: FX.r(.15) }, 2.2, .1 + Math.random() * .1, .04, ...T.pal); }
@@ -152,7 +159,7 @@ function tickTale(dt) {
   c.shake = Math.max(0, (c.shake || 0) - dt * .5);
 }
 function taleCamera() { // enquadra o chefe e o dragão acima do texto, com um movimento lento
-  const c = S.tale, tall = camera.aspect < .95, t = c.t, D = (8.6 + c.h * .9) * (tall ? 1.55 : 1) * (1.16 - .16 * smooth(0, 6, t)), a = .1 + Math.sin(t * .16) * .2, X = c.x + (tall ? -.5 : .3), y = c.c.y, up = c.iron ? .7 : 0;
+  const c = S.tale, tall = camera.aspect < .95, t = c.t, D = (8.6 + c.h * .9) * (tall ? 1.55 : 1) * (1.16 - .16 * smooth(0, 6, t)), a = .1 + Math.sin(t * .16) * .2, X = c.x + (tall ? -.5 : .3), y = c.c.y, up = c.iron ? .7 : c.st.t === 'queen' ? .8 : 0;
   camera.position.set(X + Math.sin(a) * D, y + .8 + D * .46, c.z + Math.cos(a) * D); camera.lookAt(X, y + (tall ? -.3 : .75) + up - (canvas.clientHeight < 480 ? 2.1 : 0), c.z - 1.6);
   if (c.shake && !calm) { camera.position.x += FX.r(c.shake * .5); camera.position.y += FX.r(c.shake * .5); }
 }

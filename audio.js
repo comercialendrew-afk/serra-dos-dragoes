@@ -46,7 +46,7 @@ const Snd = (() => {
   };
   const HERO = { roarFire: .42, roarPoison: .5, roarIce: .5, roarNight: .5, roarThunder: .42, horn: .55 }; // sons principais abaixam o resto por um instante
   function play(n, p, o = {}) {
-    const c = CFG[n]; const gv = lvl(OF[n]); if (!ac || !gv || !lvl('geral') || ac.state !== 'running' || total > 40) return; const set = buf[n].filter(Boolean), now = ac.currentTime; if (!set.length) return;
+    const c = CFG[n]; if (!c) return; const gv = lvl(OF[n]); if (!ac || !gv || !lvl('geral') || ac.state !== 'running' || total > 40) return; const set = buf[n].filter(Boolean), now = ac.currentTime; if (!set.length) return;
     if (now - (last[n] ?? -9) < c[3] || (live[n] || 0) >= c[4]) return; last[n] = now;
     let i = Math.random() * set.length | 0; if (set.length > 1 && i === prev[n]) i = (i + 1) % set.length; prev[n] = i;
     const b = set[i], s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), pn = ac.createStereoPanner(), e = ac.createGain(), [pan, near] = place(p);
@@ -81,19 +81,19 @@ const Snd = (() => {
     if (!ac || (tick += dt) < .1) return; tick = 0; score(); const on = !S.paused && !S.over && S.screen === 'game'; let nb = 0, xb = 0, np = 0, xp = 0;
     if (on) { for (const e of S.foes) { if (e.burnT > 0) { nb++; xb += place(e)[0]; } if (e.poison.size) { np++; xp += place(e)[0]; } } for (const p of S.pools) { np += .6; xp += place(p)[0] * .6; } }
     loop('burnLoop', nb ? Math.min(.6, .2 + .1 * Math.sqrt(nb)) : 0, nb ? xb / nb : 0); loop('acidLoop', np ? Math.min(.5, .16 + .08 * Math.sqrt(np)) : 0, np ? xp / np : 0);
-    const here = S.map.id === 'fortaleza' ? 'cratera' : S.map.id; for (const m in AMB) if (m !== (here === 'cume' ? 'pico' : 'cume')) loop(AMB[m][0], m === here && (!S.paused || document.getElementById('sound').open) ? AMB[m][1] : 0);
+    const here = { fortaleza: 'cratera', covil: 'cratera', gruta: 'pico' }[S.map.id] || S.map.id; for (const m in AMB) if (m !== (here === 'cume' ? 'pico' : 'cume')) loop(AMB[m][0], m === here && (!S.paused || document.getElementById('sound').open) ? AMB[m][1] : 0);
   }
   const apply = () => { if (master) { master.gain.setTargetAtTime(lvl('geral'), ac.currentTime, .04); music.gain.setTargetAtTime(lvl('musica'), ac.currentTime, .04); } };
   const SAMPLE = { geral: 'horn', dragoes: 'roarFire', invasores: 'clang', efeitos: 'trec', avisos: 'coin' }; // amostra ao soltar o controle
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
   return { play, frame, start, GROUPS, mix, off, apply, sample: g => { if (SAMPLE[g]) play(SAMPLE[g], null, { vol: g === 'avisos' ? 2 : 1 }); }, get song() { return cur && cur.n; }, get stat() { return { total, live, loops: Object.keys(loops), todo: left, bad, state: ac && ac.state }; } };
 })();
-const ROAR = { fire: ['roarFire'], poison: ['roarPoison'], ice: ['roarIce'], thunder: ['roarThunder'], night: ['roarNight'], twin: ['roarFire', 'roarIce'] };
+const ROAR = { fire: ['roarFire'], poison: ['roarPoison'], ice: ['roarIce'], thunder: ['roarThunder'], night: ['roarNight'], twin: ['roarFire', 'roarIce'], queen: ['roarThunder', 'roarIce'], devourer: ['roarNight', 'roarFire'] };
 // Dragão maior soa mais grave
 const roar = (d, vol = 1) => ROAR[d.type].forEach((n, i, L) => Snd.play(n, d.perch, { rate: 1.32 - .3 * d.size + i * .06, vol: vol * (.7 + .3 * d.size) / Math.sqrt(L.length), delay: i * .22 }));
-const STEP = { rune: 'boot', harpy: 'flap', gargoyle: 'flap', goblin: 'patter', shaman: 'patter', skeleton: 'bone', soldier: 'boot', salaman: 'boot', yeti: 'stomp', ogre: 'stomp', golem: 'stomp', hunter: 'stomp', gking: 'stomp', icegiant: 'stomp', lich: 'bone', salalord: 'stomp', warden: 'stomp', iron: 'flap' };
+const STEP = { rune: 'boot', harpy: 'flap', gargoyle: 'flap', goblin: 'patter', shaman: 'patter', skeleton: 'bone', soldier: 'boot', salaman: 'boot', yeti: 'stomp', ogre: 'stomp', golem: 'stomp', hunter: 'stomp', gking: 'stomp', icegiant: 'stomp', lich: 'bone', salalord: 'stomp', warden: 'stomp', iron: 'flap', geode: 'stomp', devourer: 'flap', wraith: 'none' };
 const TOOL = { rune: 'clang', goblin: 'axe', soldier: 'clang', salaman: 'clang', skeleton: 'axe', ogre: 'club', hunter: 'clang', gking: 'axe', salalord: 'clang', warden: 'club' };
-const CRY = { rune: 'yelpMan', harpy: 'harpy', gargoyle: 'crumble', goblin: 'yelpSmall', shaman: 'yelpSmall', skeleton: 'bone', soldier: 'yelpMan', salaman: 'yelpMan', yeti: 'yelpBig', ogre: 'yelpBig', golem: 'crumble', hunter: 'yelpBig', gking: 'yelpBig', icegiant: 'yelpBig', lich: 'bone', salalord: 'yelpBig', warden: 'yelpBig', iron: 'growl' };
+const CRY = { rune: 'yelpMan', harpy: 'harpy', gargoyle: 'crumble', goblin: 'yelpSmall', shaman: 'yelpSmall', skeleton: 'bone', soldier: 'yelpMan', salaman: 'yelpMan', yeti: 'yelpBig', ogre: 'yelpBig', golem: 'crumble', hunter: 'yelpBig', gking: 'yelpBig', icegiant: 'yelpBig', lich: 'bone', salalord: 'yelpBig', warden: 'yelpBig', iron: 'growl', geode: 'crumble', devourer: 'growl', wraith: 'harpy' };
 // Dor contínua: cada invasor geme do jeito do elemento que o atinge; esqueleto chacoalha e golem racha
 const PORTE = { rune: 'Man', goblin: 'Small', shaman: 'Small', soldier: 'Man', salaman: 'Man', yeti: 'Big', ogre: 'Big', hunter: 'Big', gking: 'Big', icegiant: 'Big', salalord: 'Big', warden: 'Big' };
 const moan = (e, kind, vol = 1) => { const z = PORTE[e.type]; if (z) Snd.play(kind + z, e, { vol, rate: e.def.boss ? .8 : 1 }); else Snd.play(CRY[e.type], e, { vol: vol * (CRY[e.type] === 'crumble' ? .4 : 1.1), rate: kind === 'shock' ? 1.35 : 1 }); };

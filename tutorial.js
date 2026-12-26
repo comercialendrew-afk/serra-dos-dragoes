@@ -32,6 +32,7 @@ const Tut = (() => {
     { id: 'rune', when: () => S.phase && S.running && S.foes.some(e => e.ring && e.out), at: () => S.foes.find(e => e.ring && e.out), t: 'Cavaleiro Rúnico', x: 'O escudo de runas copia o dragão em que você <b>mais investiu</b> e fica imune a ele. Fortaleça também outra espécie.' },
     { id: 'fallen', when: () => S.phase && S.running && S.ground.length, at: () => S.ground[0], t: 'O ovo caiu na estrada', x: 'A partir daqui, o ovo fica onde o ladrão caiu. Quem passar por ele <b>pega e foge dali mesmo</b>.' },
     { id: 'rescue', when: () => S.phase && canRescue(), at: () => q('#resc button'), t: 'Resgate', x: 'Entre as ondas, um dragão pode buscar <b>um</b> ovo caído. Os outros ficam no chão para a próxima onda.', done: () => S.rescued },
+    { id: 'queen', when: () => S.q && S.q.ready && !S.q.out && S.running, at: () => q('#royal'), t: 'A Rainha', x: 'Toque aqui para trazê-la à batalha. Ela varre a estrada inteira com luz, e nem os chefes resistem. São <b>3 voos</b>.', done: () => S.q && S.q.out },
     { id: 'power', when: () => S.phase && S.running && dragon(d => d.stage >= POWER_STAGE && powerReady(d)), at: () => q('#powers .pw:not(:disabled)'), t: 'Poder especial', x: 'Seu dragão virou <b>Ancião</b>. Toque neste botão durante a onda para usar o poder; depois ele recarrega.', done: () => S.track.powers > 0 },
   ];
   const canUp = d => [0, 1, 2].some(k => { const c = upCost(d, k); return c !== null && S.gold >= c; });
