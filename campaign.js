@@ -50,8 +50,8 @@ const PHASES = [
   { r: 5, name: 'Ninho dos Trovões', n: 12, hp: 1.28, mob: ['skeleton', 'salaman', 'yeti'], hv: 'golem', sh: 2, mis: [['maxd', 6], ['kinds', 5]], pts: [[-27, -1], [-18, 0], [-14, 7], [-6, 9], [-6, 1], [-1, -7], [7, -9], [11, -2], [5, 4], [10, 10], [19, 8]], text: 'O último ninho selvagem da serra fica entre as nuvens.' },
   { r: 5, name: 'Cume da Tempestade', n: 14, hp: 1.1, mob: ['soldier', 'yeti', 'salaman'], hv: 'golem', sh: 2, boss: 'iron', mis: [['kinds', 6], ['power', 6]], text: 'Derrote o Caçador e o Dragão de Ferro, e liberte a Rainha.' },
 ];
-const HARD = { base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12], grow: 1.15 }; // dureza por região e quanto a vida dos invasores cresce a cada onda
-PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r]; });
+const HARD = { base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12], grow: 1.15, fall: { 10: .8, 11: .95, 12: .82, 13: .79, 14: .87, 15: .86, 16: .79, 17: .93 } }; // fall: alívio por causa do ovo que fica na estrada. // dureza por região e quanto a vida dos invasores cresce a cada onda
+PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r] * (HARD.fall[i] || 1); });
 const phaseMap = f => { const b = mapById(REGIONS[f.r].map); return { ...b, pts: f.pts || b.pts, name: f.name, text: f.text }; };
 
 const MISSION = {

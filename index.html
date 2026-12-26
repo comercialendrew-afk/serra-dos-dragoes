@@ -3,6 +3,7 @@
 <title>Serra dos Dragões</title>
 <meta name="claude:search" content="A 3D tower defense strategy game in Portuguese. Place six kinds of dragons (fire, poison, ice, thunder, two-headed, night shadow) that evolve through five forms with special powers; a 18-stage campaign with bosses, hatching and permanent upgrades on rocks along a mountain pass to stop goblins, soldiers and golems from stealing the eggs in the nest. Upgrade each dragon, plan around enemy immunities, and play the campaign or four free maps. Smooth stylized 3D look with grass, water and glowing fire, dark wine-red panels; similar to Kingdom Rush or Bloons, a jogo de defesa de torres.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Serra dos Dragões"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#2b0d14;--bg2:#431722;--line:#6d2b38;--ink:#fff3e6;--dim:#e2b9ae;--egg:#4ff0d4}
@@ -81,6 +82,7 @@ dialog h2{font-size:38px}#guide h3{margin:22px 0 8px;font-size:20px}#guide p{max
 @media(max-width:900px){.cd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.go{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr)}}
 @media(max-width:1400px){.six .long{display:none}.six .tag{display:block}}
 @media(max-width:640px){.hl,.hr{width:100%}.hl button,.hr button{flex:1 1 auto;min-height:52px;padding:6px 11px}.big{font-size:21px}#camp>header{gap:4px 14px}#camp h2,#sanct h2{font-size:25px}#camp nav{margin:0;width:100%}#camp nav button{flex:1}.cd{grid-template-columns:minmax(0,1fr);gap:6px;padding-block:9px 12px;max-height:56%;overflow-y:auto;font-size:15px}.cd h3{font-size:23px}.go{position:sticky;bottom:-12px;background:var(--bg);padding:8px 0;grid-template-columns:minmax(0,1fr)}.sg button{flex:1}.ms li{padding:2px 0}#sanct{max-height:62%;overflow-y:auto}.pk{grid-template-columns:repeat(2,minmax(0,1fr))}.pk button{padding:7px 9px}#story h2{font-size:30px}#story p{font-size:17px}.lkd{margin:0}}
+#resc{position:absolute;inset:0;pointer-events:none;overflow:hidden}#resc button{position:absolute;left:0;top:0;pointer-events:auto;min-height:44px;padding:6px 12px 6px 8px;font-size:16px;font-weight:800;background:#ffd98a;color:#3a2205;border-color:#fff3d6;box-shadow:0 4px 0 #8a5a1a;transition:none}#resc svg{width:22px;height:22px}
 .go .main svg{width:22px;height:22px;flex:none}
 @media(max-width:640px),(max-height:480px){.art{min-width:1180px}.nd,.nd.boss{width:44px;height:44px;font-size:18px;border-width:3px}.nd svg{width:18px;height:18px}}
 @media(max-width:640px){.row.six{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -93,15 +95,25 @@ dialog h2{font-size:38px}#guide h3{margin:22px 0 8px;font-size:20px}#guide p{max
 #coachar{position:fixed;left:0;top:0;z-index:8;width:40px;height:48px;pointer-events:none}#coachar svg{width:100%;height:100%;animation:cob .7s ease-in-out infinite alternate}@keyframes cob{to{transform:translateY(8px)}}.coached{outline:4px solid #ffd15a!important;outline-offset:3px}
 #cine{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 5vw 26px;background:linear-gradient(#12050a 0 7%,#12050a00 7.2% 55%,#12050ae0);text-shadow:0 2px 8px #000}#cine b{font:700 clamp(38px,5vw,66px)/.95 "Grenze Gotisch",Georgia,serif}#cine span{font-size:19px;max-width:32ch;margin-top:6px}#cine small{color:var(--dim);margin-top:8px;font-size:14px}.cine #cine{opacity:1}.cine :is(#powers,#toast,#floats,#go){opacity:0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}#coachar svg{animation:none}}
+/* Tela cheia: o cenário ocupa tudo, e os painéis flutuam só quando fazem falta */
+.full .game #hud{position:absolute;inset:0 0 auto;z-index:4;pointer-events:none;background:linear-gradient(#1a070cd0,#1a070c00);padding:8px 12px 20px;align-items:flex-start}
+.full .game #hud .s{text-shadow:0 1px 4px #000,0 0 2px #000;min-height:44px}.full .game #hud nav{pointer-events:auto}.full .game #hud nav button{background:#2b0d14b8;border-color:#ffffff3a;box-shadow:none}.full .game #hud #pause.on{background:#ffd15a}.full .game :is(#mapname,#hud .s small:not(#stolen)){display:none}
+.full .game #dock{position:absolute;inset:auto 0 0;z-index:4;height:auto;max-height:58%;background:#2b0d14e8;border-top:1px solid #ffffff24}
+.full.idle .game #dock{right:auto;left:12px;bottom:12px;max-width:min(520px,56vw);padding:9px 14px;border:0;border-radius:12px;background:#2b0d14b0;pointer-events:none}.full.idle .game #dock :is(h2,.mini,.how){display:none}.full.idle.run .game #dock,.full:not(.run) .game #powers{display:none!important}
+.full.idle .game #dock .hint{font-size:16px;line-height:1.25;margin:0}.full:not(.idle) .game #go{bottom:calc(var(--dk,190px) + 14px)}.full:not(.idle) .game #powers{bottom:calc(var(--dk,190px) + 12px)}.full .game #toast{top:58px}
+@media(max-width:640px){#hud{position:relative;gap:4px 9px}#hud .s{font-size:17px}#hud nav{gap:4px;flex-wrap:nowrap}#hud nav .ib{width:40px}#hud #stolen{position:absolute;left:8px;top:100%;z-index:3;background:#2b0d14d8;border-radius:0 0 9px 9px;padding:2px 9px 4px;white-space:nowrap}#hud #stolen:empty{display:none}
+.full .game #hud{padding:6px 8px 16px}.full .game #hud #stolen{top:44px;border-radius:9px}.full.idle .game #dock{max-width:calc(100vw - 20px);left:10px;bottom:78px}.full.idle .game #dock .hint+.hint{display:none}}
+.full.idle #resc{z-index:5}
+@media(max-height:480px){.full.idle .game #dock .hint+.hint{display:none}.six .card .c{white-space:normal;line-height:1.1}.full.idle .game #dock{left:10px;bottom:10px;max-width:calc(100vw - 240px)}.full .game .row.six{grid-template-columns:repeat(6,minmax(0,1fr))}.full .game #dock .card{min-height:70px;padding-block:5px}.full .game #dock{padding:6px 12px 8px}.full .game #dock header{margin-bottom:4px}}
 </style></head><body>
 <div id="hud" class="g">
 <span id="mapname"></span>
 <span class="s" title="Ovos no ninho"><svg viewBox="0 0 24 24" fill="#4ff0d4"><path d="M12 2c4 0 7 7 7 12a7 7 0 0 1-14 0c0-5 3-12 7-12z"/></svg><span id="eggs">10</span><small>ovos</small><small id="stolen"></small></span>
 <span class="s"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd15a"/><circle cx="12" cy="12" r="6" fill="none" stroke="#a8721c" stroke-width="2"/></svg><span id="gold">0</span><small>ouro</small></span>
 <span class="s"><small>Onda</small><span id="wave">0</span></span>
-<nav><button id="speed" class="ib">1×</button><button id="pause" class="ib"></button><button id="menu" class="ib" aria-label="Menu"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></nav>
+<nav><button id="full" class="ib" aria-label="Tela cheia" title="Tela cheia (F)"></button><button id="speed" class="ib">1×</button><button id="pause" class="ib"></button><button id="menu" class="ib" aria-label="Menu"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></nav>
 </div>
-<main id="view"><canvas id="c" tabindex="0" aria-label="Campo de batalha em 3D"></canvas><div id="floats"></div>
+<main id="view"><canvas id="c" tabindex="0" aria-label="Campo de batalha em 3D"></canvas><div id="floats"></div><div id="resc"></div>
 <div id="title" class="m"><h1>Serra dos Dragões</h1><p>Eles sobem a serra para roubar os ovos. Salve os ninhos, crie dragões lendários e liberte a Rainha.</p></div>
 <div id="toast" class="g" role="status"></div><div id="cine" class="g" role="status"></div><div id="powers" class="g"></div><button id="paused" class="g" hidden>Jogo pausado. Toque para continuar</button><button id="go" class="main g">Chamar onda 1</button>
 <div id="load"><h1>Serra dos Dragões</h1><p id="loadmsg">Acordando os dragões…</p></div></main>
@@ -116,9 +128,10 @@ dialog h2{font-size:38px}#guide h3{margin:22px 0 8px;font-size:20px}#guide p{max
 <h3>Ouro</h3><p>Você ganha ouro ao derrubar invasores e ao vencer ondas. Cada dragão em campo encarece o próximo, e vender devolve 60% do que foi gasto.</p>
 <h3>Dragões</h3><ul id="gd"></ul><p>Cada dragão tem três linhas de melhoria com quatro níveis. A cada 3 melhorias ele muda de forma: Filhote, Jovem, Adulto, Ancião e Lendário, com novas cores, dentes, chifres e mais dano. Cada melhoria também faz o dragão crescer 10%. No Ancião ele ganha um poder especial, usado com um toque durante a onda. Com o botão Mover ele voa de graça até outra pedra livre; isso só é possível entre as ondas.</p>
 <h3>Invasores</h3><ul id="gf"></ul><p>As tropas evoluem nas ondas 5 e 9, com mais vida, armadura e equipamento.</p>
+<h3>Ovos na estrada</h3><p>Da fase 7 em diante, e nos mapas Médio e Difícil do modo livre, o ovo cai onde o ladrão morreu. Qualquer invasor que passar pega o ovo e foge dali, mesmo na onda seguinte. Entre as ondas, um dragão pode resgatar um ovo. Os que estiverem no chão no fim da fase contam como salvos.</p>
 <h3>Combinações</h3><p>Dois elementos no mesmo inimigo causam dano extra. Coloque os dragões perto um do outro para acertarem juntos.</p><ul id="gx"></ul>
 <h3>Mapas</h3><ul id="gm"></ul>
-<h3>Controles</h3><p>Arraste para mover a câmera, use a roda ou dois dedos para aproximar. Q e E giram. Teclas de 1 a 6 compram; 1, 2 e 3 evoluem. R usa um poder pronto. M move o dragão selecionado. Espaço chama a onda ou pausa. Esc abre o menu, onde fica Reiniciar partida.</p>
+<h3>Controles</h3><p>Arraste para mover a câmera, use a roda ou dois dedos para aproximar. Q e E giram. Teclas de 1 a 6 compram; 1, 2 e 3 evoluem. F liga a tela cheia. R usa um poder pronto. M move o dragão selecionado. Espaço chama a onda ou pausa. Esc abre o menu, onde fica Reiniciar partida.</p>
 <h3>Créditos de som</h3><p>Efeitos montados a partir de gravações de domínio público (CC0) de Kenney, autores do OpenGameArt, autores do Freesound (conjunto FSD50K) e SFX Kit da Wyzowl. Trilha sonora original, gravada com o banco de instrumentos FluidR3 GM, de Frank Wen (licença MIT).</p></dialog>
 <dialog id="sound"><div class="acts"><h2>Som</h2><button id="mixreset" style="margin-left:auto" title="Voltar aos volumes originais">Restaurar</button><button data-close class="ib" aria-label="Fechar"></button></div><ul id="mix"></ul></dialog>
 <dialog id="opt"><div id="optbox"></div></dialog>

@@ -13,6 +13,7 @@ const fmt = v => v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))
 // Ícones dos botões
 const IC = Object.fromEntries(Object.entries({
   play: '<path d="M7 4.5v15l13-7.500z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M14.500 5l-7 7 7 7"/>', restart: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 3.500V8h-4.500"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', guide: '<path d="M12 6.500C10 5 7 4.800 4 5.500v13c3-.7 6-.5 8 1 2-1.500 5-1.700 8-1v-13c-3-.7-6-.5-8 1zM12 6.500v13"/>', gfx: '<path d="M3 18l6-9 4 5.500 2.500-3L21 18z" fill="currentColor"/><circle cx="17" cy="6.500" r="2"/>', exit: '<path d="M13 4H6v16h7M10.500 12H21M17.500 8.500L21 12l-3.500 3.500"/>',
   move: '<path d="M12 14C9 7 5 5 2 5c1.500 5 4.500 8 8 9M12 14c3-7 7-9 10-9-1.500 5-4.500 8-8 9M12 11v9"/>', aim: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>', coin: '<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M9.500 10h3.700a1.700 1.700 0 0 1 0 4H9.500"/>', horn: '<path d="M4 10c6 0 11-2 15-6v16c-4-4-9-6-15-6zM7 14l1.500 5h3L10 14.500" fill="currentColor"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', nest: '<path d="M3 13c1 5 4 7 9 7s8-2 9-7z" fill="currentColor"/><path d="M8.500 12.500c-1-4 .5-8 3.500-8s4.500 4 3.500 8"/>', dragon: '<path d="M3 18c4 1 6-1 7-4 1-4 3-7 7-8l-1-3 5 4-.500 5-4-.5c-1 5-5 9-10 9" fill="currentColor"/>', free: '<path d="M4 19V5h12l-2.500 4L16 13H4"/>', trash: '<path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13"/>', scroll: '<path d="M7 4h11v13a3 3 0 0 1-3 3H6a2 2 0 0 0 2-2V6a2 2 0 1 0-4 0v2h4M11 9h4M11 13h4"/>',
@@ -31,10 +32,20 @@ const UI = {
     }
     if (S.screen !== 'game') return;
     if ((this.pt = (this.pt || 0) + dt) > .15) { this.pt = 0; this.powers(); }
-    const carried = 10 - S.nest - S.lost, k = [S.gold, S.nest, carried, S.wave, S.running, S.over, S.endless].join();
+    this.lay(); this.rescues(); const fallen = S.ground.length, carried = 10 - S.nest - S.lost - fallen, k = [S.gold, S.nest, carried, fallen, S.wave, S.running, S.over, S.endless].join();
     if (k === this.shown) return; this.shown = k;
-    $('gold').textContent = S.gold; $('eggs').textContent = S.nest; $('stolen').textContent = carried ? `${carried} em fuga` : ''; $('wave').textContent = S.endless ? S.wave : `${S.wave}/${waveTotal()}`;
+    $('gold').textContent = S.gold; $('eggs').textContent = S.nest; $('stolen').textContent = [carried && `${carried} em fuga`, fallen && `${fallen} no chão`].filter(Boolean).join(', '); $('wave').textContent = S.endless ? S.wave : `${S.wave}/${waveTotal()}`;
     $('go').hidden = S.running || S.over; $('go').innerHTML = `${IC.horn}<span>Chamar onda ${S.wave + 1}</span>`; this.afford();
+  },
+  lay() { const idle = !S.sel && !S.moving, k = idle + '|' + S.running; if (k === this.lk) return; this.lk = k; ROOT.classList.toggle('idle', idle); ROOT.classList.toggle('run', S.running); },
+  uncover() { // na tela cheia o painel flutua: sobe a câmera se ele cobrir a pedra escolhida
+    if (!store.full || S.screen !== 'game') return; this.lay(); const h = $('dock').offsetHeight; ROOT.style.setProperty('--dk', h + 'px'); const p = S.sel; if (!p) return;
+    for (let i = 0; i < 14; i++) { lookGame(); camera.updateMatrixWorld(); if (project(p.x, p.y, p.z).y < canvas.clientHeight - h - 24) return; cam.z += .8; }
+  },
+  // Botão sobre cada ovo caído, entre as ondas
+  rescues() {
+    const el = $('resc'), L = canRescue() && !S.cine && !S.moving ? S.ground : []; if (el.children.length !== L.length) el.innerHTML = L.map((_, i) => `<button data-e="${i}">${IC.nest}Resgatar</button>`).join('');
+    L.forEach((o, i) => { const p = project(o.x, 1.1, o.z), w = canvas.clientWidth, h = canvas.clientHeight; el.children[i].style.transform = `translate(${Math.max(62, Math.min(w - 62, p.x))}px,${Math.max(store.full ? 104 : 48, Math.min(h - 6, p.y))}px) translate(-50%,-100%)`; });
   },
   // Botões de poder: um por dragão Ancião ou Lendário, com a recarga no próprio botão
   powers() {
@@ -57,7 +68,7 @@ const UI = {
     } else if (!p) {
       const w = S.running ? S.wave : S.wave + 1, T = S.track, ms = S.phase ? `<ul class="ms mini" aria-label="Missões">${S.phase.mis.map(m => { const bad = (m[0] === 'touch' || m[0] === 'maxd' || m[0] === 'no') && !misOk(m, T), ok = !['touch', 'maxd', 'no', 'gold'].includes(m[0]) && misOk(m, T); return `<li class="${bad ? 'bad' : ''}">${TICK(ok)}${misText(m)}${bad ? '<small>perdida</small>' : ''}</li>`; }).join('')}</ul>` : '';
       el.innerHTML = S.running ? `<div class="wv"><div><h2>Onda ${w}</h2><p>${S.spotted.length ? 'Avistados até agora' : 'Os vigias observam a estrada'}</p><ul class="foes">${S.spotted.map(t => `<li>${ENEMIES[t].name}${t === 'hunter' ? '<small>imunidade muda</small>' : t === 'rune' ? '<small>imune ao seu dragão mais forte</small>' : ENEMIES[t].imm.map(i => `<small>imune ${icon(i)}</small>`).join('')}${ENEMIES[t].fly ? '<small>voa</small>' : ''}</li>`).join('')}</ul></div>${ms}</div>`
-        : `<div class="wv"><div><h2>O que os vigias contam</h2>${hintFor(w).map(h => `<p class="hint">${h}</p>`).join('')}<p class="how">${S.dragons.length ? 'Toque num dragão para evoluir ou mover.' : 'Toque numa pedra com o símbolo do dragão para colocar um dragão ali.'}</p></div>${ms}</div>`;
+        : `<div class="wv"><div><h2>O que os vigias contam</h2>${hintFor(w).map(h => `<p class="hint">${h}</p>`).join('')}<p class="how">${S.ground.length ? `${S.ground.length > 1 ? `Há ${S.ground.length} ovos caídos` : 'Há um ovo caído'} na estrada. ${S.rescued ? 'O resgate desta vez já foi usado: defenda ' + (S.ground.length > 1 ? 'os que ficaram.' : 'o que ficou.') : 'Um dragão pode buscar <b>um</b> antes da próxima onda.'}` : S.dragons.length ? 'Toque num dragão para evoluir ou mover.' : 'Toque numa pedra com o símbolo do dragão para colocar um dragão ali.'}</p></div>${ms}</div>`;
     } else if (!p.dragon) {
       el.innerHTML = `<header><h2>Chamar dragão</h2><p>${S.dragons.length && TYPES.some(t => Camp.has(t) && comboWith(t)) ? '<b class="cb">combina</b> = causa dano extra junto com um dragão que você já tem.' : 'Cada dragão em campo encarece o próximo.'}</p><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row six">${TYPES.map(t => {
         if (!Camp.has(t)) return `<div class="card lk"><span class="t">${LOCK}<b>${ELEM[t].name}</b></span><span class="d">Ovo com o chefe: ${REGIONS.find(r => r.gift === t).name}</span></div>`;
@@ -72,7 +83,7 @@ const UI = {
         return `<button class="card ${d.type}" ${c === null ? 'disabled' : `data-up="${k}" data-cost="${c}"`}><span class="t"><b>${n}</b></span><span class="c">${c === null ? 'Máximo' : c + ' <small>ouro</small>'}</span><span class="pips">${[0, 1, 2, 3].map(i => `<i class="${i < d.up[k] ? 'on' : ''}"></i>`).join('')}</span><span class="d">${v(s)}${c === null ? '' : ` → <b>${v(b)}</b>`} ${unit}</span></button>`;
       }).join('')}</div>`;
     }
-    this.afford();
+    this.afford(); this.uncover();
   },
   waveStart() {
     const w = S.wave, evo = w > 1 && waveTier(w) > waveTier(w - 1), B = waveNow(w).map(q => ENEMIES[q[0]]).find(q => q.boss), boss = !!B;
@@ -100,7 +111,7 @@ const UI = {
     $('mapinfo').innerHTML = `<p>${m.text} ${modText(m)}</p>`;
     $('diffs').innerHTML = DIFFS.map((d, i) => `<button data-diff="${i}" aria-pressed="${i === store.diff}">${d.name}</button>`).join(''); $('difftext').textContent = DIFFS[store.diff].text;
   },
-  ctl() { $('speed').textContent = S.speed + '×'; $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
+  ctl() { $('full').innerHTML = store.full ? IC.unfull : IC.full; $('full').setAttribute('aria-pressed', !!store.full); $('speed').textContent = S.speed + '×'; $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
 };
 $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const d = world.perches[b.dataset.p].dragon; if (d) usePower(d); } };
 // Galeria: ver as cinco formas de cada dragão
@@ -116,7 +127,17 @@ $('maps').onclick = e => { const b = e.target.closest('[data-map]'); if (!b) ret
 $('play').onclick = () => { S.diff = store.diff; UI.play(UI.menuMap); };
 $('diffs').onclick = e => { const b = e.target.closest('[data-diff]'); if (!b) return; store.diff = +b.dataset.diff; persist(); UI.cards(); $('diffs').querySelector('[aria-pressed=true]').focus(); };
 $('pback').onclick = () => go('home');
+// Tela cheia: painéis flutuantes em qualquer aparelho e, onde o navegador deixa, sem as barras dele
+const ROOT = document.documentElement;
+function setFull(on, native = true) {
+  store.full = on; persist(); ROOT.classList.toggle('full', on); UI.ctl(); UI.lay();
+  if (native) try { if (on && !document.fullscreenElement) ROOT.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen()?.catch(() => {}); } catch (e) {}
+  requestAnimationFrame(() => { resize(); if (S.screen === 'game') { resetCamera(); UI.dock(); } });
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && store.full) setFull(false, false); });
+ROOT.classList.toggle('full', !!store.full); $('full').onclick = () => setFull(!store.full);
 $('go').onclick = startWave;
+$('resc').onclick = e => { const b = e.target.closest('[data-e]'); if (b && rescue(S.ground[b.dataset.e])) { UI.save(); if (!S.sel || S.sel.dragon) UI.dock(); } };
 $('speed').onclick = () => { S.speed = S.speed % 3 + 1; UI.ctl(); };
 $('pause').onclick = () => pause(!S.paused);
 let wasPaused = false;
@@ -128,11 +149,12 @@ function options(ask) {
   const inG = S.screen === 'game', place = S.phase ? S.phase.name : S.map.name;
   $('optbox').innerHTML = ask === 'restart' ? `<h2>Reiniciar a partida?</h2><p>${place} volta para a primeira onda. Os dragões e o ouro desta partida se perdem.</p><p>Sua campanha, as escamas e o Santuário continuam como estão.</p><div class="acts end"><button data-o="back">Continuar jogando</button><button class="main danger" data-o="restart!">${IC.restart}Reiniciar partida</button></div>`
     : ask === 'wipe' ? `<h2>Começar tudo do zero?</h2><p>Isto apaga a campanha, ${Camp.saved()} ovos salvos, os dragões chocados, as escamas, o Santuário e as estrelas do modo livre. Não dá para desfazer.</p><p>Se quiser guardar uma cópia, copie antes o código de progresso no Guia. Som e gráfico não mudam.</p><div class="acts end"><button data-o="back">Manter meu progresso</button><button class="main danger" data-o="wipe!">${IC.trash}Apagar e recomeçar</button></div>`
-    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${camera.aspect < .95 && !calm ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
+    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('full', store.full ? 'unfull' : 'full', 'Tela cheia', store.full ? 'Ligada. Toque para voltar ao normal' : 'Mostra mais o jogo e menos os painéis')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${camera.aspect < .95 && !calm ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
 }
 $('optbox').onclick = e => {
   const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; const focus = () => $('optbox').querySelector('button').focus();
   if (o === 'close') $('opt').close(); else if (o === 'sound' || o === 'guide') openDlg(o); else if (o === 'back') { options(); focus(); } else if (o === 'restart' || o === 'wipe') { options(o); focus(); }
+  else if (o === 'full') { setFull(!store.full); options(); $('optbox').querySelector('[data-o="full"]').focus(); }
   else if (o === 'gfx') { Gfx.auto = false; Gfx.level = (Gfx.level + 2) % 3; store.gfx = Gfx.level; persist(); Gfx.apply(); options(); $('optbox').querySelector('[data-o="gfx"]').focus(); }
   else if (o === 'cam') { store.follow = store.follow === false; persist(); if (S.screen === 'game') resetCamera(); options(); $('optbox').querySelector('[data-o="cam"]').focus(); }
   else if (o === 'restart!') { const f = S.phase, m = f ? phaseMap(f) : S.map; store.run = null; persist(); wasPaused = false; $('opt').close(); UI.play(m, null, f); }
@@ -160,6 +182,7 @@ addEventListener('keydown', e => {
   if (S.screen !== 'game' || document.querySelector('dialog[open]')) return; if (S.cine) { e.preventDefault(); return endScene(); } const p = S.sel, n = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
   if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); S.running ? pause(!S.paused) : startWave(); }
   else if (e.key === 'Escape') { if (S.moving) UI.select(p); else if (p) UI.select(null); else { e.preventDefault(); openOptions(); } }
+  else if (e.key === 'f') setFull(!store.full);
   else if (e.key === 'q' || e.key === 'e') cam.yaw += e.key === 'q' ? -.12 : .12;
   else if (e.key.startsWith('Arrow') && document.activeElement === canvas) { e.preventDefault(); const L = world.perches, i = L.indexOf(p), f = /Right|Down/.test(e.key); if (S.moving) { const F = L.filter(q => !q.dragon), j = F.indexOf(S.hover); S.hover = F[(j + (f ? 1 : F.length - 1) + (j < 0 && !f ? 1 : 0)) % F.length]; return; } UI.select(L[p ? (i + (f ? 1 : L.length - 1)) % L.length : 0]); }
   else if (e.key === 'r') { const d = p && p.dragon && powerReady(p.dragon) ? p.dragon : S.dragons.find(powerReady); if (d) usePower(d); }

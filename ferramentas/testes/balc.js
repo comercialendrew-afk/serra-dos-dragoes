@@ -10,6 +10,6 @@ const inv={};for(const e of TYPES)inv[e]=1;for(const d of S.dragons)inv[d.type]+
 let o=null;if(free)for(const t of TY){const c=dragonCost(t),x=pw(t,[0,0,0],free.cover)/c;if(!o||x>o.x)o={x,c,f:()=>buy(free,t)}}
 for(const d of S.dragons)for(let k=0;k<3;k++){const c=upCost(d,k);if(c===null)continue;const u=d.up.slice();u[k]++;const x=(pw(d.type,u,d.perch.cover)-pw(d.type,d.up,d.perch.cover))/c;if(!o||x>o.x)o={x,c,f:()=>upgrade(d,k)}}
 if(!o)return;if(S.gold<o.c){if(S.dragons.length)return;const t=TY.filter(t=>dragonCost(t)<=S.gold).sort((a,b)=>v[b]-v[a])[0];if(!t)return;buy(free,t);continue}o.f()}};
-while(!S.over&&S.wave<S.phase.n){spend();dr.push(S.dragons.length);startWave();let n=0;while(S.running&&n++<9000){step(.05);if(n%30==0&&S.foes.length>4)S.dragons.forEach(d=>powerReady(d)&&usePower(d));if(n%40==0)spend()}if(n>=9000)return'TRAVOU';log.push(S.lost)}
+while(!S.over&&S.wave<S.phase.n){spend();if(canRescue()){rescue(S.ground.slice().sort((a,b)=>a.d-b.d)[0]);for(let n=0;n<400&&S.dragons.some(d=>d.fly);n++)step(.05)}dr.push(S.dragons.length);startWave();let n=0;while(S.running&&n++<9000){step(.05);if(n%30==0&&S.foes.length>4)S.dragons.forEach(d=>powerReady(d)&&usePower(d));if(n%40==0)spend()}if(n>=9000)return'TRAVOU';log.push(S.lost)}
 document.getElementById('end').close();return `onda ${S.wave}/${S.phase.n} perdidos ${S.lost} [${log}] dragoes [${S.dragons.map(d=>d.type[0]+d.stage)}]`},[id,+diff,bot,+hp||0,+gold]);console.log('fase',+id+1,DIFF[diff],bot,r)}
 await b.close()})();const DIFF=['Aprendiz','Guerreiro','Lenda'];

@@ -165,6 +165,44 @@ function enemyParts(type, tier) {
 const BIG = { harpy: 1.3, gargoyle: 1.25, goblin: 1.2, shaman: 1.24, soldier: 1.3, skeleton: 1.28, salaman: 1.3, yeti: 1.3, ogre: 1.26, golem: 1.2, hunter: 1.2, warden: 1.2 };
 const INK = new THREE.MeshBasicMaterial({ color: 0x140a10, side: THREE.BackSide }); // contorno escuro que destaca o personagem do chão
 INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normalize(normal)*.017;').replace('#include <common>', '#include <common>\n#ifndef USE_ENVMAP\n#endif'); };
+// Como cada invasor carrega os ovos roubados
+const HOLD = { goblin: 'sack', shaman: 'sack', gking: 'sack', soldier: 'arm', salaman: 'arm', rune: 'arm', salalord: 'net', hunter: 'net', skeleton: 'ribs', lich: 'float', yeti: 'hug', icegiant: 'hug', ogre: 'basket', warden: 'cage', golem: 'palms', harpy: 'claws', gargoyle: 'claws', iron: 'feet' };
+const CARRYM = [0xff7a4a, 0x9cd850, 0x7fd8ee, 0xffd25a, 0x9a80e8].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .3, roughness: .35 }));
+let eggNo = 0; const eggMesh = () => { const m = new THREE.Mesh(EGG, CARRYM[eggNo++ % 5]); m.castShadow = true; return m; };
+const holdGeo = {};
+function holdProp(kind, sx, sy) { // saco, rede, cesto ou gaiola, nas costas; a boca fica na altura do ombro
+  const T = [], z = -(sx * .62 + .2), y = sy * .72, r = sx * .62 + .07, br = 0x8a5a34;
+  const strap = c => { for (const s of [-1, 1]) T.push(tube([V(sx * .5 * s, sy * .55, z + r * .5), V(sx * .62 * s, sy * 1.06, -.02), V(sx * .55 * s, sy * .8, sx * .72), V(sx * .5 * s, sy * .5, sx * .45)], [.022, .026, .026, .02], c, 16, 6)); };
+  if (kind === 'sack') { const c = 0xa8824e; T.push(paint(lumpy(new THREE.SphereGeometry(r, 26, 20), .09, 5, 3).scale(1.05, 1.1, .95).translate(0, y - r * .25, z), (X, Y) => C3(c).multiplyScalar(.72 + .4 * smooth(y - r, y + r, Y))), turn([[r * .5, y + r * .55], [r * .56, y + r * .72], [r * .8, y + r * .95], [r * .72, y + r * .9]], 1, 0xc49a60, .09).translate(0, 0, z), P(new THREE.TorusGeometry(r * .55, .02, 8, 26).rotateX(Math.PI / 2), 0x5a3a22, V(0, y + r * .66, z)), P(G_.box, 0x7a5a78, V(r * .4, y - r * .2, z - r * .86), V(.09, .08, .012), [0, .4, .2])); strap(0x5a3a22); }
+  else if (kind === 'net') { for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI; T.push(P(new THREE.TorusGeometry(r * 1.08, .014, 6, 30), 0x9aa3ad, V(0, y, z), 1, [0, a, 0])); } for (const q of [-.6, 0, .55]) T.push(P(new THREE.TorusGeometry(r * 1.08 * Math.sqrt(1 - q * q), .014, 6, 30).rotateX(Math.PI / 2), 0x9aa3ad, V(0, y + q * r, z))); strap(0x3a2a26); }
+  else if (kind === 'basket') { for (let k = 0; k < 9; k++) { const q = k / 8; T.push(P(new THREE.TorusGeometry(r * (.78 + q * .3), .036, 7, 34).rotateX(Math.PI / 2), k % 2 ? br : 0xb98a50, V(0, y - r + q * r * 1.35, z))); } for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, f = u => V(Math.sin(a) * u, 0, Math.cos(a) * u); T.push(rod(f(r * .8).add(V(0, y - r, z)), f(r * 1.1).add(V(0, y + r * .38, z)), .022, .022, 0x6b4226)); } T.push(P(G_.cyl, 0x5a3a22, V(0, y - r, z), V(r * .8, .05, r * .8)), P(new THREE.TorusGeometry(r * 1.1, .05, 8, 34).rotateX(Math.PI / 2), 0xd0a060, V(0, y + r * .4, z))); strap(0x5a3a22); }
+  else if (kind === 'cage') { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, X = Math.sin(a) * r, Z = z + Math.cos(a) * r; T.push(tube([V(X, y - r, Z), V(X, y + r * .5, Z), V(X * .5, y + r * 1.05, z + (Z - z) * .5), V(0, y + r * 1.2, z)], [.02, .02, .02, .02], 0x5c6270, 12, 6)); } for (const q of [-1, -.1, .5]) T.push(P(new THREE.TorusGeometry(r, .026, 7, 32).rotateX(Math.PI / 2), 0x3c4152, V(0, y + q * r, z))); T.push(P(G_.cyl, 0x3c4152, V(0, y - r, z), V(r, .05, r)), P(new THREE.TorusGeometry(.06, .016, 6, 16), 0xe2b13c, V(0, y + r * 1.28, z))); strap(0x2a2430); }
+  return merge(T);
+}
+function giveEggs(M, type, n) { // entrega n ovos ao invasor; chamada de novo se ele pegar mais
+  takeEggs(M); const kind = M.hold = HOLD[type], o = M.o, L = M.load = [], on = (p, x, y, z, k, rx = 0, rz = 0) => { const m = eggMesh(); m.scale.setScalar(k); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); p.add(m); L.push(m); };
+  if (kind === 'feet') { for (let i = 0; i < n; i++) on(M.dragon.root, [-.34, .34, 0][i], [-.02, -.02, .02][i], [.42, .42, -.42][i], .62, .5); return; }
+  const g = M.g, gs = g.scale.x, k = Math.min(.66, Math.max(.44, .88 / gs)), sx = o.sx, sy = o.sy, z = -(sx * .62 + .2), y = sy * .72, r = sx * .62 + .07;
+  if (['sack', 'net', 'basket', 'cage'].includes(kind)) {
+    const p = mesh(holdGeo[type] ??= holdProp(kind, sx, sy), MAT.base); g.add(p); L.push(p); const top = kind === 'sack' ? y + r * .92 : kind === 'basket' ? y + r * .42 : y - r * .25;
+    for (let i = 0; i < n; i++) { const a = i * 2.1 + .6, q = n > 1 ? .3 * k : 0; on(g, Math.sin(a) * q, top + (i > 1 ? .2 * k : 0), z + Math.cos(a) * q * .8, k, -.2 + i * .15, n > 1 ? -Math.sin(a) * .35 : .15); }
+  } else if (kind === 'arm') on(g, -sx - .17, sy * .74, .06, k, 1.15, .25);
+  else if (kind === 'ribs') on(g, 0, sy * .92, .07, .56);
+  else if (kind === 'hug') for (let i = 0; i < n; i++) on(g, n > 1 ? (i - .5) * .34 : 0, sy * .74, sx + .13, k, .25, n > 1 ? (.5 - i) * .3 : 0);
+  else if (kind === 'palms') for (let i = 0; i < n; i++) on(M.parts[3 + i], 0, -.84, .38, k, Math.PI / 2);
+  else if (kind === 'claws') on(g, 0, -.13, .02, k, .2);
+  else if (kind === 'float') for (let i = 0; i < n; i++) on(g, (i ? -1 : 1) * .46, 1.02, .1, k);
+}
+function takeEggs(M) { if (M.load) for (const m of M.load) m.parent && m.parent.remove(m); M.load = null; M.hold = null; }
+function holdPose(M, p, beat, t) { // postura de quem está carregando
+  const [, l1, l2, a1, a2] = M.parts, s = Math.sin(p), k = M.hold;
+  if (k === 'arm') { a2.rotation.set(-.35 + s * .05, 0, -.62); }
+  else if (k === 'hug') { a1.rotation.set(-1.12 + s * .05, 0, -.5); a2.rotation.set(-1.12 - s * .05, 0, .5); M.g.rotation.x -= .06; }
+  else if (k === 'palms') { a1.rotation.set(-1.25 + s * .05, 0, -.12); a2.rotation.set(-1.25 - s * .05, 0, .12); }
+  else if (k === 'claws') { l1.rotation.x = .12; l2.rotation.x = -.05; M.load[0].rotation.z = Math.sin(p * .5) * .12; }
+  else if (k === 'sack' || k === 'net' || k === 'basket' || k === 'cage') { M.g.rotation.x += .13; if (k === 'sack' && beat < .1) a2.rotation.set(-2.5 + s * .06, 0, .45); }
+  else if (k === 'float') M.load.forEach((m, i) => { m.position.y = 1.02 + Math.sin(t * 2.2 + i * 2) * .07; m.rotation.y = t * 1.4; });
+}
 // O Caçador montado no Dragão de Ferro. up = 0 pousado, 1 voando
 function ironModel() {
   const D = ironDragon(), root = new THREE.Group(), g = new THREE.Group(), K = 1.75, parts = [], h = enemyModel('hunter', 2), T = []; g.add(D.root); g.scale.setScalar(K); root.add(g);
@@ -189,17 +227,19 @@ function enemyModel(type, tier) {
   g.scale.setScalar(o.h * (1 + tier * .06) * 1.15 * V0); root.add(g);
   const add = (geo, x, y) => { const m = mesh(geo); m.position.set(x, y, 0); g.add(m); ms.push(m); const k = new THREE.Mesh(geo, INK); m.add(k); return m; };
   const body = add(o.body, 0, 0), l1 = add(o.legG, -o.sx * .45, o.leg), l2 = add(o.legG, o.sx * .45, o.leg), a1 = add(o.armG, o.sx, o.sy), a2 = add(o.larmG, -o.sx, o.sy);
-  return {
-    root, g, parts: ms, height: o.h * 1.9 * V0 + .1,
+  const M = {
+    root, g, o, parts: ms, height: o.h * 1.9 * V0 + .1,
     setMat(m) { if (body.material !== m) for (const x of ms) x.material = m; },
     // beat 0..1 = ergue a arma e bate no escudo; pain 0..1 = se contorce de dor; shiver = tremor rápido
     walk(p, beat = 0, pain = 0, shiver = 0, t = 0) {
       if (o.fly) { // bate as asas, corpo inclinado e garras penduradas
-        const w = Math.sin(p), v = Math.sin(p - .7); a1.rotation.set(0, -.12 * v, .18 + w * .72 + beat * .4); a2.rotation.set(0, .12 * v, -.18 - w * .72 - beat * .4); l1.rotation.x = .75 + v * .14 - beat * 1.2; l2.rotation.x = .85 - v * .14 - beat * 1.2; g.rotation.set(.3 - beat * .5 + pain * .2 * Math.sin(t * 13), 0, pain * .25 * Math.sin(t * 17)); g.position.set(shiver ? Math.sin(t * 71) * .02 * shiver : 0, -w * .07, 0); return;
+        const w = Math.sin(p), v = Math.sin(p - .7); a1.rotation.set(0, -.12 * v, .18 + w * .72 + beat * .4); a2.rotation.set(0, .12 * v, -.18 - w * .72 - beat * .4); l1.rotation.x = .75 + v * .14 - beat * 1.2; l2.rotation.x = .85 - v * .14 - beat * 1.2; g.rotation.set(.3 - beat * .5 + pain * .2 * Math.sin(t * 13), 0, pain * .25 * Math.sin(t * 17)); g.position.set(shiver ? Math.sin(t * 71) * .02 * shiver : 0, -w * .07, 0); if (M.hold) holdPose(M, p, beat, t); return;
       }
       const s = Math.sin(p); l1.rotation.x = s * .7; l2.rotation.x = -s * .7; a1.rotation.x = (-s * .45 - .15) * (1 - beat) - beat * 1.35; a1.rotation.z = -beat * .75; a2.rotation.x = (s * .35 - .1) * (1 - beat) - beat * 1.1; a2.rotation.z = beat * .55; g.position.y = Math.abs(Math.cos(p)) * .06; body.rotation.z = s * .04; body.rotation.x = 0; g.rotation.set(0, 0, 0); g.position.x = 0;
       if (pain) { const w = Math.sin(t * 11), q = Math.sin(t * 17); a1.rotation.x -= pain * (.9 + q * .4); a2.rotation.x -= pain * (.9 - q * .4); a1.rotation.z += pain * .3 * w; a2.rotation.z -= pain * .3 * w; g.rotation.x = pain * (.14 + w * .06); g.rotation.z = pain * q * .07; }
       if (shiver) { g.position.x = Math.sin(t * 71) * .02 * shiver; g.rotation.z += Math.sin(t * 83) * .03 * shiver; }
+      if (M.hold) holdPose(M, p, beat, t);
     },
   };
+  return M;
 }

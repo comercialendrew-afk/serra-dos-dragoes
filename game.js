@@ -12,7 +12,7 @@ const pmrem = new THREE.PMREMGenerator(renderer); let envRT;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let world, hero;
-const S = { screen: 'menu', map: MAPS[0], wave: 0, gold: 0, nest: 10, lost: 0, running: false, endless: false, speed: 1, paused: false, time: 0, queue: [], foes: [], dragons: [], shots: [], pools: [], sel: null, over: false };
+const S = { screen: 'menu', map: MAPS[0], wave: 0, gold: 0, nest: 10, lost: 0, running: false, endless: false, speed: 1, paused: false, time: 0, queue: [], foes: [], dragons: [], shots: [], pools: [], sel: null, over: false, ground: [], fetch: 0, rescued: false };
 S.diff = 1; S.purse = 0; S.coins = []; S.kids = []; S.egg = null; S.spotted = []; S.phase = null; S.track = { max: 0, types: [], stage: 0, powers: 0, stolen: 0 };
 const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) / 5) * 5;
 // Qualidade: começa no alto e desce sozinha se o aparelho não acompanhar
@@ -49,7 +49,7 @@ function clearUnits() {
   for (const p of S.pools) scene.remove(p.mesh);
   if (hero) { dropModel(hero.root); hero = null; }
   clearFx(); clearDead();
-  S.foes = []; S.dragons = []; S.shots = []; S.pools = []; S.queue = []; S.sel = null; S.moving = null; FX.clear();
+  S.foes = []; S.dragons = []; S.shots = []; S.pools = []; S.queue = []; S.sel = null; S.moving = null; clearGround(); FX.clear();
 }
 function showMenu(map) {
   loadWorld(map); S.screen = 'menu'; S.running = false;
@@ -68,9 +68,9 @@ const newTrack = () => ({ max: 0, types: [], stage: 0, powers: 0, stolen: 0 });
 function startMap(map, save, phase) {
   if (save) S.diff = save.diff ?? 1; S.phase = phase || null; S.kidsOn = false;
   loadWorld(map); S.track = save && save.track ? { ...newTrack(), ...save.track } : newTrack();
-  Object.assign(S, { screen: 'game', wave: 0, gold: Math.round(ECON.start * DIFFS[S.diff].gold * (1 + Camp.perk('gold'))), purse: 0, nest: 10, lost: 0, running: false, endless: false, paused: false, over: false, time: 0 });
+  Object.assign(S, { screen: 'game', wave: 0, gold: Math.round(ECON.start * DIFFS[S.diff].gold * (1 + Camp.perk('gold'))), purse: 0, nest: 10, lost: 0, running: false, endless: false, paused: false, over: false, time: 0, rescued: false });
   if (save) {
-    Object.assign(S, { wave: save.wave, gold: save.gold, lost: save.lost, nest: 10 - save.lost, endless: !!save.endless });
+    Object.assign(S, { wave: save.wave, gold: save.gold, lost: save.lost, nest: 10 - save.lost - (save.eggs || []).length, endless: !!save.endless, rescued: !!save.resc }); for (const q of save.eggs || []) addGround(q[0], q[1]);
     for (const d of save.dragons) {
       let p = world.perches[d.p]; if (save.v !== 2) { // partida salva quando havia mais pedras: vai para a livre mais próxima
         const o = world.was[d.p]; p = o && world.perches.filter(q => !q.dragon).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0]; }
@@ -79,7 +79,7 @@ function startMap(map, save, phase) {
   }
   resetCamera(); syncEggs();
 }
-const snapshot = () => ({ v: 2, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
+const snapshot = () => ({ v: 2, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, eggs: S.ground.map(o => [+o.d.toFixed(2), +o.lane.toFixed(2)]), resc: S.rescued, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
 
 // ---------- dragões ----------
 const mapBonus = t => DRAGONS[t].elems.reduce((s, e) => s + (S.map.dragon[e] || 1), 0) / DRAGONS[t].elems.length;
@@ -114,12 +114,13 @@ function moveDragon(d, to) {
 function dust(p) { for (let i = 0; i < 16; i++) { const a = i / 16 * 6.3; FX.emit({ x: p.x, y: p.y + .1, z: p.z }, { x: Math.cos(a) * 3.2, y: .5 + Math.random(), z: Math.sin(a) * 3.2 }, .6 + Math.random() * .3, .3, 1, 0xe8dcc4, 0xa89878, 0, 0, 2.5); } }
 function wingBeat(d, pos, vol) { const k = Math.floor((d.t * 10 - 1.2) / 6.283); if (k !== d.beat) { d.beat = k; Snd.play('flap', pos, { rate: 1.35 - .3 * d.size, vol: vol * (.7 + .3 * d.size) }); } } // som no começo de cada batida para baixo
 function tickFlight(d, dt) {
-  const f = d.fly, m = d.model.root; f.t += dt; const k = Math.min(1, f.t / f.T), e = k * k * (3 - 2 * k), up = Math.min(1, k * 5, (1 - k) * 4.5);
+  const f = d.fly, m = d.model.root; f.t += dt; const k = Math.min(1, f.t / f.T), e = k * k * (3 - 2 * k), up = Math.min(1, f.leg ? 1 : k * 5, f.next ? 1 : (1 - k) * 4.5);
   m.position.lerpVectors(f.a, f.b, e); m.position.y += Math.sin(Math.PI * Math.pow(k, .85)) * f.h + Math.sin(d.t * 10) * .1 * up;
   const turn = wrap((k > .8 ? f.end : Math.atan2(f.b.x - f.a.x, f.b.z - f.a.z)) - d.yaw); d.yaw += turn * Math.min(1, dt * 6);
   m.rotation.set((k < .5 ? -.3 : .22) * up * Math.abs(1 - 2 * k), d.yaw, -Math.max(-.5, Math.min(.5, turn * .6)) * up, 'YXZ');
   d.model.animate(d.t, 0, 0, up); wingBeat(d, m.position, 1);
-  if (k < 1) return; d.fly = null; d.cd = .5; m.rotation.set(0, d.yaw, 0); m.position.copy(f.b); dust(f.b); Snd.play('land', d.perch, { rate: 1.3 - .25 * d.size }); if (S.sel === d.perch) UI.dock();
+  if (d.egg) d.egg.position.set(m.position.x + Math.sin(d.yaw) * .25, m.position.y - .12, m.position.z + Math.cos(d.yaw) * .25);
+  if (k < 1) return; if (f.next) return f.next(); d.fly = null; d.cd = .5; m.rotation.set(0, d.yaw, 0); m.position.copy(f.b); dust(f.b); Snd.play('land', d.perch, { rate: 1.3 - .25 * d.size }); if (S.sel === d.perch) UI.dock();
 }
 function placeDragon(perch, type) {
   const d = { perch, type, up: [0, 0, 0], mode: DRAGONS[type].mode || 0, el: DRAGONS[type].elems[0], hd: 0, pcd: 0, fury: 0, spent: dragonCost(type), cd: .4, breath: 0, yaw: pathYaw(perch), pitch: 0, aim: 0, t: Math.random() * 9, grow: 0 };
@@ -137,7 +138,7 @@ function upgrade(d, k) {
   S.gold -= c; d.spent += c; d.up[k]++; refreshDragon(d); d.pop = .5; S.track.stage = Math.max(S.track.stage, d.stage); UI.float(d.perch.x, d.perch.y + 3 * d.size, d.perch.z, 'Cresceu!', ELEM[d.type].css); Snd.play('up', d.perch); if (d.shout) roar(d, 1.15); else Snd.play('growl', d.perch, { vol: 1.5, rate: 1.3 - .3 * d.size }); d.shout = false; FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, ELEM[d.type].color, 18, 2.5, .6); return true;
 }
 const sellValue = d => Math.round(d.spent * ECON.sell);
-function sell(d) { if (d.cage) unstun(d); S.gold += sellValue(d); dropModel(d.model.root); d.perch.dragon = null; d.perch.ring.visible = true; S.dragons.splice(S.dragons.indexOf(d), 1); Snd.play('coin', d.perch, { vol: 2 }); }
+function sell(d) { if (d.cage) unstun(d); endFetch(d); S.gold += sellValue(d); dropModel(d.model.root); d.perch.dragon = null; d.perch.ring.visible = true; S.dragons.splice(S.dragons.indexOf(d), 1); Snd.play('coin', d.perch, { vol: 2 }); }
 
 function pickTarget(d) {
   let best = null, bv = -Infinity;
@@ -310,7 +311,7 @@ for (const e of TYPES) { // selo de imunidade: símbolo do elemento riscado
   x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.moveTo(12, 52); x.lineTo(52, 12); x.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; immTex[e] = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
 }
-const immG = new THREE.PlaneGeometry(.5, .5), auraG = new THREE.RingGeometry(.9, 1.15, 32).rotateX(-Math.PI / 2), carryM = new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffb070, emissiveIntensity: .5 });
+const immG = new THREE.PlaneGeometry(.5, .5), auraG = new THREE.RingGeometry(.9, 1.15, 32).rotateX(-Math.PI / 2);
 // Cavaleiro Rúnico: a espécie em que o jogador mais investiu
 const runeOf = () => { const n = {}; let b = null; for (const d of S.dragons) { n[d.type] = (n[d.type] || 0) + d.spent; if (!b || n[d.type] > n[b]) b = d.type; } return b || 'fire'; };
 function runeRing(t) { // runas acesas que giram em volta do corpo
@@ -354,9 +355,42 @@ function tickCoins(dt) { for (let i = S.coins.length; i--;) { const c = S.coins[
 function kill(e) {
   e.how = e.freezeT > 0 ? 'ice' : e.last; dropCoins(e); die(e);
   FX.burst(V(e.x, e.y + .7, e.z), 0xfff2d0, 0x8a6a50, e.def.boss ? 60 : 9, e.def.boss ? 6 : 2.5, .2, e.def.boss ? .6 : .32);
-  if (e.carry) { S.nest += e.carry; UI.float(e.x, 2, e.z, e.carry > 1 ? 'Ovos salvos!' : 'Ovo salvo!', '#5ff5da'); Snd.play('save'); syncEggs(); }
+  const n = e.carry; takeEggs(e.model); if (n && fallRule()) { for (let i = 0; i < n; i++) addGround(e.d + (i - (n - 1) / 2) * .8, e.lane, e.y + e.model.height * .5, true); UI.float(e.x, 2, e.z, n > 1 ? 'Os ovos caíram!' : 'O ovo caiu!', '#ffd15a'); Snd.play('egg', e, { rate: 1.3, vol: .7 }); }
+  else if (n) { S.nest += e.carry; UI.float(e.x, 2, e.z, e.carry > 1 ? 'Ovos salvos!' : 'Ovo salvo!', '#5ff5da'); Snd.play('save'); syncEggs(); }
 }
-function syncEggs() { world.eggs.forEach((m, i) => { m.visible = i < S.nest; }); }
+function syncEggs() { world.eggs.forEach((m, i) => { m.visible = i < S.nest - S.fetch; }); }
+
+// ---------- ovos caídos na estrada ----------
+// Nas fases mais difíceis o ovo fica onde o ladrão morreu, inclusive de uma onda para a outra
+const fallRule = () => S.phase ? S.phase.i >= 6 : S.map.id !== 'serra';
+const FALL = { wait: 6, slow: .7 }; // segundos até alguém poder pegar; velocidade de quem pegou do chão
+const haloG = new THREE.RingGeometry(.42, .56, 40).rotateX(-Math.PI / 2);
+function addGround(d, lane, y = .4, roll) {
+  d = Math.max(CAVE + 1.2, Math.min(world.len - 2, d)); const p = world.at(d), q = world.at(d + .4), l = Math.hypot(q.x - p.x, q.z - p.z) || 1, x = p.x - (q.z - p.z) / l * lane, z = p.z + (q.x - p.x) / l * lane;
+  const m = eggMesh(), halo = new THREE.Mesh(haloG, new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, Math.max(.4, y), z); m.rotation.z = 1.25; halo.position.set(x, .24, z); scene.add(m, halo);
+  S.ground.push({ d, lane, x, z, m, halo, t: roll ? 0 : 9, vy: roll ? 2.6 : 0 });
+}
+function dropGround(o) { scene.remove(o.m, o.halo); o.halo.material.dispose(); S.ground.splice(S.ground.indexOf(o), 1); }
+function clearGround() { for (const o of [...S.ground]) dropGround(o); S.fetch = 0; S.rescued = false; }
+function tickGround(dt) {
+  for (const o of S.ground) { o.t += dt; const p = o.m.position; if (p.y > .4 || o.vy > 0) { o.vy -= 11 * dt; p.y += o.vy * dt; o.m.rotation.y += dt * 5; if (p.y < .4) { p.y = .4; o.vy = o.vy < -2 ? -o.vy * .38 : 0; } }
+    const w = calm ? .5 : .5 + .5 * Math.sin(S.time * 4 + o.d); o.halo.scale.setScalar(1 + w * .22); o.halo.material.opacity = .45 + w * .45; if (!calm && Math.random() < dt * 3) FX.emit({ x: o.x + FX.r(.3), y: .5, z: o.z + FX.r(.3) }, { x: 0, y: .9, z: 0 }, .9, .08, .02, 0xffffff, 0xffd98a, 1); }
+}
+function grab(e) { // invasor passa por um ovo no chão: pega e volta dali mesmo. Chefe na ida não se desvia do ninho
+  if (!S.ground.length || !e.out || e.carry >= (e.def.steal || 1) || e.def.boss && e.dir > 0) return; const o = S.ground.find(o => o.t > FALL.wait && Math.abs(o.d - e.d) < .4); if (!o) return;
+  dropGround(o); e.carry++; e.dir = -1; e.heavy = true; giveEggs(e.model, e.type, e.carry); Snd.play('egg', e); UI.float(e.x, 2.4, e.z, 'Pegou o ovo do chão!', '#ff9a8a');
+}
+// Resgate: um dragão busca um ovo por intervalo. O ovo já conta como salvo na partida; a cena vem depois
+const canRescue = () => S.screen === 'game' && !S.running && !S.over && !S.rescued && S.ground.length > 0 && S.dragons.some(d => !d.fly && !d.dive);
+function rescue(o) {
+  if (!canRescue() || !S.ground.includes(o)) return false; const d = S.dragons.filter(d => !d.fly && !d.dive).sort((a, b) => Math.hypot(a.perch.x - o.x, a.perch.z - o.z) - Math.hypot(b.perch.x - o.x, b.perch.z - o.z))[0];
+  const P0 = d.perch, home = V(P0.x, P0.y, P0.z), at = V(o.x, .75, o.z), nest = V(world.nest.x, 1.5, world.nest.z), m = o.m, halo = o.halo; if (d.cage) unstun(d); S.rescued = true; S.ground.splice(S.ground.indexOf(o), 1); S.nest++; S.fetch = 1; d.egg = null; d.got = m; d.halo = halo; d.target = null; d.breath = 0; syncEggs();
+  const leg = (a, b, n, next) => { const L = Math.hypot(b.x - a.x, b.z - a.z); d.fly = { a, b, t: 0, T: .75 + L / 10, h: 1.6 + L * .1, end: next ? Math.atan2(b.x - a.x, b.z - a.z) : pathYaw(P0), leg: n, next }; };
+  leg(home, at, 0, () => { scene.remove(halo); d.halo = null; m.rotation.set(0, 0, 0); d.egg = m; Snd.play('flap', o, { vol: 1.2 }); FX.burst(at, 0xffffff, 0xffd98a, 14, 2.4, 1, .3);
+    leg(at, nest, 1, () => { endFetch(d); UI.float(nest.x, 2.2, nest.z, 'Ovo salvo!', '#5ff5da'); Snd.play('save'); leg(nest, home, 2, null); }); });
+  dust(home); roar(d, .7); return true;
+}
+function endFetch(d) { if (!d.got) return; scene.remove(d.got); if (d.halo) scene.remove(d.halo); d.got = d.egg = d.halo = null; S.fetch = 0; syncEggs(); }
 function removeFoe(e, keep) { if (!keep) scene.remove(e.model.root); if (e.aura) e.aura.material.dispose(); S.foes.splice(S.foes.indexOf(e), 1); }
 // Habilidades dos chefes
 function bossAct(e, dt) {
@@ -413,16 +447,15 @@ function tickFoe(e, dt) {
   }
   e.rush = (e.rush || 0) - dt; if (e.type === 'iron') { e.land = (e.land || 0) - dt; e.model.air = e.land > 0 || e.freezeT > 0 ? 0 : 1; }
   if (e.hp <= 0) { kill(e); removeFoe(e, true); lay(e); return; }
-  e.v = e.freezeT > 0 || e.land > 0 ? 0 : e.speed * (e.rage ? 1.75 : e.rush > 0 ? 1.7 : 1) * (e.carry ? 1 - Camp.perk('thief') : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
+  e.v = e.freezeT > 0 || e.land > 0 ? 0 : e.speed * (e.rage ? 1.75 : e.rush > 0 ? 1.7 : 1) * (e.carry ? (1 - Camp.perk('thief')) * (e.heavy ? FALL.slow : 1) : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
   const end = world.len - 1.3;
   if (e.dir > 0 && e.d >= end) {
     const n = Math.min(S.nest, e.def.steal || 1); e.dir = -1; e.d = end;
     if (n) {
-      S.nest -= n; S.track.stolen += n; e.carry = n; syncEggs(); Snd.play('egg'); UI.float(e.x, 2.4, e.z, n > 1 ? `Roubou ${n} ovos!` : 'Roubou um ovo!', '#ff9a8a');
-      for (let i = 0; i < n; i++) { const m = new THREE.Mesh(EGG, carryM); m.position.set((i - (n - 1) / 2) * .45, e.model.height + .05, 0); m.castShadow = true; e.model.root.add(m); }
-      e.bar.position.y += .6;
+      S.nest -= n; S.track.stolen += n; e.carry = n; giveEggs(e.model, e.type, n); syncEggs(); Snd.play('egg'); UI.float(e.x, 2.4, e.z, n > 1 ? `Roubou ${n} ovos!` : 'Roubou um ovo!', '#ff9a8a');
     }
   }
+  grab(e);
   if (e.dir < 0 && e.d <= OUT) { if (e.carry) { S.lost += e.carry; UI.lostEgg(); Snd.play('egg', null, { rate: .8 }); } removeFoe(e); return; }
   const out = e.d > OUT; if (out !== e.out) { // cruza a boca da toca: poeira ao sair
     if (out && e.dir > 0) { const m = world.at(CAVE); for (let i = 0; i < (e.def.boss ? 16 : 5); i++) FX.emit({ x: m.x + FX.r(.7), y: .15, z: m.z + FX.r(.7) }, { x: .5 + FX.r(.6), y: .5, z: FX.r(.6) }, 1.1, .3, 1.1, 0xc8b8a0, 0x9a8a78, 0); if (e.def.boss) Snd.play('stomp', e, { vol: 1.6, rate: .8 }); }
@@ -454,12 +487,12 @@ function step(dt) {
   S.time += dt;
   if (S.running) { S.waveT += dt; while (S.queue.length && S.queue[0].at <= S.waveT) spawn(S.queue.shift().t); }
   for (const d of S.dragons) tickDragon(d, dt);
-  tickShots(dt); tickCoins(dt); tickFx(dt); tickDead(dt);
+  tickShots(dt); tickCoins(dt); tickFx(dt); tickDead(dt); tickGround(dt);
   for (const e of S.foes.slice()) tickFoe(e, dt);
   if (S.over) return;
   if (S.lost >= 10) { S.over = true; S.running = false; UI.end(false); return; }
   if (S.running && !S.queue.length && !S.foes.length) {
-    S.running = false; cam.free = false; S.won = earn(ECON.wave(S.wave));
+    S.running = false; S.rescued = false; cam.free = false; if (S.wave === waveTotal() && !S.endless) { S.nest += S.ground.length; for (const o of [...S.ground]) dropGround(o); syncEggs(); } S.won = earn(ECON.wave(S.wave));
     if (S.wave === waveTotal() && !S.endless) { S.over = true; const w = world; if (S.dead.some(o => o.free)) setTimeout(() => { if (world === w && S.over && S.screen === 'game') UI.end(true); }, 2800); else UI.end(true); } else UI.waveEnd();
   }
 }
