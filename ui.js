@@ -22,13 +22,13 @@ const IC = Object.fromEntries(Object.entries({
 const UI = {
   hoverRange: 0, floats: [], menuMap: MAPS[0], shown: '',
   float(x, y, z, text, color) {
-    const el = document.createElement('b'); el.textContent = text; el.style.color = color; $('floats').append(el); this.floats.push({ el, x, y, z, t: 0 });
+    const el = document.createElement('b'); el.textContent = text; el.style.color = color; $('floats').append(el); this.floats.push({ el, x, y, z, t: 0, w: el.offsetWidth / 2 + 6, T: text.length > 14 ? 2.2 : 1.1 }); // fala comprida fica mais tempo
     if (this.floats.length > 24) this.floats.shift().el.remove();
   },
   frame(dt) {
     for (let i = this.floats.length; i--;) {
-      const f = this.floats[i]; f.t += dt; if (f.t > 1.1) { f.el.remove(); this.floats.splice(i, 1); continue; }
-      const p = project(f.x, f.y + f.t * .9, f.z); f.el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; f.el.style.opacity = Math.min(1, (1.1 - f.t) * 3);
+      const f = this.floats[i]; f.t += dt; if (f.t > f.T) { f.el.remove(); this.floats.splice(i, 1); continue; }
+      const p = project(f.x, f.y + f.t * .99 / f.T, f.z); f.el.style.transform = `translate(${Math.max(f.w, Math.min(canvas.clientWidth - f.w, p.x))}px,${p.y}px) translate(-50%,-50%)`; f.el.style.opacity = Math.min(1, (f.T - f.t) * 3);
     }
     if (S.screen !== 'game') return;
     if ((this.pt = (this.pt || 0) + dt) > .15) { this.pt = 0; this.powers(); }
@@ -81,7 +81,7 @@ const UI = {
       const d = p.dragon, s = d.st, D = DRAGONS[d.type], lv = d.up[0] + d.up[1] + d.up[2], next = s.stage < 4 ? 3 - lv % 3 : 0, pw = POWERS[d.type];
       el.innerHTML = `<header><h2>${icon(d.type)} ${D.name} <small>${STAGES[s.stage]}, tamanho ${Math.round(sizeOf(d.up) / .7 * 100)}%</small></h2><p class="nx">${next ? `Mais ${next} ${next > 1 ? 'melhorias' : 'melhoria'} e vira ${STAGES[s.stage + 1]}` : 'Forma final'}${s.stage >= POWER_STAGE ? '' : `. Poder no Ancião: ${pw.name.toLowerCase()}`}${d.boost ? `. Aurora: +${Math.round(d.boost * 100)}% de força` : ''}</p><button data-move ${d.fly || S.running ? 'disabled' : ''}>${IC.move}${d.fly ? 'Voando' : S.running ? 'Mover só entre ondas' : 'Mover'}</button><button data-mode>${IC.aim}Alvo: ${MODES[d.mode]}</button><button data-sell>${IC.coin}Vender por ${sellValue(d)}</button><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row">${D.tracks.map((n, k) => {
         const c = upCost(d, k), u = d.up.slice(); if (c !== null) u[k]++; const b = stats(d.type, u); b.dmg *= 1 + (d.boost || 0);
-        const v = [q => d.type === 'aurora' ? Math.round((DRAGONS.aurora.boost + (q === b ? u : d.up)[0] * .05 + q.stage * .02) * 100) + '%' : fmt(q.dmg), q => fmt(q.range), q => q.targets][k], unit = [d.type === 'poison' ? 'dano/s' : d.type === 'aurora' ? 'força aos vizinhos' : 'dano', 'alcance', 'alvos'][k];
+        const v = [q => d.type === 'aurora' ? Math.round((DRAGONS.aurora.boost + (q === b ? u : d.up)[0] * .05 + q.stage * .02) * 100) + '%' : fmt(q.dmg), q => q.range.toFixed(1).replace('.', ','), q => q.targets][k], unit = [d.type === 'poison' ? 'dano/s' : d.type === 'aurora' ? 'força aos vizinhos' : 'dano', 'alcance', 'alvos'][k];
         return `<button class="card ${d.type}" ${c === null ? 'disabled' : `data-up="${k}" data-cost="${c}"`}><span class="t"><b>${n}</b></span><span class="c">${c === null ? 'Máximo' : c + ' <small>ouro</small>'}</span><span class="pips">${[0, 1, 2, 3].map(i => `<i class="${i < d.up[k] ? 'on' : ''}"></i>`).join('')}</span><span class="d">${v(s)}${c === null ? '' : ` → <b>${v(b)}</b>`} ${unit}</span></button>`;
       }).join('')}</div>`;
     }

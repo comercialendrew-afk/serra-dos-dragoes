@@ -77,7 +77,7 @@ function startMap(map, save, phase) {
       if (!p || p.dragon) { S.gold += d.s; continue; } // sem pedra livre: devolve o ouro
       const x = placeDragon(p, d.t); x.up = d.up.slice(); x.mode = d.m; x.spent = d.s; refreshDragon(x); }
   }
-  setHero(Camp.data.hero); resetCamera(); syncEggs();
+  setHero(heroPick()); resetCamera(); syncEggs();
 }
 const snapshot = () => ({ v: 2, dy: S.daily || undefined, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, eggs: S.ground.map(o => [+o.d.toFixed(2), +o.lane.toFixed(2)]), resc: S.rescued, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
 

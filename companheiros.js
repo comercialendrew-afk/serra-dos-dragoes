@@ -67,8 +67,8 @@ const HEROES = {
   tide: { does: 'Lança a rede e prende o grupo', call: 'Hoje tem peixe grande!', range: 6.5, far: true, every: 3.2, dmg: 7 },
   steel: { does: 'Golpe pesado, muito forte contra chefes', call: 'Este eu conheço bem.', range: 1.9, every: 1.05, dmg: 21 },
 };
-const HERO_T = 12, HERO_CD = 45, HERO_BOND = 2;
-const heroOk = t => !!HEROES[t] && Camp.has(t) && bondOf(t) >= HERO_BOND, heroEl = document.getElementById('herob');
+const HERO_T = 12, HERO_CD = 45, HERO_FROM = 0; // liberado depois da primeira fase
+const heroOk = t => !!HEROES[t] && Camp.has(t) && Camp.won(HERO_FROM), heroPick = () => Camp.data.hero === 'none' ? null : heroOk(Camp.data.hero) ? Camp.data.hero : Object.keys(HEROES).find(heroOk) || null, heroEl = document.getElementById('herob');
 S.h = null; S.arrows = [];
 const NETG = (() => { const L = []; for (let k = 0; k < 6; k++) L.push(P(new THREE.TorusGeometry(.62, .018, 5, 26, Math.PI), 0xd8c8a0, null, 1, [0, k / 6 * Math.PI, 0])); for (const q of [.05, .35, .7]) L.push(P(new THREE.TorusGeometry(.62 * Math.sqrt(1 - q * q), .018, 5, 28).rotateX(Math.PI / 2), 0xd8c8a0, V(0, q * .62, 0))); return merge(L); })();
 function setHero(t) { if (heroOk(t)) loadMate(t); S.h = heroOk(t) ? { t, st: 'off', cd: 0 } : null; heroEl.hidden = true; }
@@ -115,8 +115,8 @@ function tickHero(dt) {
   const M = h.m; M.root.position.set(h.x, h.y, h.z); M.root.rotation.y = h.yaw; M.aim = h.t === 'ice' && !mv && h.st === 'fight' ? Math.min(1, (M.aim || 0) + dt * 5) : Math.max(0, (M.aim || 0) - dt * 6); M.pull = h.sw > 0 ? 0 : Math.min(1, 1 - h.hit / H.every); if (mv && (h.foot = (h.foot || 0) - dt) <= 0) { h.foot = .27; Snd.play('boot', h, { vol: .9 }); } M.play(mv ? 'run' : h.st === 'fight' && !H.far ? 'guard' : 'idle'); M.tick(dt); if (Math.random() < dt * 5) FX.emit({ x: h.x + FX.r(.4), y: h.y + .1, z: h.z + FX.r(.4) }, { x: 0, y: .8, z: 0 }, .9, .1, .02, 0xffffff, 0xffe08a, 1);
 }
 function heroButton() {
-  const h = S.h, on = !!h && S.running && !S.over; heroEl.hidden = !on; if (!on) return; const s = h.st === 'go' ? 'Chegando' : h.st === 'fight' ? `Lutando: ${Math.ceil(h.left)} s` : h.st === 'back' ? 'Voltando' : h.cd > 0 ? `Descansa: ${Math.ceil(h.cd)} s` : 'Toque para chamar', k = h.t + s;
-  if (heroEl.dataset.k !== k) { heroEl.dataset.k = k; heroEl.className = `g pw ${h.t}`; heroEl.innerHTML = `${icon(h.t)}<span><b>${MATES[h.t].name}</b><small>${s}</small></span>`; } heroEl.disabled = !canHero() && !S.paused; heroEl.style.setProperty('--k', h.st === 'fight' ? h.left / HERO_T * 100 + '%' : h.cd > 0 ? 100 - h.cd / HERO_CD * 100 + '%' : '100%');
+  const h = S.h, on = !!h && S.running && !S.over; heroEl.hidden = !on; if (!on) return; const s = h.st === 'go' ? 'Chegando' : h.st === 'fight' ? `Lutando: ${Math.ceil(h.left)} s` : h.st === 'back' ? 'Voltando' : h.cd > 0 ? `Descansa: ${Math.ceil(h.cd)} s` : 'Ajuda na estrada', k = h.t + s;
+  if (heroEl.dataset.k !== k) { heroEl.dataset.k = k; const free = h.st === 'off' && h.cd <= 0; heroEl.className = `g pw ${h.t}${free ? ' free' : ''}`; heroEl.innerHTML = `${icon(h.t)}<span><b>${free ? 'Chamar ' : ''}${MATES[h.t].name.replace(/^O /, free ? 'o ' : 'O ')}</b><small>${s}</small></span>`; } heroEl.disabled = !canHero() && !S.paused; heroEl.style.setProperty('--k', h.st === 'fight' ? h.left / HERO_T * 100 + '%' : h.cd > 0 ? 100 - h.cd / HERO_CD * 100 + '%' : '100%');
 }
 heroEl.onclick = () => { if (callHero()) heroButton(); };
 const mateVoice = (t, k = 'oi') => Snd.play(k + t[0].toUpperCase() + t.slice(1), null, { rate: 1, vol: 1 });
