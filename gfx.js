@@ -47,6 +47,13 @@ const objectMaterial = (o, wind) => patch(new THREE.MeshStandardMaterial({ verte
   add(s, 'fragmentShader', 'metalnessmap_fragment', 'metalnessFactor=step(.5,vS)*(1.-step(1.5,vS))*.75;');
   add(s, 'fragmentShader', 'emissivemap_fragment', GLSL.rim + 'totalEmissiveRadiance+=diffuseColor.rgb*step(1.5,vS)*2.2;');
 });
+// Corpo que se desfaz: uD some aos poucos, uK tinge com uC, uE acende a borda
+const meltMaterial = u => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .4 }), 'melt', s => {
+  add(s, 'vertexShader', 'common', 'varying vec3 vO;'); add(s, 'vertexShader', 'begin_vertex', 'vO=position;');
+  add(s, 'fragmentShader', 'common', 'varying vec3 vO;uniform sampler2D uN;uniform float uD,uK;uniform vec3 uC,uE;');
+  add(s, 'fragmentShader', 'color_fragment', 'float dn=texture2D(uN,vO.xy*.55+vO.zz*vec2(.31,.57)).r*.8+.12;if(dn<uD)discard;diffuseColor.rgb=mix(diffuseColor.rgb,uC,uK);');
+  add(s, 'fragmentShader', 'emissivemap_fragment', 'totalEmissiveRadiance+=uE*smoothstep(uD+.13,uD,dn)*step(.01,uD);');
+}, u);
 const stoneMaterial = o => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, envMapIntensity: .45, ...o }), 'stone', s => {
   add(s, 'vertexShader', 'common', 'varying vec3 vW,vWN;attribute float surf;varying float vS;');
   add(s, 'vertexShader', 'begin_vertex', 'vec4 wp=vec4(position,1.);vec3 wn=objectNormal;\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;\n#endif\nvW=(modelMatrix*wp).xyz;vWN=mat3(modelMatrix)*wn;vS=surf;');

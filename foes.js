@@ -80,6 +80,18 @@ function enemyParts(type, tier) {
     T.push(blade(CRYSTAL, V(0, .76, .36), V(0, 1.14, .42), .095, .06, gl, V(0, 0, 1), 2), ...two(s => [blade(CRYSTAL, V(.07 * s, .8, .36), V(.17 * s, 1.02, .42), .045, .035, gl, V(0, 0, 1), 2), P(G_.rock, mossy, V(.56 * s, 1.22, 0), V(.29, .25, .28), [0, s, 0]), blade(CRYSTAL, V(.56 * s, 1.38, -.05), V(.72 * s, 1.68, -.12), .07, .07, [0x3f9a88, gl]), blade(CRYSTAL, V(.48 * s, 1.38, -.08), V(.5 * s, 1.6, -.18), .05, .05, [0x3f9a88, gl])]), ...fur(34, i => { const a = i * 2.4, q = Math.sqrt(i / 34) * .4; return [V(Math.cos(a) * q * 1.6, 1.36 - q * .3, Math.sin(a) * q * .8 - .05), V(Math.cos(a) * .5, 1, Math.sin(a) * .5)]; }, .1, .02, [0x4a7038, 0x9ac46a]));
     if (tier) T.push(P(new THREE.TorusGeometry(.4, .04, 8, 30).rotateX(Math.PI / 2), m, V(0, .62, .02), V(1, 1, .84)));
     for (const L of [arm, larm]) L.push(P(G_.rock, stone, V(0, -.44, .02), V(.23, .2, .22), [0, 1, 0]), P(G_.rock, stone, V(0, -.78, .06), V(.29, .26, .3)), ...[-1, 0, 1].map(q => P(G_.rock, k, V(.12 * q, -.95, .16), V(.075, .11, .1))), P(new THREE.TorusGeometry(.2, .018, 6, 22).rotateX(Math.PI / 2), gl, V(0, -.6, .03), 1, null, 2));
+  } else if (type === 'harpy') { // ave de rapina com rosto: gola de penas, bico em gancho e crista
+    const f = [0x6a4a72, 0x5a3a5a, 0x3c3450][tier], fd = 0x2e2038, rust = [0xb0562f, 0xc87a2a, 0xe0a83a][tier], sk = 0xc48a66, bk = 0xe8b04a; Object.assign(o, { h: 1, leg: .3, sx: .13, sy: .7, wing: [f, fd, rust], claw: bk });
+    T.push(P(O2, f, V(0, .56, 0), V(.17, .24, .165)), P(O2, 0xcdb49a, V(0, .59, .075), V(.12, .18, .11)), P(O2, fd, V(0, .36, -.05), V(.13, .14, .15)), ...fur(90, ball(0, .56, 0, .165, .235, .16, .9), .13, .042, [f, fd]), ...fur(26, i => [V(((i % 5) - 2) * .04, .72 - (i / 5 | 0) * .06, .17), V(((i % 5) - 2) * .1, -1, .35)], .09, .036, [0xe8d4b8, 0xb89474]));
+    T.push(...Array.from({ length: 7 }, (_, i) => { const a = (i - 3) * .2; return blade(LEAF, V(0, .36, -.12), V(Math.sin(a) * .56, .22, -.12 - Math.cos(a) * .56), .07, .014, [f, i % 2 ? fd : rust], V(0, 1, 0), 0); }), ...fur(38, i => { const a = i / 38 * 6.283; return [V(Math.sin(a) * .09, .79 + (i % 2) * .03, Math.cos(a) * .09), V(Math.sin(a), -.25 + (i % 2) * .3, Math.cos(a))]; }, .16, .05, [0xf4e8d4, 0xb89878]));
+    T.push(P(O2, sk, V(0, .95, .03), V(.12, .125, .13)), ...eyes(.056, .975, .115, .031, 0xffd23c, 0x7a4636, true), ...brow(.058, 1.03, .118, .046, fd, .45), tube([V(0, .955, .13), V(0, .95, .25), V(0, .87, .3)], [.055, .042, .006], bk, 12, 12), tube([V(0, .9, .12), V(0, .88, .22)], [.034, .008], 0xb87a2a, 6, 8));
+    T.push(...Array.from({ length: 9 }, (_, i) => { const a = (i - 4) * .2; return blade(LEAF, V(Math.sin(a) * .06, 1.05, -.02), V(Math.sin(a) * .26, 1.32 - Math.abs(i - 4) * .025, -.24), .032, .012, [rust, 0xffd27a], V(0, 0, 1), 0); })); if (tier) T.push(P(DOME, m, V(0, 1, .015), V(.13, .1, .135)), P(new THREE.TorusGeometry(.128, .012, 6, 24).rotateX(Math.PI / 2), tr, V(0, 1.005, .015)), turn([[.18, .44], [.2, .58], [.165, .72]], .95, m, 0, 1));
+  } else if (type === 'gargoyle') { // estátua viva: asas de couro de pedra, chifres e brasa nos olhos
+    const st = (x, y, z) => C3(0x8c8a98).lerp(C3(0x5a5866), .5 + .5 * Math.sin(y * 11 + x * 6 + z * 5)), dk = 0x4c4a58; Object.assign(o, { h: 1.3, leg: .32, sx: .2, sy: .74, stone: [0x6a6878, 0x4a4856], claw: 0x34323e, legCol: 0x6f6d7b });
+    T.push(P(O2, st, V(0, .62, 0), V(.23, .23, .19)), P(O2, st, V(0, .4, -.01), V(.15, .17, .14)), ...two(s => [P(O2, st, V(.095 * s, .7, .125), V(.115, .055, .055), [0, 0, s * .18]), P(O2, st, V(.21 * s, .74, 0), V(.11, .1, .11)), tube([V(.22 * s, .7, .04), V(.3 * s, .52, .12), V(.18 * s, .42, .26)], [.07, .06, .045], st, 10, 10), ...[-1, 0, 1].map(k => P(G_.cone, 0x34323e, V(.18 * s + k * .03, .4, .31), V(.014, .07, .014), [1.9, 0, 0]))]), ...[0, 1, 2].map(k => P(O2, dk, V(0, .5 - k * .075, .135), V(.09, .008, .02))));
+    T.push(tube([V(0, .36, -.1), V(.02, .22, -.34), V(-.03, .16, -.62), V(.02, .28, -.84)], [.07, .05, .03, .02], st, 18, 9), blade(LEAF, V(.02, .27, -.82), V(.03, .42, -.98), .07, .02, dk, V(1, 0, 0), 0), ...[0, 1, 2, 3].map(k => P(G_.cone, dk, V(0, .8 - k * .11, -.17 - k * .008), V(.025, .1, .025), [-1.2, 0, 0])));
+    T.push(P(O2, st, V(0, .94, .06), V(.15, .14, .15)), P(O2, st, V(0, .905, .17), V(.075, .05, .1)), P(O2, st, V(0, .83, .14), V(.085, .035, .1)), P(O2, 0x1c0c0c, V(0, .862, .19), V(.082, .024, .06)), ...teeth(.878, .245, .06, 6, .045), ...teeth(.848, .225, .055, 5, .04, 0xfff2d8, true), ...two(s => [P(O2, dk, V(.022 * s, .93, .25), V(.012, .01, .012))]), ...eyes(.07, .985, .165, .036, 0xff7a2a, dk, true), ...brow(.072, 1.045, .165, .055, dk, .55), ...two(s => [...horn(V(.09 * s, 1.03, .02), V(s * .7, .7, -.2).normalize(), .3, .05, 0xb8b4c4, V(0, .9, -.9)), blade(LEAF, V(.14 * s, .95, .02), V(.32 * s, 1.04, -.08), .05, .02, st, V(0, .4, 1), 0)]));
+    if (tier) T.push(P(new THREE.TorusGeometry(.13, .028, 8, 26).rotateX(Math.PI / 2), m, V(0, .82, .02)), ...belt(.4, .16, .95)); if (tier > 1) T.push(...paul(.23, .8, .95));
   } else { // soldado, salamandra, caçador
     const sal = type === 'salaman', hun = type === 'hunter', a = sal ? 0x9a2a1a : hun ? 0x2b2430 : m, skn = 0xe0a883, sd = 0xb87a58, cloth = sal ? 0x3a1c18 : hun ? 0x4a1522 : [0x7a3a2c, 0x2a5a78, 0x6a1a2a][tier], pl = 1;
     Object.assign(o, { legCol: sal ? 0x3a1c18 : 0x4a4048, armCol: sal || hun ? a : cloth, hand: sal ? 0xc4502a : hun ? 0x2b2430 : skn, h: hun ? 1.9 : sal ? 1.12 : 1, plate: sal ? 0x8a2a1a : hun ? 0x3c4152 : m, trim: tr });
@@ -104,6 +116,21 @@ function enemyParts(type, tier) {
       }
     }
   }
+  // Asa de penas (harpia) ou de couro (gárgula), aberta para o lado s
+  const feathers = s => {
+    const [f, fd, ru] = o.wing, J = [V(0, 0, 0), V(.26 * s, .13, .02), V(.56 * s, .12, -.02), V(.8 * s, .04, -.1)], c = new THREE.CatmullRomCurve3(J), L = [tube(J, [.065, .05, .036, .016], f, 16, 9)];
+    for (let i = 0; i < 9; i++) { const a = c.getPoint(.62 + i * .042), q = i / 8; L.push(blade(LEAF, a, a.clone().add(V((.18 + q * .42) * s, -.05 - q * .03, -.56 + q * .3)), .062, .012, [f, i % 2 ? fd : ru], V(0, 1, 0), 0)); }
+    for (let i = 0; i < 11; i++) { const a = c.getPoint(.04 + i * .056); L.push(blade(LEAF, a, a.clone().add(V((.03 + i * .012) * s, -.05, -.42 - i * .012)), .07, .012, [f, fd], V(0, 1, 0), 0)); }
+    for (let i = 0; i < 16; i++) { const a = c.getPoint(.03 + i * .06); a.y += .02; L.push(blade(LEAF, a, a.clone().add(V((.03 + (i % 3) * .02) * s, .005, -.2)), .05, .012, [ru, f], V(0, 1, 0), 0)); } return shade(merge(L));
+  };
+  const leather = s => {
+    const [a, b] = o.stone, S0 = V(0, 0, 0), E = V(.34 * s, .24, 0), T3 = [V(1 * s, .16, -.16), V(.82 * s, -.02, -.52), V(.46 * s, -.08, -.66), V(.08 * s, -.06, -.5)], L = [tube([S0, V(.17 * s, .15, .02), E], [.07, .06, .05], a, 10, 9), blade(LEAF, E, E.clone().add(V(.02 * s, .16, .04)), .03, .02, 0x34323e, V(0, 0, 1), 0)], pos = [], idx = [];
+    for (const t of T3) L.push(tube([E, E.clone().lerp(t, .5).add(V(0, .05, 0)), t], [.036, .026, .008], a, 10, 7)); const n = 8;
+    const edge = [V(1 * s, .16, -.16)]; for (let i = 0; i < 3; i++) for (let k = 1; k <= n; k++) { const u = k / n; edge.push(T3[i].clone().lerp(T3[i + 1], u).lerp(E, Math.sin(u * Math.PI) * .2)); } edge.push(S0.clone().add(V(0, -.02, -.1)));
+    const m = 5; edge.forEach(p => { for (let k = 0; k <= m; k++) { const q = E.clone().lerp(p, k / m); q.y += Math.sin(k / m * Math.PI) * .03; pos.push(q.x, q.y, q.z); } }); for (let i = 0; i < edge.length - 1; i++) for (let k = 0; k < m; k++) { const p = i * (m + 1) + k, q = p + m + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+    for (const flip of [0, 1]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(flip ? idx.slice().reverse() : idx); weld(g); L.push(paint(g, (x, y, z) => C3(b).lerp(C3(a), smooth(-.1, -.5, z) * .5))); } return merge(L);
+  };
+  const talon = () => { const c = o.stone ? o.legCol : o.wing[0], r = o.stone ? .075 : .06, L = [P(O2, c, V(0, -.03, 0), V(r * 1.3, r * 1.6, r * 1.3)), tube([V(0, 0, 0), V(0, -.13, -.05), V(0, -.27, .02)], [r, r * .7, r * .45], o.stone ? c : 0xc8963c, 10, 9)]; for (const k of [-1, 0, 1, 2]) { const a = k === 2 ? Math.PI : k * .55, d = V(Math.sin(a), 0, Math.cos(a)); L.push(tube([V(0, -.27, .02), V(d.x * .07, -.27, .02 + d.z * .07), V(d.x * .12, -.35, .02 + d.z * .12)], [.026, .024, .003], k === 9 ? c : o.claw, 8, 7)); } return shade(merge(L)); };
   // Membros: músculo, junta, manga ou osso, mão com dedos e bota
   const limb = (r, l, col, extra, foot) => {
     const L = []; if (o.rock) L.push(P(G_.rock, col, V(0, -l * .22, 0), V(r, l * .3, r)), P(G_.rock, col, V(0, -l * .62, .01), V(r * .95, l * .32, r * .95), [0, 1, 0]));
@@ -123,13 +150,14 @@ function enemyParts(type, tier) {
     if (king === 'lich') { arm.length = 0; arm.push(tube([V(0, -.8, .1), V(.012, -.2, .12), V(0, .5, .1)], [.02, .026, .024], 0x3a2a20, 12, 8), ...two(s => horn(V(.02 * s, .48, .1), V(s, .5, 0).normalize(), .2, .026, 0xeee6d2, V(-s * 1.2, 1.4, 0))), blade(CRYSTAL, V(0, .52, .1), V(0, .92, .1), .075, .075, 0x8affd0, V(0, 0, 1), 2)); }
   }
   o.body = shade(merge(T), true); { // cabeça maior: o rosto precisa ser lido de longe
-    const y0 = { goblin: .66, shaman: .66, yeti: .97, ogre: 1.12, golem: 1.36 }[type] ?? .87, k = { golem: 1.05, yeti: 1.08, ogre: 1.14, goblin: 1.08, shaman: 1.08 }[type] ?? 1.12, p = o.body.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 - .04 && Math.abs(p.getX(i)) < .62 && p.getZ(i) > -.3) { const q = 1 + (k - 1) * smooth(y0 - .04, y0 + .06, y); p.setXYZ(i, p.getX(i) * q, y0 + (y - y0) * q, p.getZ(i) * q); } }
+    const y0 = { goblin: .66, shaman: .66, harpy: .84, gargoyle: .82, yeti: .97, ogre: 1.12, golem: 1.36 }[type] ?? .87, k = { golem: 1.05, yeti: 1.08, ogre: 1.14, goblin: 1.08, shaman: 1.08 }[type] ?? 1.12, p = o.body.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 - .04 && Math.abs(p.getX(i)) < .62 && p.getZ(i) > -.3) { const q = 1 + (k - 1) * smooth(y0 - .04, y0 + .06, y); p.setXYZ(i, p.getX(i) * q, y0 + (y - y0) * q, p.getZ(i) * q); } }
   }
-  o.legG = limb(o.legR, o.leg, o.legCol, [], true); o.armG = limb(o.armR, o.armL, o.armCol, arm); o.larmG = limb(o.armR, o.armL, o.armCol, larm);
+  o.fly = !!(o.wing || o.stone); if (o.fly) { const w = o.wing ? feathers : leather; o.legG = talon(); o.armG = w(1); o.larmG = w(-1); }
+  else { o.legG = limb(o.legR, o.leg, o.legCol, [], true); o.armG = limb(o.armR, o.armL, o.armCol, arm); o.larmG = limb(o.armR, o.armL, o.armCol, larm); }
   return geoCache[key] = o;
 }
 // Porte em campo: uma escala só para todos (goblin < soldado < yeti < ogro < golem), um pouco acima do real para aparecer bem
-const BIG = { goblin: 1.2, shaman: 1.24, soldier: 1.3, skeleton: 1.28, salaman: 1.3, yeti: 1.3, ogre: 1.26, golem: 1.2, hunter: 1.2 };
+const BIG = { harpy: 1.3, gargoyle: 1.25, goblin: 1.2, shaman: 1.24, soldier: 1.3, skeleton: 1.28, salaman: 1.3, yeti: 1.3, ogre: 1.26, golem: 1.2, hunter: 1.2 };
 const INK = new THREE.MeshBasicMaterial({ color: 0x140a10, side: THREE.BackSide }); // contorno escuro que destaca o personagem do chão
 INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normalize(normal)*.017;').replace('#include <common>', '#include <common>\n#ifndef USE_ENVMAP\n#endif'); };
 function enemyModel(type, tier) {
@@ -138,10 +166,13 @@ function enemyModel(type, tier) {
   const add = (geo, x, y) => { const m = mesh(geo); m.position.set(x, y, 0); g.add(m); ms.push(m); const k = new THREE.Mesh(geo, INK); m.add(k); return m; };
   const body = add(o.body, 0, 0), l1 = add(o.legG, -o.sx * .45, o.leg), l2 = add(o.legG, o.sx * .45, o.leg), a1 = add(o.armG, o.sx, o.sy), a2 = add(o.larmG, -o.sx, o.sy);
   return {
-    root, height: o.h * 1.9 * V0 + .1,
+    root, g, parts: ms, height: o.h * 1.9 * V0 + .1,
     setMat(m) { if (body.material !== m) for (const x of ms) x.material = m; },
     // beat 0..1 = ergue a arma e bate no escudo; pain 0..1 = se contorce de dor; shiver = tremor rápido
     walk(p, beat = 0, pain = 0, shiver = 0, t = 0) {
+      if (o.fly) { // bate as asas, corpo inclinado e garras penduradas
+        const w = Math.sin(p), v = Math.sin(p - .7); a1.rotation.set(0, -.12 * v, .18 + w * .72 + beat * .4); a2.rotation.set(0, .12 * v, -.18 - w * .72 - beat * .4); l1.rotation.x = .75 + v * .14 - beat * 1.2; l2.rotation.x = .85 - v * .14 - beat * 1.2; g.rotation.set(.3 - beat * .5 + pain * .2 * Math.sin(t * 13), 0, pain * .25 * Math.sin(t * 17)); g.position.set(shiver ? Math.sin(t * 71) * .02 * shiver : 0, -w * .07, 0); return;
+      }
       const s = Math.sin(p); l1.rotation.x = s * .7; l2.rotation.x = -s * .7; a1.rotation.x = (-s * .45 - .15) * (1 - beat) - beat * 1.35; a1.rotation.z = -beat * .75; a2.rotation.x = (s * .35 - .1) * (1 - beat) - beat * 1.1; a2.rotation.z = beat * .55; g.position.y = Math.abs(Math.cos(p)) * .06; body.rotation.z = s * .04; body.rotation.x = 0; g.rotation.set(0, 0, 0); g.position.x = 0;
       if (pain) { const w = Math.sin(t * 11), q = Math.sin(t * 17); a1.rotation.x -= pain * (.9 + q * .4); a2.rotation.x -= pain * (.9 - q * .4); a1.rotation.z += pain * .3 * w; a2.rotation.z -= pain * .3 * w; g.rotation.x = pain * (.14 + w * .06); g.rotation.z = pain * q * .07; }
       if (shiver) { g.position.x = Math.sin(t * 71) * .02 * shiver; g.rotation.z += Math.sin(t * 83) * .03 * shiver; }

@@ -10,7 +10,7 @@ window.vitrine = (what, arg = 0, o = {}) => {
   if (what === 'dragoes' || what === 'formas') {
     const L = o.so ? [[o.so, arg]] : what === 'formas' ? [0, 1, 2, 3, 4].map(s => [arg, s]) : [...TYPES].map(t => [t, arg]), cols = o.so ? 1 : 3;
     L.forEach(([t, s], i) => { const m = dragonModel(t, s); put(m.root, (i % cols - (cols - 1) / 2) * 5.6, -(i / cols | 0) * 5.2); for (let k = 0; k < 60; k++) m.animate(1 + k / 60, o.boca || 0, .1, o.voo || 0); }); dist = o.so ? 6.5 : 14.5; cy = o.so ? 1.2 : 1.7;
-  } else if (what === 'tropas') ['goblin', 'soldier', 'shaman', 'skeleton', 'salaman', 'yeti', 'ogre', 'golem', 'hunter'].forEach((t, i) => { const m = enemyModel(t, arg); if (o.mat) m.setMat(MAT[o.mat]); m.walk(.9 + i); put(m.root, (i < 5 ? i - 2 : (i - 6.5) * 1.35) * 1.9, i < 5 ? 1.5 : -2, .35); });
+  } else if (what === 'tropas') ['goblin', 'soldier', 'shaman', 'skeleton', 'salaman', 'yeti', 'ogre', 'golem', 'hunter', 'harpy', 'gargoyle'].forEach((t, i) => { const m = enemyModel(t, arg); if (o.mat) m.setMat(MAT[o.mat]); m.walk(.9 + i); put(m.root, (i < 5 ? i - 2 : (i - 6.5) * 1.35) * 1.9, i < 5 ? 1.5 : -2, .35); });
   else if (what === 'chefes') ['gking', 'icegiant', 'lich', 'salalord', 'hunter'].forEach((t, i) => { const m = enemyModel(t, 2); m.walk(.9 + i); put(m.root, (i - 2) * 3.1, 0, .3); });
   else { [0, 1, 2].forEach(i => { const m = mesh(EGG, EGGMAT[i]); m.scale.setScalar(3); put(m, (i - 1) * 2.6, 0); m.position.y = 1; }); dist = 8; cy = 1; }
   if (o.dist) dist = o.dist; resize(); const w = innerWidth, h = innerHeight, pr = 1.5; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); Post.size(w * pr, h * pr); camera.aspect = w / h; camera.updateProjectionMatrix();

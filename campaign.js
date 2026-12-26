@@ -27,13 +27,13 @@ const PHASES = [
   { r: 1, name: 'Subida Gelada', n: 7, hp: .9, mob: ['goblin', 'soldier', 'yeti'], sh: 1, mis: [['no', 'ice'], ['stage', 3]], pts: [[-27, -4], [-18, -5], [-12, 3], [-4, 7], [3, 1], [9, -6], [18, -3]], text: 'Yetis descem a encosta atrás dos ovos.' },
   { r: 1, name: 'Passo da Nevasca', n: 8, hp: .92, mob: ['goblin', 'salaman', 'yeti'], hv: 'ogre', sh: 1, mis: [['maxd', 4], ['power', 2]], pts: [[-27, 9], [-18, 8], [-10, 8], [-7, 0], [-12, -7], [-2, -9], [5, -3], [7, 6], [17, 7]], text: 'Ogros abrem caminho na neve.' },
   { r: 1, name: 'Toca do Gigante', n: 9, hp: .92, mob: ['soldier', 'salaman', 'yeti'], hv: 'ogre', sh: 1, boss: 'icegiant', mis: [['touch'], ['kinds', 4]], text: 'O Gigante do Gelo prendeu um ovo de duas cores.' },
-  { r: 2, name: 'Brejo Raso', n: 8, hp: .95, mob: ['goblin', 'soldier', 'skeleton'], hv: 'ogre', sh: 1, mis: [['no', 'poison'], ['power', 2]], pts: [[-27, 7], [-18, 6], [-12, -1], [-5, -8], [3, -5], [6, 3], [18, 4]], text: 'Os mortos do brejo marcham para o Caçador.' },
+  { r: 2, name: 'Brejo Raso', n: 8, hp: .86, mob: ['goblin', 'soldier', 'skeleton'], hv: 'ogre', sh: 1, mis: [['no', 'poison'], ['power', 2]], pts: [[-27, 7], [-18, 6], [-12, -1], [-5, -8], [3, -5], [6, 3], [18, 4]], text: 'Os mortos do brejo marcham para o Caçador.' },
   { r: 2, name: 'Ponte dos Ossos', n: 9, hp: .97, mob: ['skeleton', 'yeti', 'skeleton'], hv: 'ogre', sh: 2, mis: [['maxd', 4], ['gold', 250]], pts: [[-27, 0], [-19, 1], [-14, 8], [-5, 8], [-4, -1], [-9, -8], [2, -9], [9, -3], [10, 6], [19, 7]], text: 'Uma ponte antiga, e muita coisa andando sobre ela.' },
   { r: 2, name: 'Cripta do Lich', n: 10, hp: 1, mob: ['skeleton', 'soldier', 'skeleton'], hv: 'ogre', sh: 2, boss: 'lich', mis: [['touch'], ['stage', 4]], text: 'O Lich vigia um ovo escuro que brilha à noite.' },
-  { r: 3, name: 'Campos de Cinza', n: 9, hp: 1.02, mob: ['goblin', 'salaman', 'skeleton'], hv: 'ogre', sh: 2, mis: [['no', 'fire'], ['power', 3]], pts: [[-27, -9], [-17, -8], [-8, -4], [-10, 5], [-1, 9], [7, 5], [8, -4], [18, -7]], text: 'A elite do Caçador treina entre as cinzas.' },
+  { r: 3, name: 'Campos de Cinza', n: 9, hp: .74, mob: ['goblin', 'salaman', 'skeleton'], hv: 'ogre', sh: 2, mis: [['no', 'fire'], ['power', 3]], pts: [[-27, -9], [-17, -8], [-8, -4], [-10, 5], [-1, 9], [7, 5], [8, -4], [18, -7]], text: 'A elite do Caçador treina entre as cinzas.' },
   { r: 3, name: 'Rio de Lava', n: 10, hp: 1.05, mob: ['soldier', 'salaman', 'salaman'], hv: 'golem', sh: 2, mis: [['maxd', 5], ['stage', 4]], pts: [[-27, 5], [-18, 6], [-13, -2], [-17, -9], [-6, -10], [0, -3], [-3, 6], [6, 9], [13, 3], [12, -6], [19, -8]], text: 'Golems de pedra atravessam a lava sem sentir.' },
-  { r: 3, name: 'Forja da Salamandra', n: 11, hp: 1, mob: ['soldier', 'salaman', 'skeleton'], hv: 'golem', sh: 2, boss: 'salalord', mis: [['touch'], ['kinds', 5]], text: 'Aqui forjaram as correntes da Rainha.' },
-  { r: 4, name: 'Fortaleza do Caçador', n: 12, hp: 1.1, mob: ['soldier', 'yeti', 'salaman'], hv: 'golem', sh: 2, boss: 'hunter', mis: [['kinds', 6], ['power', 4]], text: 'Derrote o Caçador e liberte a Rainha Dragão.' },
+  { r: 3, name: 'Forja da Salamandra', n: 11, hp: .88, mob: ['soldier', 'salaman', 'skeleton'], hv: 'golem', sh: 2, boss: 'salalord', mis: [['touch'], ['kinds', 5]], text: 'Aqui forjaram as correntes da Rainha.' },
+  { r: 4, name: 'Fortaleza do Caçador', n: 12, hp: 1.18, mob: ['soldier', 'yeti', 'salaman'], hv: 'golem', sh: 2, boss: 'hunter', mis: [['kinds', 6], ['power', 4]], text: 'Derrote o Caçador e liberte a Rainha Dragão.' },
 ];
 const HARD = { base: [1.75, 1.66, 1.38, 1.02, 1.12], grow: 1.15 }; // dureza por região e quanto a vida dos invasores cresce a cada onda
 PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r]; });
@@ -78,7 +78,11 @@ const Camp = {
 };
 
 // Ondas da fase
-function phaseWave(f, w) {
+function phaseWave(f, w) { // tropa do chão mais os voadores: harpias desde a fase 4, gárgulas do Pântano em diante
+  const L = groundWave(f, w); if (f.i < 3 || w < 2 || w === f.n) return L; const k = 1 + f.i * .02;
+  if (w % 3 === 2) L.push(['harpy', Math.round((2 + w * .4) * k), .9, 6]); else if (f.r > 1 && w % 3 === 0 && w > 3) L.push(['gargoyle', 2 + Math.floor(w / 6), 2.6, 7]); return L;
+}
+function groundWave(f, w) {
   const [A, B, C] = f.mob, k = 1 + f.i * .02, N = f.n, c = x => Math.max(1, Math.round(x * k)), sh = f.sh && w > 2 ? [['shaman', f.sh, 4, 3]] : [];
   if (w === N) return f.boss ? [[A, c(8), .7, 0], [f.boss, 1, 1, 6], [C, c(6), 1, 10], ...(f.i > 5 ? [[B, c(6), 1, 18]] : [])] : [[A, c(10 + w), .55, 0], [C, c(5 + w * .4), .9, 5], ...(f.hv ? [[f.hv, 2, 4, 8]] : [])];
   switch ((w - 1) % 5) {
@@ -92,7 +96,8 @@ function phaseWave(f, w) {
 const waveNow = w => S.phase ? phaseWave(S.phase, w) : waveFor(S.map, w);
 const waveTotal = () => S.phase ? S.phase.n : WAVES;
 const waveTier = w => S.phase ? Math.min(2, [0, 0, 1, 1, 2][S.phase.r] + (w > S.phase.n * .6 && S.phase.i > 0 ? 1 : 0)) : tierOf(w);
-const waveHp = w => S.phase ? S.phase.hp * Math.pow(HARD.grow, w - 1) * TIER_HP[waveTier(w)] : hpScale(S.map, w);
+// Da fase 8 em diante, as duas primeiras ondas são mais leves: há ouro para um dragão só
+const waveHp = w => S.phase ? S.phase.hp * Math.pow(HARD.grow, w - 1) * TIER_HP[waveTier(w)] * (S.phase.i > 6 ? [.72, .86][w - 1] ?? 1 : 1) : hpScale(S.map, w);
 
 const STORY = {
   intro: [
@@ -114,6 +119,8 @@ const STORY = {
 // Pistas antes da onda: sugerem o que vem, sem números nem lista completa
 const HINTS = {
   gking: ['Uma corneta desafinada e muita gritaria. Alguém importante entre os goblins resolveu vir.'], icegiant: ['A neve cai das encostas a cada passada. O que vem aí é imenso e não sente frio.'], lich: ['As covas do brejo amanheceram abertas. Algo está chamando os mortos.'], salalord: ['O ar ferve antes mesmo de ele aparecer. Fogo não vai assustar o mestre da forja.'], hunter: ['Correntes se arrastam no portão. O Caçador em pessoa está descendo.'],
+  gargoyle: ['Faltam estátuas nas torres. Elas não caíram: saíram voando.', 'Sombras de pedra cruzam a lua. Raio não derruba rocha, e labareda só arranha.'],
+  harpy: ['Penas escuras caem do céu, e nenhuma ave da serra tem esse tamanho. Poça no chão não pega quem voa.', 'Gritos agudos vêm de cima das árvores. Desta vez, olhe para o alto.'],
   golem: ['Pedras rangem como se andassem. Veneno não corre em rocha.', 'A montanha parece ter se levantado. Vai ser preciso muito mais que fogo.'],
   ogre: ['O chão treme devagar. Algo grande e pesado vem na frente.', 'As árvores se dobram no fundo do vale. Quem empurra tem o couro grosso.'],
   skeleton: ['Ossos estalam na estrada. Veneno pode não adiantar.', 'Passos secos, sem respiração nenhuma. Não há sangue para envenenar.'],

@@ -27,6 +27,8 @@ const Tut = (() => {
     { id: 'hatch', when: () => view('sanct') && Camp.data.eggs.length, at: () => q('#sanct [data-c="hatch"]'), t: 'Um ovo especial', x: 'Os chefes guardam ovos de espécies novas. Toque em <b>Chocar o ovo</b> para conhecer o seu novo dragão.', done: () => !Camp.data.eggs.length },
     { id: 'free', when: () => view('home') && won(3), at: () => q('[data-h="free"]'), t: 'Modo livre', x: 'Quer treinar sem compromisso? Aqui você joga em quatro mapas, fora da história.' },
     // ---- Quando acontecer ----
+    { id: 'combo', when: () => S.phase && calmNow() && S.track.combos && !S.sel, at: () => q('#dock .hint'), t: 'Você fez uma combinação', x: 'Dois elementos no mesmo invasor causam <b>dano extra</b>. Deixe esses dragões perto um do outro. O Guia mostra todas.' },
+    { id: 'fly', when: () => S.phase && S.running && S.foes.some(e => e.air), at: () => S.foes.find(e => e.air), t: 'Invasores voadores', x: 'Eles passam por cima das poças, então <b>o veneno não alcança</b>. Fogo, gelo e raio acertam. Congelados, eles caem no chão.' },
     { id: 'power', when: () => S.phase && S.running && dragon(d => d.stage >= POWER_STAGE && powerReady(d)), at: () => q('#powers .pw:not(:disabled)'), t: 'Poder especial', x: 'Seu dragão virou <b>Ancião</b>. Toque neste botão durante a onda para usar o poder; depois ele recarrega.', done: () => S.track.powers > 0 },
   ];
   const canUp = d => [0, 1, 2].some(k => { const c = upCost(d, k); return c !== null && S.gold >= c; });
@@ -44,7 +46,7 @@ const Tut = (() => {
     box.style.transform = `translate(${Math.max(10, Math.min(W - b.width - 10, cx - b.width / 2))}px,${Math.max(8, Math.min(H - b.height - 8, up ? ay - b.height - 8 : ay + 58))}px)`; return true;
   }
   function tick(dt) {
-    if (seen().t_off || document.querySelector('dialog[open]') || S.paused || S.over && S.screen === 'game') { if (cur) hide(); return; }
+    if (S.cine || seen().t_off || document.querySelector('dialog[open]') || S.paused || S.over && S.screen === 'game') { if (cur) hide(); return; }
     for (const s of STEPS) if (s.done && !seen()['t_' + s.id] && s === cur && s.done()) { mark(s.id); hide(); wait = .35; return; }
     if ((wait -= dt) > 0) return;
     if (cur && !cur.when()) hide();

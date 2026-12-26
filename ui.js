@@ -56,13 +56,13 @@ const UI = {
       el.innerHTML = `<header><h2>${icon(S.moving.type)} Para onde ele voa?</h2><button class="x" data-stay>${IC.x}Cancelar</button></header><p>Toque numa pedra livre, com contorno brilhante e o símbolo do dragão. É de graça, mas só vale entre as ondas.</p>`;
     } else if (!p) {
       const w = S.running ? S.wave : S.wave + 1, T = S.track, ms = S.phase ? `<ul class="ms mini" aria-label="Missões">${S.phase.mis.map(m => { const bad = (m[0] === 'touch' || m[0] === 'maxd' || m[0] === 'no') && !misOk(m, T), ok = !['touch', 'maxd', 'no', 'gold'].includes(m[0]) && misOk(m, T); return `<li class="${bad ? 'bad' : ''}">${TICK(ok)}${misText(m)}${bad ? '<small>perdida</small>' : ''}</li>`; }).join('')}</ul>` : '';
-      el.innerHTML = S.running ? `<div class="wv"><div><h2>Onda ${w}</h2><p>${S.spotted.length ? 'Avistados até agora' : 'Os vigias observam a estrada'}</p><ul class="foes">${S.spotted.map(t => `<li>${ENEMIES[t].name}${t === 'hunter' ? '<small>imunidade muda</small>' : ENEMIES[t].imm.map(i => `<small>imune ${icon(i)}</small>`).join('')}</li>`).join('')}</ul></div>${ms}</div>`
+      el.innerHTML = S.running ? `<div class="wv"><div><h2>Onda ${w}</h2><p>${S.spotted.length ? 'Avistados até agora' : 'Os vigias observam a estrada'}</p><ul class="foes">${S.spotted.map(t => `<li>${ENEMIES[t].name}${t === 'hunter' ? '<small>imunidade muda</small>' : ENEMIES[t].imm.map(i => `<small>imune ${icon(i)}</small>`).join('')}${ENEMIES[t].fly ? '<small>voa</small>' : ''}</li>`).join('')}</ul></div>${ms}</div>`
         : `<div class="wv"><div><h2>O que os vigias contam</h2>${hintFor(w).map(h => `<p class="hint">${h}</p>`).join('')}<p class="how">${S.dragons.length ? 'Toque num dragão para evoluir ou mover.' : 'Toque numa pedra com o símbolo do dragão para colocar um dragão ali.'}</p></div>${ms}</div>`;
     } else if (!p.dragon) {
-      el.innerHTML = `<header><h2>Chamar dragão</h2><p>Cada dragão em campo encarece o próximo.</p><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row six">${TYPES.map(t => {
+      el.innerHTML = `<header><h2>Chamar dragão</h2><p>${S.dragons.length && TYPES.some(t => Camp.has(t) && comboWith(t)) ? '<b class="cb">combina</b> = causa dano extra junto com um dragão que você já tem.' : 'Cada dragão em campo encarece o próximo.'}</p><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row six">${TYPES.map(t => {
         if (!Camp.has(t)) return `<div class="card lk"><span class="t">${LOCK}<b>${ELEM[t].name}</b></span><span class="d">Ovo com o chefe: ${REGIONS.find(r => r.gift === t).name}</span></div>`;
         const D = DRAGONS[t], m = Math.round(mapBonus(t) * 100) / 100, cost = dragonCost(t);
-        return `<button class="card ${t}" data-buy="${t}" data-cost="${cost}"><span class="t">${icon(t)}<b>${ELEM[t].name}</b></span><span class="c">${cost} <small>ouro</small> ${m !== 1 ? `<i class="${m > 1 ? 'up' : 'dn'}">${pct(m)}</i>` : ''}</span><span class="d long">${D.text}</span><span class="d tag">${D.tag}</span></button>`;
+        return `<button class="card ${t}" data-buy="${t}" data-cost="${cost}"><span class="t">${icon(t)}<b>${ELEM[t].name}</b></span><span class="c">${cost} <small>ouro</small> ${m !== 1 ? `<i class="${m > 1 ? 'up' : 'dn'}">${pct(m)}</i>` : ''}${comboWith(t) ? ' <b class="cb">combina</b>' : ''}</span><span class="d long">${D.text}</span><span class="d tag">${D.tag}</span></button>`;
       }).join('')}</div>`;
     } else {
       const d = p.dragon, s = d.st, D = DRAGONS[d.type], lv = d.up[0] + d.up[1] + d.up[2], next = s.stage < 4 ? 3 - lv % 3 : 0, pw = POWERS[d.type];
@@ -76,7 +76,7 @@ const UI = {
   },
   waveStart() {
     const w = S.wave, evo = w > 1 && waveTier(w) > waveTier(w - 1), B = waveNow(w).map(q => ENEMIES[q[0]]).find(q => q.boss), boss = !!B;
-    this.toast(boss ? `<b>${B.name} chegou</b>${B.hint}` : evo ? `<b>As tropas evoluíram</b>Nível ${TIERS[waveTier(w)]}: mais vida, armadura e equipamento.` : `<b>Onda ${w}</b>`, evo || boss ? 4200 : 1600);
+    this.toast(boss ? '<b>Última onda</b>O chão treme. Alguém enorme está subindo pela toca.' : evo ? `<b>As tropas evoluíram</b>Nível ${TIERS[waveTier(w)]}: mais vida, armadura e equipamento.` : `<b>Onda ${w}</b>`, evo || boss ? 4200 : 1600);
     if (!S.sel || S.sel.dragon) this.dock();
   },
   waveEnd() { this.toast(`<b>Onda ${S.wave} vencida</b>+${S.won} de ouro`); this.save(); if (!S.sel || S.sel.dragon) this.dock(); },
@@ -128,12 +128,13 @@ function options(ask) {
   const inG = S.screen === 'game', place = S.phase ? S.phase.name : S.map.name;
   $('optbox').innerHTML = ask === 'restart' ? `<h2>Reiniciar a partida?</h2><p>${place} volta para a primeira onda. Os dragões e o ouro desta partida se perdem.</p><p>Sua campanha, as escamas e o Santuário continuam como estão.</p><div class="acts end"><button data-o="back">Continuar jogando</button><button class="main danger" data-o="restart!">${IC.restart}Reiniciar partida</button></div>`
     : ask === 'wipe' ? `<h2>Começar tudo do zero?</h2><p>Isto apaga a campanha, ${Camp.saved()} ovos salvos, os dragões chocados, as escamas, o Santuário e as estrelas do modo livre. Não dá para desfazer.</p><p>Se quiser guardar uma cópia, copie antes o código de progresso no Guia. Som e gráfico não mudam.</p><div class="acts end"><button data-o="back">Manter meu progresso</button><button class="main danger" data-o="wipe!">${IC.trash}Apagar e recomeçar</button></div>`
-    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
+    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${camera.aspect < .95 && !calm ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
 }
 $('optbox').onclick = e => {
   const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; const focus = () => $('optbox').querySelector('button').focus();
   if (o === 'close') $('opt').close(); else if (o === 'sound' || o === 'guide') openDlg(o); else if (o === 'back') { options(); focus(); } else if (o === 'restart' || o === 'wipe') { options(o); focus(); }
   else if (o === 'gfx') { Gfx.auto = false; Gfx.level = (Gfx.level + 2) % 3; store.gfx = Gfx.level; persist(); Gfx.apply(); options(); $('optbox').querySelector('[data-o="gfx"]').focus(); }
+  else if (o === 'cam') { store.follow = store.follow === false; persist(); if (S.screen === 'game') resetCamera(); options(); $('optbox').querySelector('[data-o="cam"]').focus(); }
   else if (o === 'restart!') { const f = S.phase, m = f ? phaseMap(f) : S.map; store.run = null; persist(); wasPaused = false; $('opt').close(); UI.play(m, null, f); }
   else if (o === 'wipe!') { store.run = null; store.stars = {}; store.best = {}; Camp.data = { ph: {}, esc: 0, up: {}, sp: {}, eggs: [], seen: {} }; S.pick = null; saveCamp(); $('opt').close(); go('home'); }
   else if (o === 'exit') { if (S.dragons.length && !S.over) { store.run = S.running ? S.before : snapshot(); persist(); } wasPaused = false; $('opt').close(); if (S.phase) { S.pick = S.phase.i; go('camp'); } else go('free'); }
@@ -156,7 +157,7 @@ $('dock').onclick = e => {
 };
 $('dock').onpointerover = e => { const b = e.target.closest('[data-buy]'); if (b) UI.hoverRange = DRAGONS[b.dataset.buy].range; };
 addEventListener('keydown', e => {
-  if (S.screen !== 'game' || document.querySelector('dialog[open]')) return; const p = S.sel, n = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
+  if (S.screen !== 'game' || document.querySelector('dialog[open]')) return; if (S.cine) { e.preventDefault(); return endScene(); } const p = S.sel, n = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
   if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); S.running ? pause(!S.paused) : startWave(); }
   else if (e.key === 'Escape') { if (S.moving) UI.select(p); else if (p) UI.select(null); else { e.preventDefault(); openOptions(); } }
   else if (e.key === 'q' || e.key === 'e') cam.yaw += e.key === 'q' ? -.12 : .12;
@@ -170,6 +171,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.r
 
 $('gd').innerHTML = TYPES.map(t => `<li>${icon(t)}<div><b>${DRAGONS[t].name}.</b> ${DRAGONS[t].text} Poder do Ancião, <b>${POWERS[t].name.toLowerCase()}</b>: ${POWERS[t].text}</div></li>`).join('');
 $('gf').innerHTML = Object.values(ENEMIES).map(e => `<li><b>${e.name}</b><span>${e.text}</span><em>${e === ENEMIES.hunter ? 'Alterna ' + ELEMS.map(icon).join('') : e.imm.length ? 'Imune a ' + e.imm.map(icon).join('') : 'Sem imunidade'}</em></li>`).join('');
+$('gx').innerHTML = Object.values(COMBOS).map(c => `<li>${c.of.map(icon).join('')}<div><b>${c.name}.</b> ${c.text}</div></li>`).join('');
 $('gm').innerHTML = MAPS.map(m => `<li><b>${m.name}</b><span>${m.text}</span><em>${modText(m)}</em></li>`).join('');
 
 // Painel de som: cada grupo tem liga/desliga e volume, lembrados neste aparelho

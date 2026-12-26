@@ -211,3 +211,7 @@
 - `game-sound-effects/package/public/sounds/freesound/burp-1.mp3`
 - `game-sound-effects/package/public/sounds/freesound/burp-3.mp3`
 - `game-sound-effects/package/public/sounds/opengameart/whoosh-1.mp3`
+- `game-sound-effects/package/public/sounds/opengameart/crow-1.mp3`
+- `game-sound-effects/package/public/sounds/opengameart/seagull-1.mp3`
+- `game-sound-effects/package/public/sounds/opengameart/seagull-2.mp3`
+- `game-sound-effects/package/public/sounds/opengameart/seagull-3.mp3`

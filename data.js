@@ -35,7 +35,7 @@ const DRAGONS = {
     tracks: ['Frio', 'Nevasca', 'Multidão'],
   },
   thunder: {
-    name: 'Dragão do Trovão', cost: 150, dmg: 23, rate: 1.55, range: 6.4, area: 2.3,
+    name: 'Dragão do Trovão', cost: 150, dmg: 20, rate: 1.55, range: 6.4, area: 2.3,
     text: 'Raio que salta entre inimigos. Fere mais quem veste metal.', tag: 'Raio que salta',
     tracks: ['Voltagem', 'Alcance do raio', 'Saltos'],
   },
@@ -49,6 +49,13 @@ const DRAGONS = {
     text: 'Plasma de longe que explode. Dano extra em quem está com a vida cheia.', tag: 'Plasma explosivo',
     tracks: ['Plasma', 'Explosão', 'Multidão'],
   },
+};
+// Combinações: golpe direto de um elemento em quem já sofre o outro. k = dano extra; near = respingo em até 4 vizinhos
+const COMBO_CD = 2.5, COMBOS = {
+  raio: { of: ['ice', 'thunder'], name: 'Raio gelado', k: .7, color: 0xbfe8ff, css: '#d8f2ff', snd: [['zap', .9, 1.15], ['shatter', .7, 1.2]], text: 'Raio em quem está com frio fere 70% a mais.' },
+  choque: { of: ['fire', 'ice'], name: 'Choque térmico', k: .8, color: 0xffb0d0, css: '#ffc0dc', snd: [['shatter', .8, .9], ['ignite', .8, 1.1]], text: 'Fogo em quem está com frio, ou gelo em quem está queimando, fere 80% a mais.' },
+  toxica: { of: ['poison', 'fire'], name: 'Explosão tóxica', k: .8, area: 1.7, near: .25, color: 0xd8ff3a, css: '#d8ff6a', snd: [['boom', .6, 1.3]], text: 'Fogo em quem está envenenado explode e atinge os vizinhos.' },
+  estilhaco: { of: ['ice', 'night'], name: 'Estilhaço', k: .6, color: 0xc8a8ff, css: '#d8c4ff', snd: [['shatter', 1, .8]], text: 'Plasma em quem está com frio fere 60% a mais.' },
 };
 const MAXUP = 4;
 const POWER = [1, 1.45, 2.1, 3, 4.2];
@@ -83,11 +90,13 @@ const ENEMIES = {
   goblin:   { name: 'Goblin', hp: 40, speed: 2.4, armor: 0, gold: 4, imm: [], text: 'Fraco, mas rápido e em bando.' },
   soldier:  { name: 'Soldado', hp: 75, speed: 1.6, armor: 3, gold: 6, imm: [], weak: ['thunder'], text: 'A armadura reduz os golpes, mas atrai raios.' },
   shaman:   { name: 'Xamã goblin', hp: 85, speed: 1.6, armor: 0, gold: 10, imm: [], text: 'Cura os aliados próximos.' },
-  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], text: 'Sem carne para envenenar.' },
+  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], res: ['thunder'], text: 'Sem carne para envenenar, e osso seco conduz mal: o raio faz só metade.' },
   salaman:  { name: 'Cavaleiro Salamandra', hp: 105, speed: 1.5, armor: 3, gold: 9, imm: ['fire'], weak: ['thunder'], text: 'Armadura forjada em lava, mas metal atrai raio.' },
   yeti:     { name: 'Yeti', hp: 130, speed: 1.5, armor: 0, gold: 9, imm: ['ice'], text: 'Nasceu na nevasca.' },
   ogre:     { name: 'Ogro', hp: 330, speed: 1.05, armor: 2, gold: 20, imm: [], res: ['ice'], text: 'Enorme. O gelo faz só metade.' },
   golem:    { name: 'Golem', hp: 620, speed: 0.85, armor: 6, gold: 38, imm: ['poison'], res: ['fire', 'thunder'], steal: 2, text: 'Pedra viva: fogo e raio fazem só metade. Leva dois ovos.' },
+  harpy:    { name: 'Harpia', hp: 70, speed: 1.9, armor: 0, gold: 8, imm: [], fly: 2, text: 'Voa por cima das poças: o veneno não alcança. Congelada, ela cai.' },
+  gargoyle: { name: 'Gárgula', hp: 270, speed: 1.2, armor: 5, gold: 18, imm: ['thunder'], res: ['fire'], fly: 1.7, text: 'Estátua que voa. O raio não a fere, as poças não alcançam e o fogo faz só metade. Gelo e plasma resolvem.' },
   hunter:   { name: 'Caçador de Dragões', hp: 1700, speed: 0.9, armor: 4, gold: 120, imm: ['fire'], boss: true, steal: 3, text: 'Chefe. A imunidade muda a cada 5 segundos. Leva três ovos.' },
 };
 const TIERS = ['I', 'II', 'III'];
@@ -140,11 +149,11 @@ function waveFor(map, w) {
     [['soldier', 9, 1.1, 0]],
     [[S, 6, 1.2, 0], ['goblin', 10, .6, 4]],
     [['goblin', 18, .5, 0], ['shaman', 1, 1, 3], ['soldier', 5, 1.1, 7]],
-    [['soldier', 9, .9, 0], [S, 7, 1.1, 5]],
+    [['soldier', 9, .9, 0], [S, 7, 1.1, 5], ['harpy', 3, 1.2, 9]],
     [['ogre', 2, 4, 0], [A, 8, 1, 3]],
-    [[S, 12, .8, 0], ['shaman', 2, 4, 2]],
+    [[S, 12, .8, 0], ['shaman', 2, 4, 2], ['harpy', 5, 1, 6]],
     [['goblin', 24, .4, 0], ['soldier', 10, .8, 6]],
-    [['ogre', 4, 3, 0], [A, 10, .9, 2], ['shaman', 2, 4, 4]],
+    [['ogre', 4, 3, 0], [A, 9, .9, 2], ['shaman', 2, 4, 4], ['gargoyle', 2, 3, 7]],
     [['golem', 2, 7, 0], [S, 13, .8, 3]],
     [['soldier', 12, .8, 0], ['hunter', 1, 1, 7], [A, 10, .9, 9]],
   ];

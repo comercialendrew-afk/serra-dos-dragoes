@@ -1,5 +1,6 @@
 # Vozes de dor e morte: gravações reais CC0 (OpenGameArt), só recortadas e niveladas. Nada de esticar, tremer ou distorcer.
-# Uso: python design4.py <pasta voz com homens/ goblins/ monstros/> <pasta sfx>
+# aves/: seagull-1..3 e crow-1 do pacote game-sound-effects.
+# Uso: python design4.py <pasta voz com homens/ goblins/ monstros/ aves/> <pasta sfx>
 import sys, os, subprocess, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 SRC, DEST = sys.argv[1:3]; SR = 44100
@@ -11,9 +12,11 @@ SET = { # nome: gravações; o número é o tom em semitons (só as vozes humana
     'dieSmall': g(12, 3, 4, 9, 15), 'burnSmall': g(15, 11, 5, 12), 'coldSmall': g(9, 7, 10), 'sickSmall': g(4, 14, 13), 'shockSmall': g(1, 2, 8, 6),
     'dieBig': m(6, 8, 10) + hb('3yell6', 'yell5'), 'burnBig': m(6, 4) + hb('yell11', '3yell2'), 'coldBig': m(1, 9) + hb('yell6'), 'sickBig': m(2, 7) + hb('2yell4'), 'shockBig': m(5, 3, 4),
 }
+A = 'aves/'; SET['harpy'] = [(A + 'seagull-2.mp3', 0, .8, 1), (A + 'seagull-3.mp3', 0, .58, .32), (A + 'crow-1.mp3', 0, 0, .55), (A + 'seagull-1.mp3', 0, .72, .4)]; SET['harpyDie'] = [(A + 'seagull-2.mp3', 0, .08, .62), (A + 'seagull-3.mp3', 0, .42, .72)] # arquivo, tom, começo e duração em segundos
 def one(job):
-    name, i, (f, st) = job; p = os.path.join(SRC, f + '.wav')
+    name, i, (f, st, *cut) = job; p = os.path.join(SRC, f if f.endswith('.mp3') else f + '.wav')
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-af', 'highpass=f=75', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
+    if cut: a = a[int(cut[0] * SR):int((cut[0] + cut[1]) * SR)].copy()
     e = np.sqrt(np.convolve(a * a, np.ones(882) / 882, 'same')); k = np.where(e > e.max() * .05)[0]; a = a[max(0, k[0] - 400):k[-1] + 2500]
     lim = int((2.2 if 'die' in name else .5 if 'yelp' in name else 1.5) * SR); a = a[:lim]
     if st: r = 2 ** (st / 12); a = np.interp(np.arange(0, len(a) - 1, r), np.arange(len(a)), a)
