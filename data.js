@@ -97,6 +97,7 @@ const ENEMIES = {
   golem:    { name: 'Golem', hp: 620, speed: 0.85, armor: 6, gold: 38, imm: ['poison'], res: ['fire', 'thunder'], steal: 2, text: 'Pedra viva: fogo e raio fazem só metade. Leva dois ovos.' },
   harpy:    { name: 'Harpia', hp: 70, speed: 1.9, armor: 0, gold: 8, imm: [], fly: 2, text: 'Voa por cima das poças: o veneno não alcança. Congelada, ela cai.' },
   gargoyle: { name: 'Gárgula', hp: 270, speed: 1.2, armor: 5, gold: 18, imm: ['thunder'], res: ['fire'], fly: 1.7, text: 'Estátua que voa. O raio não a fere, as poças não alcançam e o fogo faz só metade. Gelo e plasma resolvem.' },
+  rune:     { name: 'Cavaleiro Rúnico', hp: 170, speed: 1.55, armor: 2, gold: 13, imm: [], text: 'O escudo de runas copia o dragão em que você mais investiu e fica imune a ele. Tenha outra espécie forte.' },
   hunter:   { name: 'Caçador de Dragões', hp: 1700, speed: 0.9, armor: 4, gold: 120, imm: ['fire'], boss: true, steal: 3, text: 'Chefe. A imunidade muda a cada 5 segundos. Leva três ovos.' },
 };
 const TIERS = ['I', 'II', 'III'];

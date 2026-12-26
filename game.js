@@ -302,7 +302,7 @@ function tickDive(d, dt) { // sobe, mergulha no alvo, explode e volta
 // ---------- inimigos ----------
 const barG = new THREE.PlaneGeometry(1, .13), flat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false });
 const barBg = flat(0x1a0d10), barFg = flat(0x62e38c), barBoss = flat(0xff4f5e), immTex = {};
-for (const e of [...ELEMS, 'thunder']) { // selo de imunidade: símbolo do elemento riscado
+for (const e of TYPES) { // selo de imunidade: símbolo do elemento riscado
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   x.fillStyle = '#1a0d10'; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill();
   x.save(); x.translate(11, 11); x.scale(1.75, 1.75); x.fillStyle = x.strokeStyle = ELEM[e].css; x.lineWidth = 2.4;
@@ -311,18 +311,27 @@ for (const e of [...ELEMS, 'thunder']) { // selo de imunidade: símbolo do eleme
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; immTex[e] = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
 }
 const immG = new THREE.PlaneGeometry(.5, .5), auraG = new THREE.RingGeometry(.9, 1.15, 32).rotateX(-Math.PI / 2), carryM = new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffb070, emissiveIntensity: .5 });
+// Cavaleiro Rúnico: a espécie em que o jogador mais investiu
+const runeOf = () => { const n = {}; let b = null; for (const d of S.dragons) { n[d.type] = (n[d.type] || 0) + d.spent; if (!b || n[d.type] > n[b]) b = d.type; } return b || 'fire'; };
+function runeRing(t) { // runas acesas que giram em volta do corpo
+  const T = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, X = (d, y) => V(Math.sin(a + d) * .78, y, Math.cos(a + d) * .78); T.push(rod(X(0, -.2), X(0, .2), .026, .026, 0xffffff)); if (i % 3 === 0) T.push(rod(X(0, .16), X(.2, .02), .024, .024, 0xffffff), rod(X(.2, .02), X(0, -.1), .024, .024, 0xffffff)); else if (i % 3 === 1) T.push(rod(X(0, .2), X(.18, .05), .024, .024, 0xffffff), rod(X(0, 0), X(.18, -.15), .024, .024, 0xffffff)); else T.push(rod(X(-.15, .08), X(0, .2), .024, .024, 0xffffff), rod(X(.15, .08), X(0, .2), .024, .024, 0xffffff)); }
+  for (const y of [-.3, .3]) T.push(P(new THREE.TorusGeometry(.78, .016, 6, 48).rotateX(Math.PI / 2), 0xffffff, V(0, y, 0)));
+  return new THREE.Mesh(runeG ??= merge(T), new THREE.MeshBasicMaterial({ color: C3(ELEM[t].color).multiplyScalar(1.6) }));
+}
+let runeG = null;
 function spawn(type) {
   const def = ENEMIES[type], mod = S.map.enemy[type] || {}, tier = waveTier(S.wave), model = enemyModel(type, tier), hp = def.hp * waveHp(S.wave) * DIFFS[S.diff].hp * (mod.hp || 1);
-  const e = {
-    type, def, tier, model, hp, max: hp, speed: def.speed * (mod.speed || 1), armor: def.armor + TIER_ARMOR[tier], imm: def.imm.slice(), res: def.res || [],
+  const rune = type === 'rune' ? runeOf() : null, e = {
+    type, def, tier, model, hp, max: hp, speed: def.speed * (mod.speed || 1), armor: def.armor + TIER_ARMOR[tier], imm: rune ? DRAGONS[rune].elems.slice() : def.imm.slice(), res: def.res || [],
     y: .1, air: false, comboT: 0, last: null, d: 0, dir: 1, lane: (Math.random() - .5) * (def.hp > 300 ? .3 : 1.3), v: 0, x: -99, z: 0, carry: 0, walk: STEP[type] === 'boot' || type === 'skeleton' ? S.time * def.speed * (mod.speed || 1) * 4.2 / Math.sqrt(model.height) : Math.random() * 6, // tropas marcham no mesmo passo
     yaw: Math.PI / 2,
     burnT: 0, burn: 0, slowT: 0, slow: 0, freezeT: 0, thaw: 0, poison: new Map(), healT: 2, sayT: 0, cyc: 0, crackT: 9, toolT: 1 + Math.random() * 5, hitT: 0,
   };
   const b = e.bar = new THREE.Group(), w = e.bw = def.boss ? 2 : .55 + model.height * .22, bg = new THREE.Mesh(barG, barBg);
   bg.scale.set(w + .08, 1.5, 1); bg.renderOrder = 8; e.fg = new THREE.Mesh(barG, def.boss ? barBoss : barFg); e.fg.renderOrder = 9; b.add(bg, e.fg); b.position.y = model.height + .35;
-  if (e.imm.length) { e.icon = new THREE.Mesh(immG, immTex[e.imm[0]]); e.icon.position.x = -w / 2 - .3; e.icon.renderOrder = 10; b.add(e.icon); }
+  if (e.imm.length) { e.icon = new THREE.Mesh(immG, immTex[rune || e.imm[0]]); e.icon.position.x = -w / 2 - .3; e.icon.renderOrder = 10; b.add(e.icon); }
   if (def.boss) { e.aura = new THREE.Mesh(auraG, new THREE.MeshBasicMaterial({ transparent: true, opacity: .85 })); e.aura.position.y = .2; model.root.add(e.aura); e.aura.material.color.set(def.imm.length ? ELEM[def.imm[0]].color : 0xffc83a); Snd.play('horn', null, { rate: .8 }); }
+  if (rune) { e.ring = runeRing(rune); e.ring.position.y = model.height * .42; model.root.add(e.ring); }
   model.root.add(b); scene.add(model.root); S.foes.push(e); if (!S.spotted.includes(type)) { S.spotted.push(type); if (!S.sel && S.running) UI.dock(); } return e;
 }
 function say(e, text, elem) {
@@ -357,9 +366,10 @@ function bossAct(e, dt) {
   const call = (t, n) => { for (let i = 0; i < n; i++) { const k = spawn(t); k.d = Math.max(0, e.d - .6 - i * .5); k.dir = 1; FX.burst(V(e.x, .5, e.z), 0xffffff, 0x8affd0, 5, 2, .6); } };
   if (e.type === 'gking') { e.abT = 8; call('goblin', 3); Snd.play('horn', e, { rate: 1.25, vol: .6 }); }
   else if (e.type === 'lich') { e.abT = 7; call('skeleton', 2); Snd.play('bone', e, { vol: 2, rate: .7 }); }
-  else { // gigante e Caçador: tiram um dragão de combate por alguns segundos
+  else if (e.type === 'warden') { e.abT = 11; e.hitT = .5; for (const f of S.foes) if (f !== e && f.dir > 0) { f.rush = 3; FX.burst(V(f.x, f.y + .6, f.z), 0xffffff, 0xffd15a, 3, 1.4, 1, .22); } Snd.play('clang', e, { rate: .4, vol: 2.4 }); Snd.play('clang', e, { rate: .4, vol: 1.6, delay: .55 }); shockwave(e.x, .5, e.z, 7, 0xffd15a); UI.float(e.x, e.model.height + 1, e.z, 'O sino tocou!', '#ffd15a'); }
+  else { // gigante, Caçador e Dragão de Ferro: tiram um dragão de combate por alguns segundos
     const L = S.dragons.filter(d => !d.fly && !d.dive && !(d.stun > 0) && Math.hypot(d.perch.x - e.x, d.perch.z - e.z) < 8.5).sort((a, b) => Math.hypot(a.perch.x - e.x, a.perch.z - e.z) - Math.hypot(b.perch.x - e.x, b.perch.z - e.z)), d = L[0]; if (!d) { e.abT = 1; return; }
-    const ice = e.type === 'icegiant'; e.abT = ice ? 9 : 11; e.hitT = .5; throwOrb(chest(e), V(d.perch.x, d.perch.y + 1, d.perch.z), .5, ice ? 0x8fe4ff : 0xffb070, .26, () => { if (!S.dragons.includes(d)) return; stun(d, ice ? 4 : 3, ice); }, 1.5);
+    const ice = e.type === 'icegiant'; e.abT = ice ? 9 : 11; e.hitT = .5; if (e.type === 'iron') { e.land = 3.4; Snd.play('land', e, { vol: 1.6, rate: .75 }); if (!e.called && e.hp < e.max * .5) { e.called = true; call('gargoyle', 3); UI.toast('<b>Gárgulas!</b>O Caçador chamou reforço do céu.', 2400); } } throwOrb(chest(e), V(d.perch.x, d.perch.y + 1, d.perch.z), .5, ice ? 0x8fe4ff : 0xffb070, .26, () => { if (!S.dragons.includes(d)) return; stun(d, ice ? 4 : 3, ice); }, 1.5);
   }
 }
 const ICEM = new THREE.MeshStandardMaterial({ color: 0xa8e8ff, transparent: true, opacity: .5, roughness: .08, emissive: 0x2a7fae, emissiveIntensity: .5, flatShading: true, depthWrite: false }), CHAINM = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .8, roughness: .35 });
@@ -401,8 +411,9 @@ function tickFoe(e, dt) {
     for (const f of S.foes) if (f !== e && f.hp > 0 && f.hp < f.max && Math.hypot(f.x - e.x, f.z - e.z) < 3.5) { f.hp = Math.min(f.max, f.hp + f.max * .12); any = true; FX.burst(V(f.x, 1, f.z), 0xc8ffd8, 0x3fe08a, 5, 1.2, .5); }
     if (any) FX.burst(V(e.x, 1.3, e.z), 0xffffff, 0x3fe08a, 10, 2, .7), Snd.play('heal', e);
   }
+  e.rush = (e.rush || 0) - dt; if (e.type === 'iron') { e.land = (e.land || 0) - dt; e.model.air = e.land > 0 || e.freezeT > 0 ? 0 : 1; }
   if (e.hp <= 0) { kill(e); removeFoe(e, true); lay(e); return; }
-  e.v = e.freezeT > 0 ? 0 : e.speed * (e.rage ? 1.75 : 1) * (e.carry ? 1 - Camp.perk('thief') : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
+  e.v = e.freezeT > 0 || e.land > 0 ? 0 : e.speed * (e.rage ? 1.75 : e.rush > 0 ? 1.7 : 1) * (e.carry ? 1 - Camp.perk('thief') : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
   const end = world.len - 1.3;
   if (e.dir > 0 && e.d >= end) {
     const n = Math.min(S.nest, e.def.steal || 1); e.dir = -1; e.d = end;
@@ -418,13 +429,14 @@ function tickFoe(e, dt) {
     e.out = e.model.root.visible = out;
   }
   if (e.def.boss && !e.shown && e.dir > 0 && e.d > CAVE - 1) { e.shown = true; bossScene(e); }
-  if (e.def.fly) { const up = e.freezeT > 0 ? .1 : e.def.fly * smooth(OUT, OUT + 5, e.d) * (1 - .5 * smooth(end - 4, end, e.d)) + Math.sin(S.time * 1.7 + e.lane * 9) * .12; e.y += (Math.max(.1, up) - e.y) * Math.min(1, dt * (e.freezeT > 0 ? 7 : 2.5)); e.air = e.y > .8; }
+  if (e.def.fly) { const up = e.freezeT > 0 || e.land > 0 ? .1 : e.def.fly * smooth(OUT, OUT + 5, e.d) * (1 - .5 * smooth(end - 4, end, e.d)) + Math.sin(S.time * 1.7 + e.lane * 9) * .12; e.y += (Math.max(.1, up) - e.y) * Math.min(1, dt * (e.freezeT > 0 ? 7 : 2.5)); e.air = e.y > .8; }
   placeFoe(e, dt);
   e.walk += e.def.fly ? (e.freezeT > 0 ? 0 : dt * (e.type === 'harpy' ? 9 : 7) * (e.slowT > 0 ? .7 : 1)) : e.v * dt * 4.2 / Math.sqrt(e.model.height); const foot = Math.floor(e.walk / Math.PI); if (foot !== e.foot) { e.foot = foot; Snd.play(STEP[e.type], e, { rate: 1.15 - .1 * e.def.hp ** .2 / 2.4, vol: e.def.fly ? .22 : e.type === 'yeti' ? .4 : e.def.boss ? 1.3 : 1 }); }
   // Gelo estalando no corpo e armas batendo durante a marcha
   if (e.slowT > 0 || e.freezeT > 0) { if ((e.crackT -= dt) < 0) { e.crackT = e.freezeT > 0 ? .22 + Math.random() * .3 : .8 + Math.random() * 1.2; Snd.play('trec', e, { vol: e.freezeT > 0 ? 1 : .45 }); if (e.freezeT > 0) FX.burst(V(e.x, e.y + .8, e.z), 0xffffff, 0x8fdcff, 3, 1.2, .3, .16); } } else e.crackT = 9;
   if (e.hitT > 0) e.hitT -= dt;
   if (TOOL[e.type] && e.freezeT <= 0 && (e.toolT -= dt) < 0) { e.toolT = 2.5 + Math.random() * 5; e.hitT = .5; } if (e.hitT > 0 && e.hitT < .27 && !e.rang) { e.rang = true; Snd.play(TOOL[e.type], e, { vol: e.def.boss ? 1.5 : 1, rate: e.def.boss ? .7 : 1 }); } if (e.hitT <= 0) e.rang = false;
+  if (e.ring) e.ring.rotation.y += dt * 1.6;
   suffer(e, dt, pois); e.model.walk(e.walk, e.hitT > 0 ? Math.sin(e.hitT / .5 * Math.PI) : 0, e.pain, e.shockT > 0 ? 1.6 : e.slowT > 0 && e.freezeT <= 0 && !e.imm.includes('ice') ? .7 : 0, S.time); 
   if (e.shockT > 0) e.shockT -= dt;
   e.model.setMat(e.shockT > 0 ? (Math.sin(S.time * 60) > -.3 ? MAT.shock : MAT.base) : e.freezeT > 0 || (e.slowT > 0 && !pois && e.burnT <= 0) ? MAT.frozen : e.burnT > 0 ? MAT.burn : pois ? MAT.poison : MAT.base);
@@ -448,7 +460,7 @@ function step(dt) {
   if (S.lost >= 10) { S.over = true; S.running = false; UI.end(false); return; }
   if (S.running && !S.queue.length && !S.foes.length) {
     S.running = false; cam.free = false; S.won = earn(ECON.wave(S.wave));
-    if (S.wave === waveTotal() && !S.endless) { S.over = true; UI.end(true); } else UI.waveEnd();
+    if (S.wave === waveTotal() && !S.endless) { S.over = true; const w = world; if (S.dead.some(o => o.free)) setTimeout(() => { if (world === w && S.over && S.screen === 'game') UI.end(true); }, 2800); else UI.end(true); } else UI.waveEnd();
   }
 }
 
@@ -513,9 +525,10 @@ function tickKids(dt) { // passeiam aos pulinhos
   const g = S.egg; if (g) { g.t += dt; const a = Math.min(1, g.t / 2); g.m.rotation.z = Math.sin(g.t * (14 + a * 26)) * .16 * a; g.m.scale.setScalar(2.6 + a * .3); if (Math.random() < dt * 24 * a) FX.burst(g.m.position, 0xffffff, ELEM[g.type].color, 2, 2.4, 1.2, .3); if (g.t > 2.1) { const t = g.type; S.egg = null; scene.remove(g.m); g.done(t); } }
 }
 // Vida no ar de cada região: pólen, neve, fagulhas, vaga-lumes e cinza
-const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5] };
+const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5], cume: [26, 0xf0e4ff, 0xa884ff, .7, .08, .35] };
 function drift(dt) {
   if (S.screen === 'game') for (const q of world.torches) if (Math.random() < dt * 16) FX.emit({ x: q.x + FX.r(.05), y: q.y, z: q.z + FX.r(.05) }, { x: FX.r(.12), y: 1.3, z: FX.r(.12) }, .55, .34, .04, 0xffd65a, 0xe0380a, 1);
+  if (S.map.id === 'cume' && S.screen === 'game' && !calm && Math.random() < dt * .16) { const x = -30 + Math.random() * 50, z = -24 - Math.random() * 6; lightning(V(x + FX.r(3), 22, z), V(x, 6, z), .2, .16); Snd.play('zap', null, { vol: .25, rate: .5 }); } // raios ao longe
   const [n, a, b, gl, s, vy] = AIR[S.map.id] || AIR.serra, menu = S.screen === 'menu', c = menu ? world.nest : { x: cam.x, z: cam.z }, R = menu ? 9 : Math.min(26, cam.dist * .6);
   for (let k = dt * n * (calm ? .3 : 1); k > 0; k--) if (Math.random() < k) FX.emit({ x: c.x + FX.r(R), y: vy < 0 ? 4 + Math.random() * 5 : .4 + Math.random() * 2.5, z: c.z + FX.r(R * .75) }, { x: .25 + FX.r(.4), y: vy, z: FX.r(.3) }, 3.2 + Math.random() * 2, s, s * .7, a, b, gl);
 }

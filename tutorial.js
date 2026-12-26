@@ -28,7 +28,8 @@ const Tut = (() => {
     { id: 'free', when: () => view('home') && won(3), at: () => q('[data-h="free"]'), t: 'Modo livre', x: 'Quer treinar sem compromisso? Aqui você joga em quatro mapas, fora da história.' },
     // ---- Quando acontecer ----
     { id: 'combo', when: () => S.phase && calmNow() && S.track.combos && !S.sel, at: () => q('#dock .hint'), t: 'Você fez uma combinação', x: 'Dois elementos no mesmo invasor causam <b>dano extra</b>. Deixe esses dragões perto um do outro. O Guia mostra todas.' },
-    { id: 'fly', when: () => S.phase && S.running && S.foes.some(e => e.air), at: () => S.foes.find(e => e.air), t: 'Invasores voadores', x: 'Eles passam por cima das poças, então <b>o veneno não alcança</b>. Fogo, gelo e raio acertam. Congelados, eles caem no chão.' },
+    { id: 'fly', when: () => S.phase && S.running && S.foes.some(e => e.air), at: () => S.foes.find(e => e.air), t: 'Invasores voadores', x: 'Eles passam por cima das poças, então <b>o veneno não alcança</b>. Fogo e gelo acertam. Congelados, eles caem no chão.' },
+    { id: 'rune', when: () => S.phase && S.running && S.foes.some(e => e.ring && e.out), at: () => S.foes.find(e => e.ring && e.out), t: 'Cavaleiro Rúnico', x: 'O escudo de runas copia o dragão em que você <b>mais investiu</b> e fica imune a ele. Fortaleça também outra espécie.' },
     { id: 'power', when: () => S.phase && S.running && dragon(d => d.stage >= POWER_STAGE && powerReady(d)), at: () => q('#powers .pw:not(:disabled)'), t: 'Poder especial', x: 'Seu dragão virou <b>Ancião</b>. Toque neste botão durante a onda para usar o poder; depois ele recarrega.', done: () => S.track.powers > 0 },
   ];
   const canUp = d => [0, 1, 2].some(k => { const c = upCost(d, k); return c !== null && S.gold >= c; });

@@ -13,6 +13,9 @@ const SKIN = {
 };
 SKIN.queen = { horn: 0xffe08a, eye: 0x7af0ff, glow: 0xffd890, rough: .3, kind: 0, forms: Array(5).fill([0xf4ecdc, 0xd0a040, 0xffffff, 0xffe2a0, 0xc88a30]) };
 SKIN.twin.forms = SKIN.twin.forms || SKIN.fire.forms.map((f, i) => f.map((c, k) => C3(c).lerp(C3(SKIN.ice.forms[i][k]), .5).getHex()));
+// Dragão de Ferro, o chefe final: anatomia de fogo, mais pesada, com couro de aço e brasa por dentro
+const IRON = { horn: 0x23252d, eye: 0xff4a2a, glow: 0xff5a1c, rough: .3, kind: 0, forms: Array(5).fill([0x5a6070, 0x23262f, 0x8a8f9c, 0x5c2430, 0x20222a]) };
+function ironDragon() { const s = SKIN.fire, b = BODY.fire, m = matCache.fire4; SKIN.fire = IRON; matCache.fire4 = matCache.iron; BODY.fire = { ...b, trunk: b.trunk.map(([w, h]) => [w * 1.12, h * 1.06]), wing: ['bat', 1.22, .42, .25] }; try { return dragonModel('fire', 4); } finally { matCache.iron = matCache.fire4; SKIN.fire = s; BODY.fire = b; if (m) matCache.fire4 = m; else delete matCache.fire4; } }
 // Traços que mudam a cada forma: quanto maior, mais imponente
 const FORM = {
   head: [1.38, 1.16, 1.04, 1.02, 1.05], eye: [1.6, 1.3, 1.05, .95, .95], neck: [.72, .9, 1, 1.08, 1.14], bulk: [.94, .96, 1.02, 1.08, 1.15], wing: [.68, .85, 1, 1.09, 1.17],

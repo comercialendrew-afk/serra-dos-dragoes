@@ -76,12 +76,12 @@ const Snd = (() => {
     if (S.wave >= waveTotal() - 2) fetchMus('boss'); fetchMus('battle'); fetchMus('calm');
     setMusic(!S.running ? 'calm' : S.queue.some(q => ENEMIES[q.t].boss) || S.foes.some(f => f.def.boss) ? 'boss' : 'battle', S.running ? .8 : 1.8);
   }
-  const AMB = { serra: ['ambSerra', .3], pico: ['ambPico', .32], cratera: ['ambCratera', .4], pantano: ['ambPantano', .3] }; let tick = 0;
+  const AMB = { serra: ['ambSerra', .3], pico: ['ambPico', .32], cratera: ['ambCratera', .4], pantano: ['ambPantano', .3], cume: ['ambPico', .38] }; let tick = 0;
   function frame(dt) { // mistura contínua conforme o que acontece em campo
     if (!ac || (tick += dt) < .1) return; tick = 0; score(); const on = !S.paused && !S.over && S.screen === 'game'; let nb = 0, xb = 0, np = 0, xp = 0;
     if (on) { for (const e of S.foes) { if (e.burnT > 0) { nb++; xb += place(e)[0]; } if (e.poison.size) { np++; xp += place(e)[0]; } } for (const p of S.pools) { np += .6; xp += place(p)[0] * .6; } }
     loop('burnLoop', nb ? Math.min(.6, .2 + .1 * Math.sqrt(nb)) : 0, nb ? xb / nb : 0); loop('acidLoop', np ? Math.min(.5, .16 + .08 * Math.sqrt(np)) : 0, np ? xp / np : 0);
-    const here = S.map.id === 'fortaleza' ? 'cratera' : S.map.id; for (const m in AMB) loop(AMB[m][0], m === here && (!S.paused || document.getElementById('sound').open) ? AMB[m][1] : 0);
+    const here = S.map.id === 'fortaleza' ? 'cratera' : S.map.id; for (const m in AMB) if (m !== (here === 'cume' ? 'pico' : 'cume')) loop(AMB[m][0], m === here && (!S.paused || document.getElementById('sound').open) ? AMB[m][1] : 0);
   }
   const apply = () => { if (master) { master.gain.setTargetAtTime(lvl('geral'), ac.currentTime, .04); music.gain.setTargetAtTime(lvl('musica'), ac.currentTime, .04); } };
   const SAMPLE = { geral: 'horn', dragoes: 'roarFire', invasores: 'clang', efeitos: 'trec', avisos: 'coin' }; // amostra ao soltar o controle
@@ -91,11 +91,11 @@ const Snd = (() => {
 const ROAR = { fire: ['roarFire'], poison: ['roarPoison'], ice: ['roarIce'], thunder: ['roarThunder'], night: ['roarNight'], twin: ['roarFire', 'roarIce'] };
 // Dragão maior soa mais grave
 const roar = (d, vol = 1) => ROAR[d.type].forEach((n, i, L) => Snd.play(n, d.perch, { rate: 1.32 - .3 * d.size + i * .06, vol: vol * (.7 + .3 * d.size) / Math.sqrt(L.length), delay: i * .22 }));
-const STEP = { harpy: 'flap', gargoyle: 'flap', goblin: 'patter', shaman: 'patter', skeleton: 'bone', soldier: 'boot', salaman: 'boot', yeti: 'stomp', ogre: 'stomp', golem: 'stomp', hunter: 'stomp', gking: 'stomp', icegiant: 'stomp', lich: 'bone', salalord: 'stomp' };
-const TOOL = { goblin: 'axe', soldier: 'clang', salaman: 'clang', skeleton: 'axe', ogre: 'club', hunter: 'clang', gking: 'axe', salalord: 'clang' };
-const CRY = { harpy: 'harpy', gargoyle: 'crumble', goblin: 'yelpSmall', shaman: 'yelpSmall', skeleton: 'bone', soldier: 'yelpMan', salaman: 'yelpMan', yeti: 'yelpBig', ogre: 'yelpBig', golem: 'crumble', hunter: 'yelpBig', gking: 'yelpBig', icegiant: 'yelpBig', lich: 'bone', salalord: 'yelpBig' };
+const STEP = { rune: 'boot', harpy: 'flap', gargoyle: 'flap', goblin: 'patter', shaman: 'patter', skeleton: 'bone', soldier: 'boot', salaman: 'boot', yeti: 'stomp', ogre: 'stomp', golem: 'stomp', hunter: 'stomp', gking: 'stomp', icegiant: 'stomp', lich: 'bone', salalord: 'stomp', warden: 'stomp', iron: 'flap' };
+const TOOL = { rune: 'clang', goblin: 'axe', soldier: 'clang', salaman: 'clang', skeleton: 'axe', ogre: 'club', hunter: 'clang', gking: 'axe', salalord: 'clang', warden: 'club' };
+const CRY = { rune: 'yelpMan', harpy: 'harpy', gargoyle: 'crumble', goblin: 'yelpSmall', shaman: 'yelpSmall', skeleton: 'bone', soldier: 'yelpMan', salaman: 'yelpMan', yeti: 'yelpBig', ogre: 'yelpBig', golem: 'crumble', hunter: 'yelpBig', gking: 'yelpBig', icegiant: 'yelpBig', lich: 'bone', salalord: 'yelpBig', warden: 'yelpBig', iron: 'growl' };
 // Dor contínua: cada invasor geme do jeito do elemento que o atinge; esqueleto chacoalha e golem racha
-const PORTE = { goblin: 'Small', shaman: 'Small', soldier: 'Man', salaman: 'Man', yeti: 'Big', ogre: 'Big', hunter: 'Big', gking: 'Big', icegiant: 'Big', salalord: 'Big' };
+const PORTE = { rune: 'Man', goblin: 'Small', shaman: 'Small', soldier: 'Man', salaman: 'Man', yeti: 'Big', ogre: 'Big', hunter: 'Big', gking: 'Big', icegiant: 'Big', salalord: 'Big', warden: 'Big' };
 const moan = (e, kind, vol = 1) => { const z = PORTE[e.type]; if (z) Snd.play(kind + z, e, { vol, rate: e.def.boss ? .8 : 1 }); else Snd.play(CRY[e.type], e, { vol: vol * (CRY[e.type] === 'crumble' ? .4 : 1.1), rate: kind === 'shock' ? 1.35 : 1 }); };
 // Grito de morte: voz longa que cai, somada ao som do elemento que matou
 const die = e => {

@@ -143,11 +143,16 @@ function enemyParts(type, tier) {
     return shade(merge([...L, ...extra]));
   };
   if (king) { // chefes: coroa, manto e brilho próprios
-    const [cy, k, gc, cape, cr] = { gking: [.98, 2.5, 0xffa02c, 0x7a1f5a, .2], icegiant: [1.24, 1.75, 0x4fe0c0, 0x2f5a8f, .19], lich: [1.16, 2.05, 0x8affd0, 0x2a1a44, .18], salalord: [1.16, 1.75, 0xffb03c, 0x3a1010, .17] }[king]; o.h *= k;
+    const [cy, k, gc, cape, cr] = { gking: [.98, 2.5, 0xffa02c, 0x7a1f5a, .2], icegiant: [1.24, 1.75, 0x4fe0c0, 0x2f5a8f, .19], lich: [1.16, 2.05, 0x8affd0, 0x2a1a44, .18], salalord: [1.16, 1.75, 0xffb03c, 0x3a1010, .17], warden: [1.42, 1.42, 0xb88aff, 0x2c2436, .2] }[king]; o.h *= k;
     T.push(P(new THREE.CylinderGeometry(cr * 1.06, cr * .98, .07, 30, 1, true), 0xffe08a, V(0, cy, 0)), P(new THREE.TorusGeometry(cr, .02, 8, 30).rotateX(Math.PI / 2), 0xffe08a, V(0, cy - .035, 0)), P(new THREE.TorusGeometry(cr * 1.06, .014, 8, 30).rotateX(Math.PI / 2), 0xffe08a, V(0, cy + .035, 0))); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, hi = i % 2 ? .1 : .17, q = V(Math.sin(a) * cr * 1.06, cy + .02, Math.cos(a) * cr * 1.06); T.push(blade(LEAF, q, q.clone().add(V(Math.sin(a) * .035, hi, Math.cos(a) * .035)), .04, .016, 0xffe08a, V(Math.sin(a), 0, Math.cos(a)), 1), P(O2, gc, q.clone().add(V(Math.sin(a) * .012, -.018, Math.cos(a) * .012)), .017, null, 2)); }
     T.push(cloak(o.sx * .95, o.sx * 1.6, o.sy * 1.14, .06, -o.sx * .5, -o.sx * 1.25, cape, 0x1a0c18), P(O2, 0xe2b13c, V(0, o.sy * .98, o.sx * .72), .058), P(O2, gc, V(0, o.sy * .98, o.sx * .72 + .035), .038, null, 2), ...fur(40, i => { const a = (i / 39 - .5) * 5.2; return [V(Math.sin(a + 3.14) * o.sx * .92, o.sy * 1.14 + (i % 2) * .02, Math.cos(a + 3.14) * o.sx * .62), V(Math.sin(a + 3.14), -.15, Math.cos(a + 3.14))]; }, .15, .045, [0xf4ead8, 0xb09a80]));
     for (const s of [-1, 1]) T.push(P(DOME, 0xe2b13c, V(o.sx * 1.05 * s, o.sy * 1.06, 0), V(.15, .13, .16), [0, 0, -s * .5]), ...horn(V(o.sx * 1.1 * s, o.sy * 1.12, 0), V(s * .6, .8, 0).normalize(), .2, .042, 0xffe08a));
     if (king === 'lich') { arm.length = 0; arm.push(tube([V(0, -.8, .1), V(.012, -.2, .12), V(0, .5, .1)], [.02, .026, .024], 0x3a2a20, 12, 8), ...two(s => horn(V(.02 * s, .48, .1), V(s, .5, 0).normalize(), .2, .026, 0xeee6d2, V(-s * 1.2, 1.4, 0))), blade(CRYSTAL, V(0, .52, .1), V(0, .92, .1), .075, .075, 0x8affd0, V(0, 0, 1), 2)); }
+  }
+  if (king === 'warden') { // sino numa mão e molho de chaves na cintura
+    const y = -o.armL - .12, br = 0xd9a441, bell = new THREE.LatheGeometry([[.02, .3], [.09, .28], [.13, .2], [.15, .08], [.21, -.02], [.23, -.06], [.19, -.05]].map(p => new THREE.Vector2(...p)).reverse(), 28);
+    larm.push(P(bell, br, V(0, y - .22, .06), 1, null, 1), P(new THREE.TorusGeometry(.21, .02, 8, 30).rotateX(Math.PI / 2), 0xffe08a, V(0, y - .25, .06)), P(new THREE.TorusGeometry(.055, .018, 8, 18), br, V(0, y + .1, .06)), P(O2, 0x4a3a2a, V(0, y - .29, .06), .055));
+    const kx = o.sx * .72, ky = o.leg + .16, kz = o.sx * .8; T.push(P(new THREE.TorusGeometry(.1, .014, 8, 24), 0xc8ccd6, V(kx, ky, kz))); for (let i = 0; i < 5; i++) { const a = -2.3 + i * .35, q = V(kx + Math.cos(a) * .1, ky + Math.sin(a) * .1, kz + .01 * i), z = q.clone().add(V(Math.cos(a) * .15, Math.sin(a) * .15 - .03, .02)); T.push(rod(q, z, .011, .011, i % 2 ? 0xe2b13c : 0x9aa3ad), P(G_.box, i % 2 ? 0xe2b13c : 0x9aa3ad, z.clone().add(V(.02, .01, 0)), V(.05, .035, .014))); }
   }
   o.body = shade(merge(T), true); { // cabeça maior: o rosto precisa ser lido de longe
     const y0 = { goblin: .66, shaman: .66, harpy: .84, gargoyle: .82, yeti: .97, ogre: 1.12, golem: 1.36 }[type] ?? .87, k = { golem: 1.05, yeti: 1.08, ogre: 1.14, goblin: 1.08, shaman: 1.08 }[type] ?? 1.12, p = o.body.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 - .04 && Math.abs(p.getX(i)) < .62 && p.getZ(i) > -.3) { const q = 1 + (k - 1) * smooth(y0 - .04, y0 + .06, y); p.setXYZ(i, p.getX(i) * q, y0 + (y - y0) * q, p.getZ(i) * q); } }
@@ -157,10 +162,29 @@ function enemyParts(type, tier) {
   return geoCache[key] = o;
 }
 // Porte em campo: uma escala só para todos (goblin < soldado < yeti < ogro < golem), um pouco acima do real para aparecer bem
-const BIG = { harpy: 1.3, gargoyle: 1.25, goblin: 1.2, shaman: 1.24, soldier: 1.3, skeleton: 1.28, salaman: 1.3, yeti: 1.3, ogre: 1.26, golem: 1.2, hunter: 1.2 };
+const BIG = { harpy: 1.3, gargoyle: 1.25, goblin: 1.2, shaman: 1.24, soldier: 1.3, skeleton: 1.28, salaman: 1.3, yeti: 1.3, ogre: 1.26, golem: 1.2, hunter: 1.2, warden: 1.2 };
 const INK = new THREE.MeshBasicMaterial({ color: 0x140a10, side: THREE.BackSide }); // contorno escuro que destaca o personagem do chão
 INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normalize(normal)*.017;').replace('#include <common>', '#include <common>\n#ifndef USE_ENVMAP\n#endif'); };
+// O Caçador montado no Dragão de Ferro. up = 0 pousado, 1 voando
+function ironModel() {
+  const D = ironDragon(), root = new THREE.Group(), g = new THREE.Group(), K = 1.75, parts = [], h = enemyModel('hunter', 2), T = []; g.add(D.root); g.scale.setScalar(K); root.add(g);
+  D.root.traverse(m => { if (m.isMesh) parts.push(m); });
+  h.root.scale.setScalar(.36); h.root.position.set(0, 1.42, .02); h.walk(0); h.parts[1].rotation.set(-1.1, 0, -.75); h.parts[2].rotation.set(-1.1, 0, .75); D.root.add(h.root);
+  const st = 0x8f96a4, dk = 0x3a3e4a, br = 0xc08a3a; // placas rebitadas da armadura
+  for (let i = 0; i < 4; i++) { // cada placa: casca, duas bordas grossas e rebites
+    const z = .44 - i * .31, w = [.8, .8, .69, .56][i], h = [.85, .82, .71, .57][i], y = [.94, .9, .87, .84][i], arc = (dz, k) => Array.from({ length: 13 }, (_, n) => { const a = (n / 12 - .5) * 3.3; return V(Math.sin(a) * w * k, y + Math.cos(a) * h * k, z + dz); });
+    T.push(P(new THREE.CylinderGeometry(1, 1.05, 1, 36, 1, true, -1.65, 3.3).rotateX(-Math.PI / 2), i % 2 ? dk : st, V(0, y, z), V(w, h, .3), null, 1), tube(arc(.15, 1.03), [.03, .034, .03], br, 40, 8), tube(arc(-.15, 1.06), [.022, .026, .022], dk, 40, 8));
+    for (let k = -3; k <= 3; k++) if (k) { const a = k * .46; T.push(P(G_.ball, br, V(Math.sin(a) * w * 1.04, y + Math.cos(a) * h * 1.04, z + .03), .03, null, 1)); }
+  }
+  T.push(P(roundBox, 0x4a1a22, V(0, 1.6, .02), V(.34, .08, .42)));
+  const arm = mesh(merge(T), MAT.base); D.root.add(arm); parts.push(arm); let up = 1;
+  const M = { root, g, parts, rider: h.root, armor: arm, dragon: D, air: 1, height: 4.1,
+    setMat(m) { arm.material = m; }, // só a armadura muda com gelo, raio e veneno
+    walk(p, beat = 0, pain = 0, shiver = 0, t = 0) { up += (M.air - up) * .06; D.animate(t, beat, .3, up); g.position.set(shiver ? Math.sin(t * 71) * .03 * shiver : 0, up * Math.sin(t * 10) * -.06, 0); g.rotation.set(up * .08, 0, pain * .06 * Math.sin(t * 15)); } };
+  return M;
+}
 function enemyModel(type, tier) {
+  if (type === 'iron') return ironModel(); if (type === 'rune') { type = 'soldier'; tier = 2; }
   const o = enemyParts(type, tier), V0 = BIG[type] || 1, root = new THREE.Group(), g = new THREE.Group(), ms = [];
   g.scale.setScalar(o.h * (1 + tier * .06) * 1.15 * V0); root.add(g);
   const add = (geo, x, y) => { const m = mesh(geo); m.position.set(x, y, 0); g.add(m); ms.push(m); const k = new THREE.Mesh(geo, INK); m.add(k); return m; };

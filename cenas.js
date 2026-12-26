@@ -28,6 +28,9 @@ function shatter(e, kind) {
   FX.burst(V(e.x, e.y + h * .4, e.z), kind === 'ice' ? 0xffffff : 0xd8ccb8, kind === 'ice' ? 0x8fdcff : 0x7a6e60, n * 2, 3, kind === 'ice' ? .8 : 0, .3); while (S.bits.length > 90) scene.remove(S.bits.shift().m);
 }
 function lay(e) { // o invasor saiu de S.foes; aqui o corpo termina a cena
+  if (e.type === 'iron') { // a armadura se desfaz e o dragão sobe, livre
+    const M = e.model; M.setMat(MAT.base); M.rider.visible = M.armor.visible = false; for (const k of M.root.children) if (k !== M.g) k.visible = false; shatter(e, 'stone'); shockwave(e.x, .6, e.z, 6, 0xffb070); Snd.play('roarThunder', e, { delay: .5, vol: 1.3, rate: .9 }); S.dead.push({ e, M, free: true, t: 0, y: e.y }); return;
+  }
   const how = e.how, rock = e.type === 'golem' || e.type === 'gargoyle', M = e.model;
   if (how === 'ice' || rock && how !== 'night') { scene.remove(M.root); shatter(e, how === 'ice' ? 'ice' : 'stone'); return; }
   const slot = melts.find(q => !q.busy); if (!slot) { scene.remove(M.root); FX.burst(V(e.x, e.y + .6, e.z), 0xfff2d0, 0x8a6a50, 10, 2.5, .2); return; }
@@ -37,10 +40,11 @@ function lay(e) { // o invasor saiu de S.foes; aqui o corpo termina a cena
   if (how === 'poison') { const m = o.pool = new THREE.Mesh(poolG, POOLM.clone()); m.position.set(e.x, .22, e.z); m.renderOrder = 1; scene.add(m); }
   S.dead.push(o);
 }
-function unlay(o) { scene.remove(o.M.root); o.slot.busy = false; if (o.pool) { scene.remove(o.pool); o.pool.material.dispose(); } }
+function unlay(o) { scene.remove(o.M.root); if (o.free) return; o.slot.busy = false; if (o.pool) { scene.remove(o.pool); o.pool.material.dispose(); } }
 function tickDead(dt) {
   for (let i = S.bits.length; i--;) { const b = S.bits[i], p = b.m.position; b.t += dt; b.vy -= 12 * dt; p.x += b.vx * dt; p.y += b.vy * dt; p.z += b.vz * dt; if (p.y < .2) { p.y = .2; b.vy *= -.3; b.vx *= .55; b.vz *= .55; b.s *= .4; } b.m.rotation.x += b.s * dt; b.m.rotation.z += b.s * .7 * dt; b.m.scale.setScalar(b.k * Math.min(1, (1.9 - b.t) * 3)); if (b.t > 1.88) { scene.remove(b.m); S.bits.splice(i, 1); } }
   for (let i = S.dead.length; i--;) {
+    if (S.dead[i].free) { const o = S.dead[i], k = (o.t += dt) / 3.4, q = k * k, r = o.M.root.position; o.M.air = 1; o.M.walk(0, k < .4 ? 1 : 0, 0, 0, S.time); r.y = o.y + q * 17; r.x = o.e.x + Math.sin(o.e.yaw) * q * 12; r.z = o.e.z + Math.cos(o.e.yaw) * q * 12; if (k >= 1) { unlay(o); S.dead.splice(i, 1); } continue; }
     const o = S.dead[i], { M, e, how } = o, u = o.slot.u, k = (o.t += dt) / o.T, h = M.height, R = M.root, at = (r, y) => ({ x: e.x + FX.r(r), y: o.y + y, z: e.z + FX.r(r) });
     if (k >= 1) { unlay(o); S.dead.splice(i, 1); continue; }
     if (o.y > .1 && how !== 'night') { o.vy -= 10 * dt; o.y = Math.max(.1, o.y + o.vy * dt); } R.position.y = o.y;
@@ -65,7 +69,7 @@ function tickDead(dt) {
 function clearDead() { for (const o of S.dead) unlay(o); for (const b of S.bits) scene.remove(b.m); S.dead = []; S.bits = []; S.cine = null; document.getElementById('view').classList.remove('cine'); }
 
 // ---------- entrada do chefe ----------
-const BOSS_ROAR = { gking: [['roarPoison', 1.05], ['horn', 1.2]], icegiant: [['roarIce', .7], ['stomp', .7]], lich: [['roarNight', .75], ['bone', .7]], salalord: [['roarFire', .85], ['clang', .7]], hunter: [['horn', .8], ['dieBig', .8]] };
+const BOSS_ROAR = { gking: [['roarPoison', 1.05], ['horn', 1.2]], icegiant: [['roarIce', .7], ['stomp', .7]], lich: [['roarNight', .75], ['bone', .7]], salalord: [['roarFire', .85], ['clang', .7]], hunter: [['horn', .8], ['dieBig', .8]], warden: [['clang', .42], ['dieBig', .75]], iron: [['roarFire', .7], ['roarThunder', .75]] };
 const CINE = 4.4;
 function bossScene(e) { // o tempo para, a câmera desce até a toca e o chefe ruge
   if (calm) { UI.toast(`<b>${e.def.name}</b>${e.def.hint}`, 4200); return; }
@@ -80,7 +84,7 @@ function tickScene(dt) {
 }
 const cineA = V(0, 0, 0), cineB = V(0, 0, 0), cineC = V(0, 0, 0);
 function sceneCamera() { // mistura a câmera do jogo com a do chefe
-  const { e, t } = S.cine, k = smooth(0, .9, t) * smooth(CINE, CINE - .9, t), h = e.model.height, q = world.at(e.d + 1.2), dx = q.x - world.at(e.d - .4).x, dz = q.z - world.at(e.d - .4).z, l = Math.hypot(dx, dz) || 1, D = (2.6 + h * 1.3) * (camera.aspect < .95 ? 1.3 : 1);
+  const { e, t } = S.cine, k = smooth(0, .9, t) * smooth(CINE, CINE - .9, t), h = e.model.height, q = world.at(e.d + 1.2), dx = q.x - world.at(e.d - .4).x, dz = q.z - world.at(e.d - .4).z, l = Math.hypot(dx, dz) || 1, D = (2.6 + h * 1.3) * (camera.aspect < .95 ? 1.3 : 1) * (e.type === 'iron' ? 1.4 : 1);
   cineA.set(e.x + dx / l * D - dz / l * D * .34, 1.1 + h * .62, e.z + dz / l * D + dx / l * D * .34); cineB.set(cam.x, 0, cam.z).lerp(cineC.set(e.x, h * .56, e.z), k); camera.position.lerp(cineA, k); camera.lookAt(cineB);
 }
 
