@@ -48,7 +48,7 @@ function clearUnits() {
   for (const s of S.shots) scene.remove(s.mesh);
   for (const p of S.pools) scene.remove(p.mesh);
   if (hero) { dropModel(hero.root); hero = null; }
-  clearFx(); clearDead();
+  clearFx(); clearDead(); clearTale();
   S.foes = []; S.dragons = []; S.shots = []; S.pools = []; S.queue = []; S.sel = null; S.moving = null; clearGround(); FX.clear();
 }
 function showMenu(map) {
@@ -505,6 +505,7 @@ function resetCamera() {
   cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5; cam.home = null; cam.free = false; if (tall && world && S.screen === 'game') fitTall();
 }
 function placeCamera(now) {
+  if (S.tale) return taleCamera();
   if (S.screen === 'menu') {
     const n = world.nest, tall = camera.aspect < .95, y = .2 + (calm ? 0 : Math.sin(now * .25) * .22) + (S.show ? .35 : 0), d = (tall ? 14 : 10.5) - (S.show ? 1 : 0), right = tall || S.show ? 0 : 2.6;
     camera.position.set(n.x + Math.sin(y) * d - right, 4.7, n.z + Math.cos(y) * d); camera.lookAt(n.x - right, tall ? 3.4 : 2.1, n.z - 1.5); return;
@@ -569,7 +570,7 @@ let last = performance.now();
 function frame(t) {
   requestAnimationFrame(frame); Gfx.tick(t - last); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
   if (S.cine && !S.paused) tickScene(real); else if (S.screen === 'game' && !S.paused && !S.over) for (let i = 0; i < S.speed; i++) step(real);
-  if (S.screen === 'menu') tickKids(real); if (world.queen) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
+  if (S.tale) tickTale(real); else if (S.screen === 'menu') tickKids(real); if (world.queen) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
   if (hero) hero.animate(now, S.show && now % 7 > 5.6 ? 1 : 0, .15, S.show && now % 7 > 2 && now % 7 < 3.6 ? Math.sin((now % 7 - 2) / 1.6 * Math.PI) * .6 : 0);
   if (!S.paused) FX.update(real * (S.screen === 'game' ? S.speed : 1));
   if (!S.cine && !S.paused) followFight(real); placeCamera(now); if (S.shake > 0 && !calm && S.screen === 'game' && !S.paused) { camera.position.x += FX.r(S.shake * .5); camera.position.y += FX.r(S.shake * .5); }

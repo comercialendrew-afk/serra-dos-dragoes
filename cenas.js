@@ -101,3 +101,58 @@ function followFight(dt) { // aproxima e segue a tropa durante a onda; mexer na 
   if (L.length) { let a = 99, b = -99, c = 99, e = -99; for (const f of L) { a = Math.min(a, f.x); b = Math.max(b, f.x); c = Math.min(c, f.z); e = Math.max(e, f.z); } const far = Math.max((b - a + 11) / 41, (e - c + 9) / 25); dist = cam.base * Math.max(.6, Math.min(1, far)); const w = smooth(1, .7, dist / cam.base); x += ((a + b) / 2 - x) * w; z += ((c + e) / 2 - z) * w; }
   const k = 1 - Math.exp(-dt * 1.3); cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; cam.dist += (dist - cam.dist) * k;
 }
+
+// ---------- cenas da história: o chefe caído e o dragão que o venceu ----------
+// fall: segundo em que o chefe desaba; pal: cores da fumaça que sai dele
+const TALES = {
+  r1: { i: 2, boss: 'gking', star: 'fire', pal: [0xffe9a0, 0x9a8a50, .6] },
+  r2: { i: 5, boss: 'icegiant', star: 'thunder', pal: [0xffffff, 0x9fd8f4, .4] },
+  r3: { i: 8, boss: 'lich', star: 'twin', pal: [0x9affc8, 0x1f7a5a, 1] },
+  r4: { i: 11, boss: 'salalord', star: 'night', pal: [0xffb04a, 0x5a2a1a, .9] },
+  r5: { i: 14, boss: 'warden', star: 'night', pal: [0xd8d0e8, 0x5a5468, .3], flyby: true },
+  end: { i: 17, boss: 'hunter', star: 'fire', pal: [0xd0c0ff, 0x4a3a78, .5], freed: true },
+};
+const FALL_AT = 1.5, FLY_IN = 2.3, FLY_T = 2.2;
+S.tale = null;
+function clearTale() { const c = S.tale; if (!c) return; S.tale = null; delete document.body.dataset.tale; scene.remove(c.M.root); if (c.slot) c.slot.busy = false; for (const m of [c.D, ...c.kids.map(k => k.m)]) dropModel(m.root); if (c.iron) dropModel(c.iron.root); }
+function tale(key) {
+  const T = TALES[key], f = PHASES[T.i]; UI.menuMap = { ...phaseMap(f), pts: [[-27, -5], [-19, -3], [-12, 2], [-5, 4.4], [2, 4.6], [6.2, 3], [6, -.6]] }; loadWorld(UI.menuMap); /* estrada própria: passa pela frente do ninho, onde o chefe cai */ S.screen = 'menu'; S.view = 'story'; S.show = null; S.kidsOn = false; document.body.className = 'menu'; document.body.dataset.tale = key; for (const p of world.perches) p.ring.visible = false;
+  const n = world.nest, M = enemyModel(T.boss, 2), big = Math.max(1, 4 / M.height), h = M.height * big, flip = T.boss === 'salalord' || T.boss === 'hunter' ? -1 : 1, yaw = flip * (Math.PI / 2 + .12), /* flip: cai com o escudo para trás */ x = n.x - 3.4, z = n.z + 4.3, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const st = S.star && T.i === S.star.i ? S.star : { t: T.star, s: 3 }, D = dragonModel(st.t, Math.max(2, st.s)), k = 1.25 + st.s * .12, gy = (a, b) => Math.max(.1, world.height(a, b));
+  const c = S.tale = { key, T, M, h, D, st, k, t: 0, x, z, fx, fz, yaw, c: V(x, gy(x, z), z), kids: [], beat: 0 };
+  M.root.position.set(x + fx * h * .45, c.c.y, z + fz * h * .45); M.root.rotation.y = yaw; M.root.scale.setScalar(big); scene.add(M.root);
+  const P0 = world.perches.slice().sort((p, q) => Math.hypot(p.x - x + 1.6, p.z - z + 4) - Math.hypot(q.x - x + 1.6, q.z - z + 4))[0], a = P0.x, b = P0.z; c.to = V(a, P0.y, b); // pousa na pedra atrás do chefe
+  c.from = V(a - 15, 15, b - 9); c.face = .62; D.root.scale.setScalar(k); D.root.position.copy(c.from); scene.add(D.root);
+  for (let i = 0; i < 3; i++) { const m = dragonModel([st.t, 'fire', 'ice'][i], 0), q = [[-2.6, .4], [-1.7, 2.1], [1.6, -1.6]][i], X = n.x + q[0], Z = n.z + q[1]; m.root.scale.setScalar(.6 + i * .06); m.root.position.set(X, gy(X, Z), Z); m.root.rotation.y = Math.atan2(x - X, z - Z); scene.add(m.root); c.kids.push({ m, x: X, z: Z, y: gy(X, Z), a: m.root.rotation.y, w: i * 1.3 }); }
+  if (T.flyby || T.freed) { const I = c.iron = ironModel(); I.air = 1; if (T.freed) { I.rider.visible = I.armor.visible = false; } scene.add(I.root); }
+  if (key === 'r3') { c.slot = melts.find(q => !q.busy); if (c.slot) { c.slot.busy = true; const u = c.slot.u; u.uD.value = u.uK.value = 0; u.uC.value.set(0xb8ae90); u.uE.value.set(0x6affb0).multiplyScalar(3); } }
+  if (calm) c.t = 9; resize(); tickTale(0);
+}
+function tickTale(dt) {
+  const c = S.tale, { M, D, T, h, st, k } = c; if (!calm) c.t += dt; const t = c.t, now = performance.now() / 1000, g = M.g, was = c.beat, hit = n => { if (c.beat < n && !calm) { c.beat = n; return true; } };
+  // o chefe cambaleia, desaba e fica no chão
+  const q = smooth(FALL_AT - .1, FALL_AT + .62, t), down = q * q, bounce = Math.max(0, Math.sin((t - FALL_AT - .62) * 9)) * Math.max(0, .1 - (t - FALL_AT - .62) * .2);
+  M.walk(t < FALL_AT ? Math.sin(t * 5) * .5 : .5, 0, 1 - smooth(FALL_AT + .3, FALL_AT + .9, t), 0, t); g.rotation.x = t < FALL_AT ? Math.sin(t * 3.4) * .13 : -1.5 * down + bounce; g.rotation.y = 0; g.rotation.z = t < FALL_AT ? Math.sin(t * 4.3) * .12 : .1 * down; g.position.y = .16 * h * .3 * down;
+  if (q > .5) { const [, l1, l2, a1, a2] = M.parts; l1.rotation.x = .12; l2.rotation.x = -.2; a1.rotation.set(-.35 * q, 0, .95 * q); a2.rotation.set(-.2 * q, 0, -1.15 * q); }
+  if (t > .15 && hit(1)) Snd.play('dieBig', null, { vol: .9, rate: .85 });
+  if (t > FALL_AT + .55 && hit(2)) { c.shake = .35; Snd.play('stomp', null, { vol: 1.5, rate: .7 }); for (let i = 0; i < 34; i++) { const u = Math.random() - .5, s = i % 2 ? 1 : -1; FX.emit({ x: c.x + c.fx * u * h, y: c.c.y + .2, z: c.z + c.fz * u * h }, { x: c.fz * s * (1 + Math.random() * 3) + FX.r(1), y: .5 + Math.random() * 1.6, z: -c.fx * s * (1 + Math.random() * 3) }, .8 + Math.random() * .8, .35, 1.25, 0xd8ccb8, 0x8a7a68, 0, 0, 2); } if (T.boss === 'warden') Snd.play('clang', null, { vol: .9, rate: .45, delay: .1 }); }
+  const lying = t > FALL_AT + .7; if (lying && Math.random() < dt * 15) { const u = Math.random() - .5; FX.emit({ x: c.x + c.fx * u * h * .8 + FX.r(.3), y: c.c.y + .35 + Math.random() * .4, z: c.z + c.fz * u * h * .8 + FX.r(.3) }, { x: .12 + FX.r(.15), y: .75, z: FX.r(.15) }, 2.2, .1 + Math.random() * .1, .04, ...T.pal); }
+  if (c.slot) { const u = c.slot.u; if (lying && M.parts[0].material !== c.slot.m) for (const m of M.parts) { m.material = c.slot.m; if (m.children[0]) m.children[0].visible = false; } u.uK.value = smooth(2.4, 5, t) * .55; u.uD.value = smooth(3, 8, t) * .46; }
+  // o dragão desce, pousa e ruge
+  const e = Math.max(0, Math.min(1, (t - FLY_IN) / FLY_T)), s = 1 - (1 - e) * (1 - e), r = D.root, fly = e < 1 ? Math.min(1, (1 - e) * 6) : 0, dx = c.to.x - c.from.x, dz = c.to.z - c.from.z;
+  r.position.lerpVectors(c.from, c.to, s); r.position.y = c.to.y + (c.from.y - c.to.y) * Math.pow(1 - s, 1.5) + fly * Math.sin(t * 10) * .08; const turn = Math.atan2(dx, dz); r.rotation.set(-.3 * Math.sin(e * Math.PI) * fly, turn + (c.face - turn) * smooth(.6, 1, e), 0, 'YXZ');
+  const u = t - FLY_IN - FLY_T, cy = u > .5 ? (u - .5) % 8 : -1, roarK = cy > 0 && cy < 1.9 ? Math.sin(cy / 1.9 * Math.PI) : 0, spread = cy > 0 && cy < 2.2 ? Math.sin(cy / 2.2 * Math.PI) * .75 : 0;
+  D.animate(now, roarK > .25 ? 1 : 0, roarK * -.35 + .18 * (1 - roarK), Math.max(fly, spread));
+  if (e >= 1 && hit(3)) { c.shake = .2; dust(c.to); Snd.play('land', null, { rate: .8 }); }
+  if (cy > .1 && cy < 1 && c.said !== Math.floor((u - .5) / 8)) { c.said = Math.floor((u - .5) / 8); if (!calm && c.said < 2) ROAR[st.t].forEach((n, i) => Snd.play(n, null, { rate: 1, vol: .8 - c.said * .4, delay: i * .2 })); }
+  // filhotes: assustados no começo, pulam de alegria depois
+  for (const b of c.kids) { const w = now * 6 + b.w * 3, joy = lying ? smooth(0, 1, t - FALL_AT - 1) * (Math.sin(now * .9 + b.w * 2) > -.2 ? 1 : 0) : 0; b.m.root.position.y = b.y + Math.abs(Math.sin(w)) * .3 * joy; b.m.root.rotation.y = b.a + Math.sin(now * 1.3 + b.w) * .3; b.m.animate(now + b.w, 0, 0, joy * .8); }
+  if (c.iron) { // ao fundo, o Dragão de Ferro leva o Caçador embora; no final, voa livre
+    const p = (t * (T.freed ? .22 : .16) + (T.freed ? 1.1 : .25)) % 6.283, R = T.freed ? 8 : 15, n = world.nest, I = c.iron, X = n.x + (T.freed ? 3 : -1) + Math.cos(p) * R, Z = n.z - 13 + Math.sin(p) * (T.freed ? 4 : 5); I.root.scale.setScalar(T.freed ? .62 : .6); I.root.position.set(X, (T.freed ? 4.4 : 4.6) + Math.sin(t * .6) * .5, Z); I.root.rotation.y = Math.atan2(-Math.sin(p) * R, Math.cos(p) * 5); I.walk(0, T.freed && t % 6 > 4.6 ? 1 : 0, 0, 0, now); }
+  c.shake = Math.max(0, (c.shake || 0) - dt * .5);
+}
+function taleCamera() { // enquadra o chefe e o dragão acima do texto, com um movimento lento
+  const c = S.tale, tall = camera.aspect < .95, t = c.t, D = (8.6 + c.h * .9) * (tall ? 1.55 : 1) * (1.16 - .16 * smooth(0, 6, t)), a = .1 + Math.sin(t * .16) * .2, X = c.x + (tall ? -.5 : .3), y = c.c.y, up = c.iron ? .7 : 0;
+  camera.position.set(X + Math.sin(a) * D, y + .8 + D * .46, c.z + Math.cos(a) * D); camera.lookAt(X, y + (tall ? -.3 : .75) + up - (canvas.clientHeight < 480 ? 2.1 : 0), c.z - 1.6);
+  if (c.shake && !calm) { camera.position.x += FX.r(c.shake * .5); camera.position.y += FX.r(c.shake * .5); }
+}

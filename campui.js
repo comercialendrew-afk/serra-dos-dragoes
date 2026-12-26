@@ -7,6 +7,7 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0
 const TICK = ok => `<svg class="tick ${ok ? 'on' : ''}" viewBox="0 0 24 24" role="img" aria-label="${ok ? 'cumprida' : 'a cumprir'}"><circle cx="12" cy="12" r="10"/>${ok ? '<path d="M7 12.5l3.500 3.500L17 8.500"/>' : ''}</svg>`.replace(/(\.\d)00/g, '$1');
 
 function go(view) { // home, camp, sanct, free
+  clearTale();
   S.view = view; S.show = null; S.kidsOn = view === 'sanct'; const cur = PHASES[Camp.next()];
   if (view === 'home') { if (Camp.data.seen.end) S.show = { t: 'queen', s: 4 }; UI.menuMap = mapById(REGIONS[cur.r].map); } else if (view === 'sanct') UI.menuMap = MAPS[0]; else if (view === 'free' && !MAPS.includes(UI.menuMap)) UI.menuMap = MAPS[0];
   if (view !== 'camp') UI.menu(); else { S.screen = 'menu'; document.body.className = 'menu'; }
@@ -54,22 +55,21 @@ function campaign(i) {
   const f = PHASES[i], P = Camp.data.ph[i], D = Camp.data; S.pick = i;
   $('camp').innerHTML = `<header><h2>A serra</h2><span class="s">${Camp.saved()} <small>de ${PHASES.length * 10} ovos salvos</small></span><span class="s">${SCALE}${D.esc} <small>escamas</small></span><nav><button data-c="sanct">${IC.nest}Santuário${D.eggs.length ? '<i class="dot"></i>' : ''}</button><button data-c="home">${IC.back}Voltar</button></nav></header>
   <div id="cmap" tabindex="0" role="group" aria-label="Mapa da campanha"><div class="art">${MAPART}${PHASES.map((q, k) => { const o = Camp.open(k), w = D.ph[k]; return `<button class="nd ${w ? 'won' : o ? 'now' : 'lock'} ${q.boss ? 'boss' : ''}" style="left:${NODE[k][0] / 18}%;top:${NODE[k][1] / 4.6}%" data-n="${k}" ${o ? '' : 'aria-disabled="true"'} aria-pressed="${k === i}" aria-label="Fase ${k + 1}, ${q.name}${o ? '' : ', bloqueada'}"><b>${o ? k + 1 : LOCK}</b>${w ? starRow(w.s) : ''}</button>`; }).join('')}</div></div>
-  <section class="cd"><div><h3>${i + 1}. ${f.name}</h3><p>${f.text}</p>${f.boss ? `<p class="bs"><b>Chefe: ${ENEMIES[f.boss].name}.</b> ${ENEMIES[f.boss].hint}</p>` : ''}</div>
+  <section class="cd"><div><h3>${i + 1}. ${f.name}</h3><p>${f.text}</p>${f.boss ? `<p class="bs"><b>Chefe: ${ENEMIES[f.boss].name}.</b> ${ENEMIES[f.boss].hint}</p>${P ? `<button class="tl" data-c="tale">${IC.play}Ver a queda do chefe</button>` : ''}` : ''}</div>
   <ul class="ms">${f.mis.map((m, k) => `<li>${TICK(P && P.m[k])}${misText(m)}<small>+8 ${SCALE}</small></li>`).join('')}<li>${P ? starRow(P.s) : starRow(0)}${P ? `Melhor: ${P.e} de 10 ovos` : `${f.n} ondas`}<small>+5 ${SCALE} por estrela</small></li>${f.boss && REGIONS[f.r].gift && !Camp.has(REGIONS[f.r].gift) && !P ? `<li>${icon(REGIONS[f.r].gift)}Prêmio: um ovo de espécie nova</li>` : ''}</ul>
   <div class="go"><div class="sg" role="group" aria-label="Dificuldade">${DIFFS.map((d, k) => `<button data-cd="${k}" aria-pressed="${k === store.diff}">${d.name}</button>`).join('')}</div><button class="main" data-c="play" ${Camp.open(i) ? '' : 'disabled'}>${Camp.open(i) ? IC.play + (P ? 'Jogar de novo' : 'Jogar esta fase') : LOCK + 'Vença a fase anterior'}</button></div></section>`;
   const sc = $('cmap'); sc.scrollLeft = NODE[i][0] / 1800 * sc.scrollWidth - sc.clientWidth / 2;
 }
 $('camp').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
-  if (q.n) { campaign(+q.n); $('camp').querySelector(`[data-n="${q.n}"]`).focus({ preventScroll: true }); } else if (q.cd) { store.diff = +q.cd; persist(); campaign(S.pick); } else if (q.c === 'play') playPhase(S.pick); else if (q.c) go(q.c);
+  if (q.n) { campaign(+q.n); $('camp').querySelector(`[data-n="${q.n}"]`).focus({ preventScroll: true }); } else if (q.cd) { store.diff = +q.cd; persist(); campaign(S.pick); } else if (q.c === 'play') playPhase(S.pick); else if (q.c === 'tale') { const i = S.pick; story(i === LAST ? 'end' : 'r' + (PHASES[i].r + 1), () => { S.pick = i; go('camp'); }, true); } else if (q.c) go(q.c);
 };
-function playPhase(i) { const f = PHASES[i], key = 'r' + f.r; S.diff = store.diff; const start = () => { UI.play(phaseMap(f), null, f); }; f.r && !Camp.data.seen[key] && i % 3 === 0 ? story(key, start) : start(); }
+function playPhase(i) { const f = PHASES[i], key = 'r' + f.r; S.diff = store.diff; const start = () => { clearTale(); UI.play(phaseMap(f), null, f); }; f.r && !Camp.data.seen[key] && i % 3 === 0 ? story(key, start) : start(); }
 
 // ---------- história ----------
-function story(key, then) {
-  const L = STORY[key]; let i = 0; Camp.data.seen[key] = true; saveCamp(); if (key === 'intro' || key === 'end') { S.view = 'home'; S.kidsOn = false; S.show = { t: 'queen', s: 4 }; UI.menuMap = key === 'end' ? MAPS[0] : CUME; UI.menu(); }
-  document.body.dataset.v = 'story'; resize();
-  const draw = () => { $('story').innerHTML = `<div><h2>${L[i][0]}</h2><p>${L[i][1]}</p></div><div class="acts"><button data-s="skip" ${L.length < 2 ? 'hidden' : ''}>Pular</button><button class="main" data-s="next">${i < L.length - 1 ? 'Continuar' : key === 'end' ? 'Voltar à serra' : 'Vamos'}</button></div>`; $('story').querySelector('.main').focus(); };
+function story(key, then, again) {
+  const L = STORY[key]; let i = 0; Camp.data.seen[key] = true; saveCamp(); const stage = () => { if (TALES[key] && i === 0) return tale(key); if (i > 1 || i === 1 && key !== 'end') return; clearTale(); S.view = 'home'; S.kidsOn = false; S.show = { t: 'queen', s: 4 }; UI.menuMap = key === 'end' ? MAPS[0] : CUME; UI.menu(); };
+  const draw = () => { stage(); document.body.dataset.v = 'story'; resize(); $('story').innerHTML = `<div><h2>${L[i][0]}</h2><p>${L[i][1]}</p></div><div class="acts"><button data-s="skip" ${L.length < 2 ? 'hidden' : ''}>Pular</button><button class="main" data-s="next">${i < L.length - 1 ? 'Continuar' : key === 'end' ? 'Voltar à serra' : again ? 'Voltar' : 'Vamos'}</button></div>`; $('story').querySelector('.main').focus(); };
   $('story').onclick = e => { const s = e.target.dataset.s; if (!s) return; if (s === 'skip' || ++i >= L.length) return then(); draw(); }; draw();
 }
 
@@ -95,7 +95,7 @@ function hatch(t) {
 function phaseEnd(win) {
   const f = S.phase; store.run = null; let h; $('end').classList.toggle('wide', win);
   if (win) {
-    const eggs = 10 - S.lost, stars = S.lost === 0 ? 3 : S.lost <= 3 ? 2 : 1, mis = f.mis.map(m => misOk(m, S.track)), r = Camp.finish(f, eggs, stars, mis), last = f.i === LAST; saveCamp(); for (const d of S.dragons.slice(0, 3)) roar(d);
+    const eggs = 10 - S.lost, stars = S.lost === 0 ? 3 : S.lost <= 3 ? 2 : 1, mis = f.mis.map(m => misOk(m, S.track)), r = Camp.finish(f, eggs, stars, mis), last = f.i === LAST; saveCamp(); { const b = S.dragons.slice().sort((a, b) => b.spent - a.spent)[0]; if (b && f.boss) S.star = { i: f.i, t: b.type, s: b.stage }; } for (const d of S.dragons.slice(0, 3)) roar(d);
     h = `<h2>${last ? 'O Caçador caiu' : 'Fase vencida'}</h2>${starRow(stars)}<p>${eggs === 10 ? 'Todos os 10 ovos estão a salvo.' : `Você salvou ${eggs} dos 10 ovos.`}</p><ul class="ms">${f.mis.map((m, k) => `<li>${TICK(mis[k])}${misText(m)}</li>`).join('')}</ul><p class="gain">+${r.esc} ${SCALE} escamas</p>${r.gift ? `<p class="gift ${r.gift}">${icon(r.gift)} Você encontrou um ovo de espécie nova. Leve ao Santuário para chocar.</p>` : ''}<div class="acts">${last && !Camp.data.seen.end ? '<button class="main" data-act="ending">Libertar a Rainha</button>' : r.gift ? '<button class="main" data-act="sanct">Ir ao Santuário</button>' : last ? '' : `<button class="main" data-act="next">${IC.play}Próxima fase</button>`}<button data-act="again">${IC.restart}Jogar de novo</button><button data-act="camp">${IC.map}Mapa</button></div>`;
   } else { persist(); Snd.play('egg', null, { rate: .65 }); h = `<h2>O ninho ficou vazio</h2><p>Os invasores levaram os 10 ovos na onda ${S.wave} de ${f.n}.${f.boss ? ' ' + ENEMIES[f.boss].hint : ' Olhe as imunidades da próxima onda antes de escolher os dragões.'}</p>${Camp.data.esc >= 8 ? `<p>Você tem ${Camp.data.esc} ${SCALE} escamas para gastar no Santuário.</p>` : ''}<div class="acts"><button class="main" data-act="again">Tentar de novo</button><button data-act="sanct">${IC.nest}Santuário</button><button data-act="camp">${IC.map}Mapa</button></div>`; }
   $('endbox').innerHTML = h; $('end').showModal();
