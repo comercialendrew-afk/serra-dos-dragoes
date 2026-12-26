@@ -95,7 +95,7 @@ function refreshDragon(d) {
     if (d.stage !== undefined) { FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, ELEM[d.type].color, 70, 5, 1, .6); shockwave(d.perch.x, d.perch.y + .2, d.perch.z, 4, ELEM[d.type].color); d.shout = true; UI.toast(`<b>${DRAGONS[d.type].name}: ${STAGES[d.st.stage]}</b>${d.st.stage === POWER_STAGE ? `Novo poder: ${POWERS[d.type].name}.` : d.st.stage === 4 ? 'Forma máxima. O poder recarrega mais rápido.' : 'Nova forma, mais dano.'}`, 3200); }
     d.stage = d.st.stage;
   }
-  d.size = sizeOf(d.up); d.show ??= d.size;
+  d.size = sizeOf(d.up) * 1.2; d.show ??= d.size;
 }
 function pathYaw(perch) { // direção do trecho de caminho mais próximo
   let best = 9, yaw = 0; for (let i = 0; i < world.len; i += .5) { const p = world.at(i), q = Math.hypot(p.x - perch.x, p.z - perch.z); if (q < best) { best = q; yaw = Math.atan2(p.x - perch.x, p.z - perch.z); } } return yaw;
@@ -138,6 +138,7 @@ function sell(d) { if (d.cage) unstun(d); S.gold += sellValue(d); dropModel(d.mo
 function pickTarget(d) {
   let best = null, bv = -Infinity;
   for (const e of S.foes) {
+    if (!e.out) continue; // ainda dentro da toca
     const r = Math.hypot(e.x - d.perch.x, e.z - d.perch.z); if (r > d.st.range) continue;
     let v = d.mode === 1 ? e.hp : d.mode === 2 ? -r : e.carry ? 1e4 + (world.len - e.d) : e.d;
     if (DRAGONS[d.type].elems.every(x => e.imm.includes(x))) v -= 1e6; // só ataca um imune se não houver outro alvo
@@ -338,7 +339,7 @@ function dropCoins(e) {
 }
 function tickCoins(dt) { for (let i = S.coins.length; i--;) { const c = S.coins[i], p = c.m.position; c.t += dt; c.vy -= 11 * dt; p.x += c.vx * dt; p.y = Math.max(.35, p.y + c.vy * dt); p.z += c.vz * dt; c.m.rotation.y += dt * 9; c.m.scale.setScalar(Math.min(1, (1 - c.t) * 5)); if (c.t > .98) { FX.burst(p, 0xffffff, 0xffc83a, 3, .8, 1, .22); scene.remove(c.m); S.coins.splice(i, 1); } } }
 function kill(e) {
-  dropCoins(e); if (e.freezeT > 0) Snd.play('shatter', e); cry(e, e.def.boss ? 1.6 : 1, e.def.boss ? .7 : .88);
+  dropCoins(e); die(e);
   FX.burst(V(e.x, .8, e.z), 0xfff2d0, 0x8a6a50, e.def.boss ? 60 : 9, e.def.boss ? 6 : 2.5, .2, e.def.boss ? .6 : .32);
   if (e.carry) { S.nest += e.carry; UI.float(e.x, 2, e.z, e.carry > 1 ? 'Ovos salvos!' : 'Ovo salvo!', '#5ff5da'); Snd.play('save'); syncEggs(); }
 }
@@ -403,7 +404,11 @@ function tickFoe(e, dt) {
       e.bar.position.y += .6;
     }
   }
-  if (e.dir < 0 && e.d <= 0) { if (e.carry) { S.lost += e.carry; UI.lostEgg(); Snd.play('egg', null, { rate: .8 }); } removeFoe(e); return; }
+  if (e.dir < 0 && e.d <= OUT) { if (e.carry) { S.lost += e.carry; UI.lostEgg(); Snd.play('egg', null, { rate: .8 }); } removeFoe(e); return; }
+  const out = e.d > OUT; if (out !== e.out) { // cruza a boca da toca: poeira ao sair
+    if (out && e.dir > 0) { const m = world.at(CAVE); for (let i = 0; i < (e.def.boss ? 16 : 5); i++) FX.emit({ x: m.x + FX.r(.7), y: .15, z: m.z + FX.r(.7) }, { x: .5 + FX.r(.6), y: .5, z: FX.r(.6) }, 1.1, .3, 1.1, 0xc8b8a0, 0x9a8a78, 0); if (e.def.boss) Snd.play('stomp', e, { vol: 1.6, rate: .8 }); }
+    e.out = e.model.root.visible = out;
+  }
   const p = world.at(e.d), q = world.at(e.d + .4), r = world.at(e.d - .1), dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz) || 1;
   e.x = p.x - dz / l * e.lane; e.z = p.z + dx / l * e.lane;
   e.yaw += wrap(Math.atan2(dx * e.dir, dz * e.dir) - e.yaw) * Math.min(1, dt * 8);
@@ -442,8 +447,8 @@ function step(dt) {
 // ---------- câmera e toque ----------
 const cam = { x: 0, z: 0, dist: 40, yaw: 0, pitch: .95, base: 0, yaw0: 0 };
 function resetCamera() {
-  const a = camera.aspect, tall = a < .95, t = 2 * Math.tan(20 * Math.PI / 180), w = tall ? 28 : 46, h = tall ? 43 : 27;
-  cam.yaw = cam.yaw0 = tall ? Math.PI / 2 : 0; cam.pitch = tall ? 1.08 : .98;
+  const a = camera.aspect, tall = a < .95, t = 2 * Math.tan(20 * Math.PI / 180), w = tall ? 28 : 45, h = tall ? 43 : 25;
+  cam.yaw = cam.yaw0 = tall ? Math.PI / 2 : 0; cam.pitch = tall ? 1.05 : .92;
   cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5;
 }
 function placeCamera(now) {
@@ -498,6 +503,7 @@ function tickKids(dt) { // passeiam aos pulinhos
 // Vida no ar de cada região: pólen, neve, fagulhas, vaga-lumes e cinza
 const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5] };
 function drift(dt) {
+  if (S.screen === 'game') for (const q of world.torches) if (Math.random() < dt * 16) FX.emit({ x: q.x + FX.r(.05), y: q.y, z: q.z + FX.r(.05) }, { x: FX.r(.12), y: 1.3, z: FX.r(.12) }, .55, .34, .04, 0xffd65a, 0xe0380a, 1);
   const [n, a, b, gl, s, vy] = AIR[S.map.id] || AIR.serra, menu = S.screen === 'menu', c = menu ? world.nest : { x: cam.x, z: cam.z }, R = menu ? 9 : Math.min(26, cam.dist * .6);
   for (let k = dt * n * (calm ? .3 : 1); k > 0; k--) if (Math.random() < k) FX.emit({ x: c.x + FX.r(R), y: vy < 0 ? 4 + Math.random() * 5 : .4 + Math.random() * 2.5, z: c.z + FX.r(R * .75) }, { x: .25 + FX.r(.4), y: vy, z: FX.r(.3) }, 3.2 + Math.random() * 2, s, s * .7, a, b, gl);
 }

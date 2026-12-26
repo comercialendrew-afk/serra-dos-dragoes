@@ -2,14 +2,17 @@
 // Aparência por espécie. forms = as cinco formas, do filhote ao lendário: [corpo, costas, barriga, asa, base da asa]
 const SKIN = {
   fire: { horn: 0x33201f, eye: 0xffd23c, glow: 0xff7a1c, rough: .5, kind: 0, forms: [[0xe39a62, 0xa8644a, 0xffe6c0, 0xf0b088, 0xb06a50], [0xe2602e, 0x96301c, 0xffd08a, 0xf08a48, 0x9a3a22], [0xd2301a, 0x74100f, 0xffb84f, 0xf2662a, 0x8a1c14], [0xb4141a, 0x3f0b10, 0xffa02e, 0xe8421a, 0x5a0c12], [0x8a0e16, 0x22070b, 0xff8a1e, 0xff5216, 0x3a070c]] },
-  poison: { horn: 0xe8dcb8, eye: 0xff4fa0, glow: 0xa8ff2a, rough: .4, kind: 1, forms: [[0xa6cc84, 0x7a8f60, 0xf4f2c8, 0xc6b0d2, 0x8a7a9a], [0x74b04a, 0x5a5a80, 0xe6e39a, 0xac80c8, 0x5f4a80], [0x4f9c34, 0x4b2f78, 0xdcd970, 0x9a56c4, 0x3f2468], [0x1f8a4a, 0x3a1668, 0xc8f04a, 0x8a2fd0, 0x2a1050], [0x146a4c, 0x260d50, 0xb4ff3a, 0x7a24cc, 0x1c0a3c]] },
+  poison: { horn: 0xd8d0a8, eye: 0xffb02a, glow: 0xa8ff2a, rough: .4, kind: 1, forms: [[0x9cc070, 0x5f7a4a, 0xf0ecb8, 0xb89acc, 0x6a5a80], [0x66a03c, 0x3f5a34, 0xe6dc8a, 0xa070c4, 0x4f3a70], [0x468a2c, 0x2c3a3c, 0xdccf60, 0x9450c0, 0x36205c], [0x2c7a34, 0x1c1c38, 0xc8e04a, 0x8a34cc, 0x260f48], [0x1c6436, 0x120e28, 0xb4f03a, 0x8a28d8, 0x1a0a36]] },
   ice: { horn: 0xdff6ff, eye: 0x2bffe6, glow: 0x6fe8ff, rough: .3, kind: 2, forms: [[0xcfe6ee, 0x9fbdd2, 0xffffff, 0xdaf0f6, 0x9cc4dc], [0xa8d6ea, 0x6a9cc8, 0xf6fcff, 0xc0ecf8, 0x6aaad8], [0x86c6e8, 0x3a70b4, 0xf4fcff, 0xaeeaf9, 0x3f8fd0], [0x5aa8e4, 0x1d4896, 0xf0fbff, 0x8adfff, 0x1c5ab4], [0x3f86e0, 0x12286e, 0xf0fcff, 0x66d4ff, 0x1a44ae]] },
-  twin: { horn: 0x3a2a3a, eye: 0xffe27a, glow: 0xff7a1c, glow2: 0x6fe8ff, rough: .42, kind: 5, forms: null },
-  thunder: { horn: 0xf4efe0, eye: 0x7ae0ff, glow: 0xffe25a, rough: .36, kind: 3, forms: [[0xdcc692, 0x9a8a70, 0xfff4d0, 0xbcc8da, 0x8a94a8], [0xd8ac4a, 0x6a6a80, 0xfff0b8, 0x8aa4d4, 0x56688e], [0xe0a020, 0x2a3a74, 0xfff0a0, 0x4a7ae0, 0x22346e], [0xf0a800, 0x18225c, 0xfff6b0, 0x2a5af0, 0x141c54], [0xffb200, 0x101648, 0xffffff, 0x2a6aff, 0x0e1444]] },
+  twin: { horn: 0x2c2230, eye: 0xffe27a, glow: 0xff7a1c, glow2: 0x6fe8ff, rough: .4, kind: 5, forms: null },
+  // As duas cabeças do dragão duplo: mesma linhagem, uma de brasa e outra de geada
+  brasa: { horn: 0x2c1c20, eye: 0xffc83a, glow: 0xff7a1c, forms: [[0xc8785a, 0x7a4444, 0xffdcb0, 0xe0906a, 0x7a4448], [0xb8482c, 0x5a2434, 0xffc88a, 0xe86a34, 0x5a2030], [0xa82a22, 0x3c1230, 0xffb050, 0xf0561f, 0x44102a], [0x98161e, 0x220a26, 0xff9c34, 0xf24a14, 0x2c0a20], [0x86101c, 0x14061e, 0xff8a22, 0xff5210, 0x1e0618]] },
+  geada: { horn: 0xb8dcf0, eye: 0x7affff, glow: 0x6fe8ff, forms: [[0x7aa4cc, 0x50689c, 0xe6f2fa, 0x9cd0e8, 0x4f6a9c], [0x4a84c4, 0x2f4484, 0xdcf0fc, 0x6cbce8, 0x2f4888], [0x2f6cbc, 0x1e2864, 0xd4f0ff, 0x46b0f0, 0x1e2f70], [0x2056b0, 0x14184c, 0xccf0ff, 0x2ca4f8, 0x141e58], [0x1a48a8, 0x0c0e38, 0xc8f4ff, 0x24b0ff, 0x0e1444]] },
+  thunder: { horn: 0xffe6a0, eye: 0xfff06a, glow: 0xffe25a, rough: .34, kind: 3, forms: [[0x86a2d4, 0x5c70a8, 0xfff0c4, 0xf0d890, 0x6478b0], [0x4c78c8, 0x30488c, 0xffe8a0, 0xffd45a, 0x34509a], [0x2f5cbc, 0x1c2c70, 0xffdf80, 0xffc42a, 0x203684], [0x2046a8, 0x121a50, 0xffd650, 0xffb80e, 0x16225f], [0x1a3190, 0x0a0f38, 0xffe25a, 0xffc400, 0x0f1648]] },
   night: { horn: 0xb9a4ff, eye: 0xd9b8ff, glow: 0xa078ff, rough: .3, kind: 4, forms: [[0x6f6896, 0x4b4672, 0xb0a6cc, 0x8478ac, 0x504a76], [0x524a7c, 0x332c58, 0x8a7cb4, 0x685a9c, 0x3a3262], [0x3a3064, 0x1f183e, 0x6a5a9e, 0x54408c, 0x261c48], [0x2a2056, 0x120d2a, 0x5a44a0, 0x46309a, 0x1a1238], [0x1c1546, 0x0b0820, 0x5a3cc0, 0x4a2cba, 0x140c30]] },
 };
 SKIN.queen = { horn: 0xffe08a, eye: 0x7af0ff, glow: 0xffd890, rough: .3, kind: 0, forms: Array(5).fill([0xf4ecdc, 0xd0a040, 0xffffff, 0xffe2a0, 0xc88a30]) };
-SKIN.twin.forms = SKIN.fire.forms.map((f, i) => f.map((c, k) => C3(c).lerp(C3(SKIN.ice.forms[i][k]), .5).getHex()));
+SKIN.twin.forms = SKIN.twin.forms || SKIN.fire.forms.map((f, i) => f.map((c, k) => C3(c).lerp(C3(SKIN.ice.forms[i][k]), .5).getHex()));
 // Traços que mudam a cada forma: quanto maior, mais imponente
 const FORM = {
   head: [1.38, 1.16, 1.04, 1.02, 1.05], eye: [1.6, 1.3, 1.05, .95, .95], neck: [.72, .9, 1, 1.08, 1.14], bulk: [.94, .96, 1.02, 1.08, 1.15], wing: [.62, .84, 1.06, 1.24, 1.42],
@@ -20,21 +23,22 @@ const FORM = {
    legs: [abertura, grossura, posição de trás, tem patas da frente]; wing: [feitio, tamanho, y, z] */
 const BODY = {
   fire: { H: .84, lift: .08, trunk: [[.31, .32], [.42, .44], [.52, .55], [.6, .66], [.46, .54]], neck: .28, nw: [1.1, 1.12, 1.1, 1.1, 1.1], nh: [1.15, 1.12, 1.1, 1.1, 1.1], rest: [-1, -.35, .15, .5, .6], tr: [-.22, -.22, .1, .1, .1, .16, .16], TL: 1, legs: [1, 1.12, -.36, 1], wing: ['bat', 1.08, .4, .25] },
-  poison: { H: .5, lift: .02, trunk: [[.26, .24], [.31, .28], [.34, .3], [.33, .31], [.29, .29]], neck: .34, nw: [1.1, 1.7, 2.9, 2.5, 1.1], nh: [1, .82, .62, .66, .85], rest: [-1.15, -.4, .25, .62, .66], tr: [-.02, .16, .42, .56, .6, .6, .5], TL: 1.22, legs: [2, .78, -.42, 1], wing: ['rag', .7, .2, .12] },
+  poison: { H: .74, lift: .14, trunk: [[.27, .27], [.35, .35], [.43, .43], [.46, .47], [.38, .42]], neck: .33, nw: [1.1, 1.35, 1.8, 1.6, 1.05], nh: [1.08, .98, .85, .84, .92], rest: [-1.05, -.45, .12, .56, .66], tr: [-.16, -.06, .16, .22, .24, .2, .1], TL: 1.16, legs: [1.35, .98, -.38, 1], wing: ['rag', 1.06, .34, .2] },
   ice: { H: .8, lift: .1, trunk: [[.42, .42], [.56, .56], [.64, .65], [.63, .67], [.5, .55]], neck: .2, nw: [1.35, 1.35, 1.35, 1.3, 1.25], nh: [1.3, 1.3, 1.3, 1.25, 1.2], rest: [-.72, -.25, .1, .4, .4], tr: [-.2, -.18, .08, .1, .1, .1, .1], TL: .82, legs: [.95, 1.5, -.36, 1], wing: ['crystal', .92, .46, .22] },
-  thunder: { H: 1.12, lift: .42, trunk: [[.25, .27], [.28, .32], [.34, .4], [.4, .48], [.31, .38]], neck: .27, nw: [.9, .82, .8, .8, .85], nh: [.95, .85, .82, .82, .9], rest: [-.72, -.42, .1, .55, .62], tr: [-.1, -.08, .04, .06, .08, .08, .08], TL: 1.05, legs: [.9, .95, -.12, 0], wing: ['feather', 1, .44, .28] },
-  twin: { H: .74, lift: 0, trunk: [[.42, .34], [.62, .48], [.76, .55], [.74, .55], [.52, .44]], neck: .28, nw: [1, 1, 1, 1, 1], nh: [1, 1, 1, 1, 1], rest: [-.85, -.3, .15, .45, .5], tr: [-.2, -.2, .1, .1, .1, .12, .12], TL: .82, legs: [1, 1.42, -.38, 1], wing: ['dual', .92, .4, .16] },
+  thunder: { H: .98, lift: .2, trunk: [[.27, .3], [.33, .36], [.42, .48], [.5, .57], [.37, .46]], neck: .33, nw: [.98, .92, .88, .88, .92], nh: [1.02, .95, .9, .9, .95], rest: [-1.02, -.42, .12, .56, .66], tr: [-.2, -.14, .08, .12, .14, .16, .16], TL: 1.18, legs: [.95, .95, -.36, 1], wing: ['bat', 1.02, .42, .26] },
+  twin: { H: .88, lift: .08, trunk: [[.35, .33], [.45, .44], [.56, .54], [.63, .58], [.54, .47]], neck: .36, nw: [.95, .9, .9, .9, .92], nh: [1, .95, .92, .92, .95], rest: [-.98, -.4, .12, .54, .64], tr: [-.22, -.2, .08, .1, .12, .14, .14], TL: 1.05, legs: [1, 1.12, -.37, 1], wing: ['bat', 1.12, .42, .2] },
   night: { H: .62, lift: 0, trunk: [[.33, .19], [.5, .26], [.62, .32], [.58, .33], [.36, .27]], neck: .25, nw: [1, .95, .92, .92, .95], nh: [.85, .8, .8, .8, .82], rest: [-.6, -.25, .12, .36, .32], tr: [-.06, .02, .08, .12, .14, .16, .18], TL: 1.38, legs: [1.25, .82, -.4, 1], wing: ['manta', 1.05, .16, .3] },
   queen: { H: .86, lift: .16, trunk: [[.29, .3], [.38, .4], [.45, .5], [.47, .56], [.36, .45]], neck: .32, nw: [.95, .92, .92, .92, .95], nh: [1, .95, .92, .92, .95], rest: [-1.05, -.4, .15, .55, .64], tr: [-.2, -.2, .1, .1, .1, .14, .16], TL: 1.12, legs: [1, .95, -.36, 1], wing: ['bat', 1.12, .42, .25] },
 };
 // Crânio de cada espécie: seções [z, y, meia-largura, meia-altura]; eye: posição do olho; fang: dentes
 const SKULL = {
   fire: { k: [[-.22, 0, .16, .16], [-.05, .04, .235, .21], [.1, .07, .262, .215], [.24, .06, .23, .182], [.36, .035, .178, .132], [.5, .03, .162, .112], [.62, .045, .168, .11], [.71, .03, .12, .08], [.74, .015, .01, .01]], eye: [.198, .13, .235], ez: [1, 1] },
-  poison: { k: [[-.2, 0, .13, .1], [-.07, .01, .265, .13], [.05, .03, .295, .145], [.2, .04, .235, .13], [.36, .02, .165, .095], [.5, .005, .12, .07], [.62, 0, .088, .053], [.69, -.005, .055, .035], [.72, -.01, .01, .01]], eye: [.215, .098, .19], ez: [.9, .82] },
+  poison: { k: [[-.22, 0, .15, .14], [-.06, .04, .245, .185], [.09, .06, .275, .19], [.23, .052, .235, .152], [.36, .03, .178, .115], [.5, .025, .15, .1], [.63, .035, .15, .095], [.72, .02, .105, .065], [.755, 0, .01, .01]], eye: [.21, .118, .215], ez: [1.05, .8] },
   ice: { k: [[-.24, 0, .17, .17], [-.08, .05, .25, .24], [.08, .09, .285, .262], [.2, .08, .255, .222], [.3, .04, .2, .155], [.4, .02, .175, .12], [.48, .015, .16, .105], [.55, .01, .105, .07], [.58, 0, .01, .01]], eye: [.215, .15, .2], ez: [.95, .95] },
-  thunder: { k: [[-.22, .02, .11, .12], [-.06, .05, .178, .175], [.08, .07, .2, .19], [.19, .06, .172, .165], [.3, .045, .118, .122], [.45, .035, .08, .09], [.59, .005, .054, .066], [.7, -.05, .03, .046], [.76, -.115, .004, .008]], eye: [.155, .118, .185], ez: [1, .95] },
+  thunder: { k: [[-.24, .01, .13, .135], [-.07, .05, .2, .185], [.08, .075, .225, .19], [.23, .06, .19, .152], [.38, .035, .14, .108], [.54, .02, .115, .086], [.68, .025, .112, .08], [.78, .01, .07, .05], [.81, 0, .01, .01]], eye: [.172, .122, .21], ez: [1.15, .8] },
   night: { k: [[-.26, .02, .1, .1], [-.08, .04, .21, .148], [.08, .06, .25, .155], [.24, .055, .222, .128], [.4, .035, .168, .094], [.54, .02, .128, .07], [.66, .01, .09, .05], [.73, .005, .05, .03], [.76, 0, .01, .01]], eye: [.192, .092, .235], ez: [1.25, .62] },
 };
+SKULL.brasa = SKULL.geada = { k: SKULL.fire.k.map(([z, y, w, h]) => [z > .2 ? z * 1.08 : z, y, w * .88, h * .88]), eye: [.176, .116, .225], ez: [1.1, .82] };
 SKULL.queen = { ...SKULL.fire, k: SKULL.fire.k.map(([z, y, w, h]) => [z, y, w * .86, h * .9]), eye: [.172, .12, .235] };
 
 const matCache = {};
@@ -73,8 +77,8 @@ function blade(geo, a, b, w, th, color, up = V(0, 1, 0), surf = 3) { // color: c
 function dragonModel(type, stage) {
   const c = SKIN[type], B = BODY[type], M = skinMats(type, stage), skin = M.hide, root = new THREE.Group(), body = new THREE.Bone(); root.add(body);
   const twin = type === 'twin', F = k => FORM[k][stage], NN = 5, NT = 7, bulk = F('bulk'), len = B.neck * F('neck'), TS = .3 * B.TL * (.85 + stage * .05), tmp = C3(0), tm2 = C3(0), grow = .55 + stage * .15;
-  const pal = f => f.map(C3), PAL = pal(c.forms[stage]), PL = twin ? pal(SKIN.fire.forms[stage]) : PAL, PR = twin ? pal(SKIN.ice.forms[stage]) : PAL, hx = k => c.forms[stage][k];
-  const lift = z => B.lift * smooth(-.5, .6, z), tone = (k, x, out) => twin ? out.copy(PL[k]).lerp(PR[k], smooth(-.12, .12, x)) : out.copy(PAL[k]);
+  const pal = f => f.map(C3), PAL = pal((c.forms || SKIN.brasa.forms)[stage]), PL = twin ? pal(SKIN.brasa.forms[stage]) : PAL, PR = twin ? pal(SKIN.geada.forms[stage]) : PAL, hx = k => (c.forms || SKIN.brasa.forms)[stage][k];
+  const lift = z => B.lift * smooth(-.5, .6, z), tone = (k, x, out) => twin ? out.copy(PL[k]).lerp(PR[k], smooth(-.26, .26, x)) : out.copy(PAL[k]);
   // Largura e altura do tronco em qualquer ponto, para encostar pernas, placas e espinhos
   const TZ = [-.7, -.35, 0, .32, .58], girth = (z, k) => { let i = 0; while (i < 3 && z > TZ[i + 1]) i++; const f = Math.max(0, Math.min(1, (z - TZ[i]) / (TZ[i + 1] - TZ[i]))); return (B.trunk[i][k] * (1 - f) + B.trunk[i + 1][k] * f) * bulk; }, back = z => lift(z) + girth(z, 1) + .04 * smooth(.2, .6, z);
   const kindOf = x => twin ? (x > 0 ? 'ice' : 'fire') : type;
@@ -83,7 +87,7 @@ function dragonModel(type, stage) {
     let m = 0; if (type === 'fire' || type === 'twin') m = smooth(.35, .95, Math.sin(z * 8 + s * 2.4)) * a * .8;
     else if (type === 'poison') m = smooth(.1, .75, Math.sin(z * 9) * Math.sin(s * 4.2 + 1)) * a * 1.1; // losangos de cobra
     else if (type === 'ice') m = smooth(0, .9, s) * .3; else if (type === 'thunder') m = smooth(.5, .72, Math.sin(z * 8.5 + Math.abs((s * 2.4 + 9) % 1 - .5) * 3.2)) * a; // raios
-    if (s > -.3) tmp.lerp(get(1, tm2), Math.min(.9, m) * smooth(-.3, .1, s)); if (type === 'ice') tmp.lerp(tm2.set(0xffffff), smooth(.55, 1, s) * .45);
+    if (type === 'thunder' && stage) { if (s > -.3) tmp.lerp(get(1, tm2), smooth(0, .8, s) * .5).lerp(tm2.set(c.glow), Math.min(.9, m * 1.3) * smooth(-.3, .1, s)); } else if (s > -.3) tmp.lerp(get(1, tm2), Math.min(.9, m) * smooth(-.3, .1, s)); if (type === 'ice') tmp.lerp(tm2.set(0xffffff), smooth(.55, 1, s) * .45);
     const k = smooth(-.38, -.6, s); if (k > 0) tmp.lerp(get(2, tm2), k * (type === 'night' ? .6 : 1)).multiplyScalar(1 - k * .32 * smooth(.72, 1, Math.abs(Math.sin(z * 19)))); return tmp;
   };
   const smth = g => { g.attributes.surf.array.fill(3); return g; }, lit = g => { g.attributes.surf.array.fill(2); return g; }, HP = (...a) => smth(P(...a)), HN = (...a) => horn(...a).map(smth), fl = (g, k = 4) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * k, u.getY(i) * k); return g; };
@@ -92,9 +96,9 @@ function dragonModel(type, stage) {
   const crest = (kind, x, y, z, h, out = []) => {
     const k = h * grow; if (kind === 'fire') out.push(blade(LEAF, V(x, y - .05, z + .05), V(x, y + .34 * k, z - .26 * k), .035, .11 * k + .03, flame, V(0, 1, .6)));
     else if (kind === 'queen') out.push(blade(LEAF, V(x, y - .05, z + .04), V(x, y + .3 * k, z - .24 * k), .03, .07 * k + .03, [0xd0a040, 0xfff0c0], V(0, 1, .6)));
-    else if (kind === 'poison') { out.push(smth(tube([V(x, y - .04, z), V(x, y + .1 * k, z - .06), V(x, y + .2 * k, z - .17 * k)], [.04, .028, .003], hornC, 6, 7))); if (stage) for (const s of [-1, 1]) out.push(P(G_.ball2, stage > 2 ? c.glow : hx(3), V(x + s * (.09 + .05 * h), y - .03, z), .03 + .035 * k, null, stage > 2 ? 2 : 3)); }
+    else if (kind === 'poison') { out.push(smth(tube([V(x, y - .04, z), V(x, y + .17 * k, z - .04), V(x, y + .34 * k, z - .22 * k)], [.05, .034, .003], hornC, 6, 7))); if (stage) for (const s of [-1, 1]) out.push(P(G_.ball2, stage > 2 ? c.glow : hx(3), V(x + s * (.09 + .05 * h), y - .03, z), .016 + .02 * k, null, stage > 2 ? 2 : 3)); }
     else if (kind === 'ice') { out.push(blade(CRYSTAL, V(x, y - .06, z), V(x, y + .42 * k, z - .16 * k), .075 * k + .02, .075 * k + .02, icy)); if (stage) for (const s of [-1, 1]) out.push(blade(CRYSTAL, V(x + s * .05, y - .07, z + .02), V(x + s * (.12 + .16 * k), y + .24 * k, z - .06 * k), .05 * k + .015, .05 * k + .015, icy)); }
-    else if (kind === 'thunder') for (const s of [-1, 0, 1]) out.push(blade(LEAF, V(x + s * .03, y - .05, z), V(x + s * .13 * k, y + (s ? .13 : .2) * k, z - .36 * k), .05 * k + .015, .014, [hx(4), s ? hx(3) : c.glow]));
+    else if (kind === 'thunder') { const w = .05 * k + .02, a = V(x, y - .06, z + .04), b = V(x, y + .2 * k, z - .06 * k), d = V(x, y + .17 * k, z - .13 * k), e = V(x, y + .46 * k, z - .3 * k), g = [hx(1), c.glow]; out.push(blade(CRYSTAL, a, b.clone().lerp(d, .3), .024, w * 1.3, g, V(0, 1, .6)), blade(CRYSTAL, d.clone().add(V(0, -.05 * k, .03)), e, .018, w, [0xff9a10, 0xffc23a], V(0, 1, .6), stage > 2 ? 2 : 3)); } // espinho em forma de raio
     else if (kind === 'night') out.push(P(G_.ball, stage > 1 ? c.glow : hx(1), V(x, y + .004, z), V(.016, .012, .05).multiplyScalar(.8 + k), null, stage > 1 ? 2 : 3));
     return out;
   };
@@ -104,7 +108,7 @@ function dragonModel(type, stage) {
   const tail = [], tb = []; let par = body; const tr0 = i => 1 - i / 7.4;
   for (let i = 0; i < NT; i++) {
     const g = new THREE.Bone(), r = girth(-.7, 1) * tr0(i + .4); g.position.copy(i ? V(0, 0, -TS) : V(0, -.05 + lift(-.7), -.7)); par.add(g); par = g; tail.push(g); tb.push(g);
-    const T = twin ? [P(G_PLATE, (x, y, z) => tone(1, x, tmp), V(0, r - .04, -TS * .4), V(r * .62, .07 + .02 * stage, TS * .42), null, 3)] : crest(type, 0, r - .015, -TS * .4, (type === 'poison' ? .7 : .8) - i * .08);
+    const T = twin ? [...crest('fire', -r * .3, r - .03, -TS * .4, .7 - i * .08), ...crest('ice', r * .3, r - .03, -TS * .4, .5 - i * .06)] : crest(type, 0, r - .015, -TS * .4, (type === 'poison' ? .7 : .8) - i * .08);
     if (type === 'night' && i % 2) T.length = Math.min(T.length, 1); g.add(mesh(merge(T), skin));
   }
   const skinned = (g, bones, idx) => { // pesos suaves em torno de cada junta
@@ -114,13 +118,13 @@ function dragonModel(type, stage) {
     const m = new THREE.SkinnedMesh(g, skin); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones)); return m;
   };
   const NY = .2 + B.lift, NW = [.26, .215, .185, .165, .15], NH = [.3, .235, .195, .175, .16];
-  const neckKeys = [.7, 1.7, 3, 4.4, 5].map((k, i) => [.62 + len * k + (i > 3 ? .05 : 0), NY, NW[i] * B.nw[i] * (type === 'poison' && i > 0 && i < 4 ? .7 + stage * .08 : 1), NH[i] * B.nh[i]]);
+  const neckKeys = [.7, 1.7, 3, 4.4, 5].map((k, i) => [.62 + len * k + (i > 3 ? .05 : 0), NY, NW[i] * B.nw[i] * 1, NH[i] * B.nh[i]]);
   const tw0 = girth(-.7, 0), th0 = girth(-.7, 1), tailKeys = [6.9, 6, 4.6, 3, 1.4].map((k, i) => [-.7 - TS * k, -.05, [.005, .3, .45, .62, .82][i] * (i ? tw0 : 1), [.005, .3, .45, .62, .82][i] * (i ? th0 : 1)]);
   const trunk = [...tailKeys, ...TZ.map((z, i) => [z, [-.05, -.02, 0, .02, .1][i] + lift(z), B.trunk[i][0] * bulk, B.trunk[i][1] * bulk])];
 
   // ---- cabeça ----
   const heads = [], buildHead = (P0, kind) => {
-    const [a, b, y] = P0, Q = SKULL[kind], fc = SKIN[kind], hC = fc.horn, gC = fc.glow, L = F('horn'), sn = stage ? 1 : .74, mz = z => z > .22 ? .22 + (z - .22) * sn : z, aH = a.getHex(), bH = b.getHex(), beak = kind === 'thunder', night = kind === 'night';
+    const [a, b, y] = P0, Q = SKULL[kind], fc = SKIN[kind], hC = fc.horn, gC = fc.glow, L = F('horn'), sn = stage ? 1 : .74, mz = z => z > .22 ? .22 + (z - .22) * sn : z, aH = a.getHex(), bH = b.getHex(), beak = false, storm = kind === 'thunder', hydra = kind === 'brasa' || kind === 'geada', night = kind === 'night';
     const K = Q.k.map(([z, yy, w, h]) => [mz(z), yy, w, h]), tip = K[K.length - 1][0], at = z => { let i = 0; while (i < K.length - 2 && z > K[i + 1][0]) i++; const f = Math.max(0, Math.min(1, (z - K[i][0]) / (K[i + 1][0] - K[i][0]))); return K[i].map((v, n) => v + (K[i + 1][n] - v) * f); };
     const on = (z, ang, out = 1) => { const q = at(z); return V(Math.cos(ang) * q[2] * out, q[1] + Math.sin(ang) * q[3] * out, z); }; // ponto na superfície do crânio
     const face = (s, z) => { tmp.copy(a).lerp(b, smooth(.3, 1, s) * .55 + smooth(.5, .75, z) * .22); if (beak) tmp.lerp(tm2.set(0x3a3440), smooth(.26, .34, z)); if (kind === 'ice') tmp.lerp(tm2.set(0xffffff), smooth(.2, .45, z) * .7); if (s < -.45) tmp.lerp(y, .5); return tmp; };
@@ -142,19 +146,29 @@ function dragonModel(type, stage) {
         else { const w = .055 + stage * .014; h.push(smth(tube([q, X(.26, .3 + L * .18, -.18 - L * .2), X(.4, .34 + L * .5, -.3 - L * .52), X(.34, .42 + L * .95, -.28 - L * .62)], [w, w * .82, w * .5, .003], hC, 14, 10))); for (let i = 1; i < 4; i++) h.push(smth(P(new THREE.TorusGeometry(w * (1 - i * .1), .009, 6, 14), 0x5a3a30, X(.19 + i * .045, .21 + L * .06 * i + i * .03, -.07 - L * .07 * i - i * .02), 1, [.9, s * .5, 0]))); }
         for (let i = 0; i < stage; i++) h.push(...HN(S(on(-.04 + i * .09, -.42), s), X(.75, -.25 - i * .1, -.6).normalize(), .09 + L * .16 - i * .015, .032, hC));
         if (stage > 1) for (let i = 0; i < 3; i++) h.push(blade(LEAF, S(on(-.12, 1.3 - i * .45, .8), s), X(.14 + i * .13, .34 + L * .26 - i * .15, -.34 - L * .3), .05, .02, kind === 'queen' ? [0xd0a040, 0xfff0c0] : flame, V(0, 0, 1), 3));
-      } else if (kind === 'poison') { // víbora: chifrinho sobre o olho, aba lateral e presas longas
-        h.push(...HN(S(on(.2, .75), s), X(.45, .8, -.45).normalize(), .06 + L * .2, .028, hC));
-        for (let i = 0; i < 2 + Math.min(3, stage); i++) h.push(blade(LEAF, S(on(-.05, .35 - i * .22, .9), s), X(.32 + L * .24 - i * .02, .2 - i * .12 + L * .1, -.22 - L * .26), .045, .014, [aH, hx(3)], V(0, 1, .4)));
-        if (stage > 0) h.push(smth(tube([X(.075, -.03, tip - .1), X(.08, -.1 - L * .06, tip - .07), X(.07, -.13 - L * .13, tip - .12)], [.02, .015, .002], 0xfff2d8, 7, 7)));
+      } else if (kind === 'poison') { // basilisco: dois pares de chifres recurvos, leque espinhoso atrás do maxilar e presas longas
+        const w = .046 + stage * .011, q = S(on(-.02, .95), s); if (!stage) h.push(HP(G_.cone, hC, q.clone().add(V(0, .03, -.02)), V(.04, .12, .04), [-.7, 0, -s * .4]));
+        else { h.push(smth(tube([q, X(.24, .28 + L * .1, -.2 - L * .2), X(.33, .2 + L * .12, -.42 - L * .5), X(.27, .02 + L * .3, -.55 - L * .8)], [w, w * .85, w * .5, .003], (x, yy, z) => tm2.set(hC).multiplyScalar(.78 + .22 * Math.sin(z * 46)), 18, 11)), smth(tube([S(on(-.05, .3), s), X(.34, .1, -.16 - L * .14), X(.42 + L * .1, -.02 - L * .06, -.26 - L * .4)], [w * .72, w * .5, .003], hC, 12, 9))); }
+        h.push(...HN(S(on(.2, .8), s), X(.35, .9, -.5).normalize(), .05 + L * .16, .026, hC));
+        for (let i = 0; i < 2 + Math.min(3, stage); i++) { const A = -.05 - i * .3, a0 = S(on(-.08, A, .85), s), e = X(.3 + L * .24 - i * .035, .06 - i * .1 + L * .05, -.2 - L * .3 + i * .02); h.push(blade(LEAF, a0, e, .055, .012, [aH, hx(3)], V(0, 1, .4)), smth(rod(a0, e.clone().multiplyScalar(1.06), .014, .003, hC))); }
+        if (stage > 0) h.push(smth(tube([X(.115, -.03, tip - .12), X(.125, -.1 - L * .08, tip - .08), X(.105, -.14 - L * .16, tip - .13)], [.022, .017, .002], 0xfff2d8, 8, 8)));
+        for (let i = 0; i < Math.min(3, stage); i++) h.push(...HN(S(on(mz(.1 + i * .13), -.75), s), X(.5, -1, -.3).normalize(), .06 + L * .06, .022, hC));
+      } else if (hydra) { // cabeças gêmeas: chifres longos varridos para trás, faces espinhosas
+        const w = .05 + stage * .012, hot2 = kind === 'brasa', tipC = hot2 ? 0xff9a2c : 0xf4fdff, q = S(on(-.02, 1), s), hc = (x, yy, z) => tm2.set(hC).lerp(tmp.set(tipC), stage > 1 ? smooth(-.38 - L * .3, -.45 - L * .95, z) : 0); if (!stage) h.push(HP(G_.cone, hC, q.clone().add(V(0, .03, -.03)), V(.045, .13, .045), [-.8, 0, -s * .3]));
+        else { h.push(smth(tube([q, X(.2, .3 + L * .12, -.22 - L * .22), X(.25, .34 + L * .26, -.4 - L * .6), X(.2, .46 + L * .5, -.48 - L * 1.02)], [w, w * .84, w * .5, .003], hc, 18, 11)), smth(tube([S(on(-.05, .45), s), X(.29, .2, -.22 - L * .2), X(.34 + L * .08, .2 + L * .1, -.3 - L * .62)], [w * .7, w * .5, .003], hc, 14, 9))); }
+        for (let i = 0; i < 1 + stage; i++) { const a0 = S(on(-.08 + i * .07, -.2 - i * .18), s), d = X(.8, -.1 - i * .16, -.75).normalize(); if (hot2) h.push(...HN(a0, d, .1 + L * .2 - i * .02, .032, hC)); else h.push(blade(CRYSTAL, a0, a0.clone().addScaledVector(d, .16 + L * .28 - i * .03), .034, .034, icy)); }
       } else if (kind === 'ice') { // carneiro: chifres em espiral, sobrancelha nevada e barba de sincelos
         const R0 = .12 + L * .2, w = .055 + stage * .019, pts = []; const cx = .27, cy = .17, cz = -.08; if (!stage) h.push(HP(G_.cone, hC, S(on(-.04, .95), s).add(V(0, .03, 0)), V(.055, .1, .055), [-.4, 0, -s * .5]));
         else { for (let i = 0; i <= 7; i++) { const t = i / 7, A = 1.9 + t * (2.6 + stage * .75), rr = R0 * (1 - t * .5); pts.push(X(cx - .1 + t * (.2 + L * .22), cy + Math.sin(A) * rr, cz + Math.cos(A) * rr)); } h.push(smth(tube(pts, [w, w, w * .85, w * .6, .006], (x, yy, z) => tm2.set(0x7a9cc4).lerp(tmp.set(0xf4fdff), .5 + .5 * Math.sin(Math.atan2(yy - cy, z - cz) * 13)), 40, 12))); }
         for (let i = 0; i < 3 + stage; i++) { const A = 1.25 - i * (2.5 / (3 + stage)); h.push(blade(CRYSTAL, S(on(-.14, A, .85), s), X(.2 + Math.cos(A) * (.12 + L * .32), .04 + Math.sin(A) * (.2 + L * .4), -.24 - L * .22), .034 + stage * .006, .034 + stage * .006, icy)); }
         for (let i = 0; i < Math.min(4, 1 + stage); i++) h.push(blade(CRYSTAL, S(on(mz(.12 + i * .08), -1.0, .9), s), X(.1 - i * .015, -.2 - L * .14 + i * .02, mz(.1 + i * .08)), .022, .022, icy, V(0, 0, 1)));
-      } else if (beak) { // águia: crista de penas e galhada em forma de raio
-        for (let i = 0; i < 3 + stage; i++) h.push(blade(LEAF, S(on(-.02 - i * .025, 1.4 - i * .3, .85), s), X(.05 + i * .055, .32 + L * .42 - i * .095, -.3 - L * .42 - i * .02), .034 + stage * .003, .012, [bH, i % 2 ? gC : hx(3)]));
-        if (stage) { const r0 = X(.09, .2, .02), p1 = X(.2 + L * .1, .32 + L * .3, -.06), p2 = X(.16 + L * .1, .36 + L * .42, .02), p3 = X(.34 + L * .22, .42 + L * .95, -.12); const w = .026 + stage * .005; h.push(...[[r0, p1, w, w * .8], [p1, p2, w * .85, w * .75], [p2, p3, w * .75, .002]].map(([p, q, u, v]) => smth(rod(p, q, u, v, hC))), HP(G_.ball, hC, p1, w * .84), HP(G_.ball, hC, p2, w * .78)); if (stage > 2) h.push(P(G_.ball, gC, p3, .032, null, 2), smth(rod(p1, X(.36 + L * .2, .3 + L * .5, .02), w * .6, .002, hC))); }
-        h.push(blade(LEAF, S(on(.27, .5, .9), s), X(.21, .2, -.02), .035, .02, bH, V(s, .3, 0))); // sobrancelha de gavião
+      } else if (storm) { // tempestade: chifres em zigue-zague como raios, juba de lâminas e barbatana no maxilar
+        const w = .05 + stage * .011, r0 = S(on(-.02, .98), s); if (!stage) h.push(HP(G_.cone, hC, r0.clone().add(V(0, .03, -.02)), V(.042, .13, .042), [-.7, 0, -s * .35]));
+        else { const p1 = X(.25 + L * .05, .33 + L * .2, -.22 - L * .24), p2 = X(.17 + L * .05, .37 + L * .24, -.27 - L * .3), p3 = X(.31 + L * .1, .52 + L * .5, -.5 - L * .66), p4 = X(.24 + L * .1, .55 + L * .53, -.54 - L * .7), p5 = X(.34 + L * .14, .68 + L * .86, -.72 - L * 1), gold = (g, q) => { g.attributes.surf.array.fill(q); return g; }, P5 = [r0, p1, p2, p3, p4, p5], W = [1, .86, .78, .58, .5, .04];
+          for (let i = 0; i < 5; i++) { const lt = stage > 2 && i > 2; h.push(gold(rod(P5[i], P5[i + 1], w * W[i], w * W[i + 1], lt ? 0xffae1a : 0xe8b23a), lt ? 2 : 1)); if (i < 4) h.push(gold(P(G_.ball, lt || (stage > 2 && i > 1) ? 0xffae1a : 0xe8b23a, P5[i + 1], w * W[i + 1]), stage > 2 && i > 1 ? 2 : 1)); }
+          h.push(gold(blade(CRYSTAL, S(on(-.06, .42), s), X(.36 + L * .16, .22 + L * .12, -.24 - L * .46), w * .5, w * .75, 0xe8b23a), 1)); }
+        for (let i = 0; i < 2 + stage; i++) h.push(blade(CRYSTAL, S(on(-.12, 1.35 - i * .36, .85), s), X(.05 + i * .07, .28 + L * .3 - i * .1, -.32 - L * .36), .022, .05, [bH, c.glow], V(0, 0, 1)));
+        for (let i = 0; i < Math.min(3, 1 + stage); i++) h.push(blade(CRYSTAL, S(on(-.02 + i * .09, -.55), s), X(.27 + L * .14 - i * .03, -.12 - L * .08, -.14 - L * .22 + i * .08), .016, .042, [aH, c.glow]));
       } else if (night) { // antenas longas e penachos laterais
         const w = .02 + stage * .003; h.push(smth(tube([S(on(tip - .2, .1), s), X(.24, .02, tip - .08), X(.34 + L * .3, -.06, .25), X(.38 + L * .5, .04 + L * .1, -.15 - L * .3)], [w, w * .8, w * .5, .004], bH, 16, 7))); if (stage > 1) h.push(P(G_.ball, gC, X(.38 + L * .5, .04 + L * .1, -.15 - L * .3), .02 + stage * .005, null, 2));
         for (let i = 0; i < Math.min(3, stage); i++) h.push(P(G_.ball, gC, S(on(.13 - i * .07, .86 + i * .06, 1), s), .012 + stage * .002, null, 2));
@@ -179,10 +193,10 @@ function dragonModel(type, stage) {
   // ---- pescoços (um ou dois) ----
   for (const side of twin ? [-1, 1] : [0]) {
     const P0 = side < 0 ? PL : side > 0 ? PR : PAL, x0 = side * .27, neck = [], hk = side ? (side > 0 ? 'ice' : 'fire') : type; let q = body;
-    for (let i = 0; i < NN; i++) { const g = new THREE.Bone(); g.position.copy(i ? V(0, 0, len) : V(x0, NY, .62)); q.add(g); q = g; neck.push(g); if (type !== 'poison' || i < 1) g.add(mesh(merge(crest(hk, 0, NH[i] * B.nh[i] * (twin ? .84 : 1) - .03, len * .4, .82 - i * .05)), skin)); }
-    const H = buildHead(P0, hk); H.hd.position.set(0, 0, len); q.add(H.hd);
+    for (let i = 0; i < NN; i++) { const g = new THREE.Bone(); g.position.copy(i ? V(0, 0, len) : V(x0, NY, .62)); q.add(g); q = g; neck.push(g); g.add(mesh(merge(crest(hk, 0, NH[i] * B.nh[i] * (twin ? .84 : 1) - .03, len * .4, .82 - i * .05)), skin)); }
+    const H = buildHead(P0, twin ? (side < 0 ? 'brasa' : 'geada') : hk); H.hd.position.set(0, 0, len); q.add(H.hd);
     if (twin) { const g = loft([[.02, .04, .1, .12], [.3, .08, .3, .36], [.58, .14, .28, .33], ...neckKeys.map(k => [k[0], k[1], k[2] * .9, k[3] * .9])], hide(P0), 46, 22, 7, 2.6); g.translate(x0, 0, 0); skinned(g, [body, ...neck], z => [(z - .62) / len, k => k < 0 ? 0 : 1 + Math.min(NN - 1, k)]); }
-    if (type === 'poison' && stage) { const g = neck[2], T = []; for (const s of [-1, 1]) for (let i = 0; i < 2; i++) T.push(P(G_.ball2, i ? 0x14081e : stage > 2 ? c.glow : 0xf4e27a, V(s * .26 * (.7 + stage * .08), NH[2] * .5 + i * .012, len * .55), V(.085 - i * .035, .025, .12 - i * .05), [0, 0, -s * .28], i ? 3 : stage > 2 ? 2 : 3)); g.add(mesh(merge(T), skin)); } // falsos olhos do capuz
+
     heads.push({ neck, ...H, side });
   }
   if (twin) skinned(loft([...trunk.slice(0, 9), [.56, .08, .58 * bulk, .42], [.78, .1, .36, .26], [.88, .1, .01, .01]], hide(null), 70, 34, 9, 2.6), [body, ...tb], z => [z > -.55 ? -1 : (-.7 - z) / TS, k => k < 0 ? 0 : 1 + Math.min(NT - 1, k)]);
@@ -204,22 +218,23 @@ function dragonModel(type, stage) {
     if (stage > 1) { const sy = lift(.42), sx = girth(.42, 0);
       if (kd === 'fire' && !twin) for (let i = 0; i < stage; i++) t.push(...HN(X(sx * .82, sy + .3 - i * .12, .44 - i * .1), X(.8, .5 - i * .15, -.45).normalize(), .16 + stage * .07 - i * .03, .058, hornC));
       if (kd === 'ice' && !twin) for (let i = 0; i < 2 + stage; i++) t.push(blade(CRYSTAL, X(sx * (.7 + .08 * (i % 2)), sy + .34 - (i % 3) * .1, .5 - i * .13), X(sx * .9 + .12 + stage * .05, sy + .5 + stage * .06 - (i % 3) * .14, .42 - i * .16), .06, .06, icy));
-      if (type === 'thunder') for (let i = 0; i < 6; i++) t.push(blade(LEAF, X(sx * .55, sy + .34 - i * .07, .5 - i * .02), X(sx * .95 + .06, sy + .18 - i * .1, .12 - i * .04), .07, .016, [hx(0), hx(2)], V(s, .4, 0))); // penas do ombro
+      if (type === 'thunder') for (let i = 0; i < 2 + stage; i++) t.push(blade(CRYSTAL, X(sx * .8, sy + .32 - i * .11, .46 - i * .08), X(sx * 1.05 + .1 + stage * .04, sy + .5 + stage * .05 - i * .16, .16 - i * .1 - stage * .05), .03, .06, [hx(1), c.glow]));
+      if (type === 'poison') for (let i = 0; i < 1 + stage; i++) t.push(...HN(X(sx * .85, sy + .26 - i * .12, .42 - i * .12), X(.9, .45 - i * .12, -.5).normalize(), .14 + stage * .05 - i * .02, .045, hornC));
       if (type === 'night') for (let i = 0; i < 3 + stage; i++) t.push(P(G_.ball, c.glow, X(girth(.36 - i * .17, 0) * .93, lift(0) + .1, .36 - i * .17), .012 + stage * .004, null, 2)); }
   }
-  if (type === 'thunder') for (let i = 0; i < 9; i++) { const k = i / 8 * 2 - 1; t.push(blade(LEAF, V(k * .2, lift(.5) - .02 + .06 * (1 - k * k), .72), V(k * .26, lift(.5) - .42 - .1 * (1 - k * k) - stage * .02, .5), .06, .02, [hx(2), 0xffffff], V(0, 0, 1))); } // peito emplumado
+
   if ((type === 'fire' || type === 'queen') && stage > 2) for (let i = 0; i < 4; i++) t.push(P(G_PLATE, type === 'queen' ? 0xffe08a : stage > 3 ? 0xffb24a : 0x9a5a3a, V(0, lift(.5) + .1 - i * .15, .78 - i * .075), V(.25 - i * .025, .06, .12), [1.3 + i * .22, 0, 0], 1));
-  if (twin) { // carapaça: fileiras de placas arredondadas, quente de um lado e gelada do outro
-    for (let r = 0; r < 5; r++) for (const k of [-2, -1, 0, 1, 2]) { const z = .42 - r * .24, A = k * .5, w = girth(z, 0), hh = girth(z, 1), col = tone(1, k * .1, tmp).getHex(), p = V(Math.sin(A) * w * 1.0, Math.cos(A) * hh * 1.0 - .02, z); t.push(P(G_PLATE, k ? col : hx(4), p, V(.19 * bulk, .08 + .018 * stage, .155), [0, 0, -A], 3)); if (stage > 0 && k) (k < 0 ? t.push(...HN(p.clone().add(V(Math.sin(A) * .05, .05, 0)), V(Math.sin(A), 1, -.5).normalize(), .06 + .05 * stage, .034, stage > 2 ? 0xffa82c : 0x33201f)) : t.push(blade(CRYSTAL, p.clone(), p.clone().add(V(Math.sin(A) * .15, .1 + .055 * stage, -.06)), .045, .045, icy))); }
+  if (twin) { // duas fileiras no dorso: chamas de um lado, cristais do outro
+for (let i = 0; i < 6; i++) { const z = .42 - i * .2, h = 1 - Math.abs(i - 2) * .06; crest('fire', -.13, back(z) - .04, z, h, t); crest('ice', .13, back(z) - .04, z, h * .8, t); }
   } else for (let i = 0; i < 6; i++) { const z = .42 - i * .2; crest(type, 0, back(z) - .02, z, 1.05 - Math.abs(i - 2) * .06, t); }
   body.add(mesh(merge(t), skin));
 
   // ---- ponta da cauda ----
   const ts = .7 + stage * .16, W3 = hx(3), W4 = hx(4), tipOf = (kind, x) => kind === 'fire' || kind === 'queen' ? [-2, -1, 0, 1, 2].map(k => blade(LEAF, V(x, 0, -.1), V(x + k * .13 * ts, (.16 - Math.abs(k) * .05) * ts, (-.62 + Math.abs(k) * .13) * ts), .075 * ts, .03 * ts, kind === 'queen' ? [0xd0a040, 0xfff0c0] : flame, V(0, 1, 0), stage > 2 && kind === 'fire' && !k ? 2 : 3))
     : kind === 'ice' ? [P(G_.ball2, 0x9fd4f0, V(x, 0, -.16), .11 * ts, null, 3), ...Array.from({ length: 9 }, (_, k) => { const a = k * 2.4, u = k / 9 * 1.7 - .7, q = Math.sqrt(Math.max(0, 1 - u * u)); return blade(CRYSTAL, V(x, 0, -.16), V(x + Math.cos(a) * q * .3 * ts, Math.sin(a) * q * .3 * ts, -.16 - u * .34 * ts), .055 * ts, .055 * ts, icy); })] : [];
-  tail[NT - 1].add(mesh(merge(twin ? [...tipOf('fire', -.09), ...tipOf('ice', .13)] : type === 'poison' ? [ // ferrão de escorpião
-      ...[0, 1].map(i => fl(P(G_.ball2, i ? W4 : hx(1), V(0, 0, -.06 - i * .13), V(.09, .09, .1).multiplyScalar(ts)), 3)), P(G_.ball2, stage > 1 ? c.glow : W3, V(0, .01, -.36), V(.13, .13, .18).multiplyScalar(ts), null, stage > 1 ? 2 : 3), smth(tube([V(0, .02, -.36 - .14 * ts), V(0, .1 * ts, -.42 - .24 * ts), V(0, .28 * ts, -.42 - .22 * ts)], [.06 * ts, .036 * ts, .002], hornC, 9, 9))]
-    : type === 'thunder' ? [...[-3, -2, -1, 1, 2, 3].map(k => blade(LEAF, V(0, 0, 0), V(k * .16 * ts, .02, (-.74 + Math.abs(k) * .1) * ts), .075 * ts, .014, [W4, W3])), ...(stage > 1 ? [-1, 1] : [0]).flatMap(k => { const p = [V(0, .02, -.1), V(k * .12 * ts, .03, -.45 * ts), V(k * .03 * ts, .03, -.5 * ts), V(k * .2 * ts, .03, -1.02 * ts)]; return [0, 1, 2].map(i => (stage > 1 ? lit : smth)(rod(p[i], p[i + 1], [.035, .03, .03][i], [.03, .03, .002][i], c.glow))); })]
+  tail[NT - 1].add(mesh(merge(twin ? [...tipOf('fire', -.09), ...tipOf('ice', .13)] : type === 'poison' ? [ // maça de espinhos curvos com gotas de toxina
+      ...[0, 1, 2].flatMap(i => [-1, 1].flatMap(q => HN(V(q * .03, .01, -.02 - i * .12 * ts), V(q, .25, -.7).normalize(), (.24 - i * .02) * ts, .042 * ts, hornC, V(0, .1, -.8)))), smth(tube([V(0, 0, -.1), V(0, .03 * ts, -.42 * ts), V(0, .2 * ts, -.78 * ts)], [.075 * ts, .05 * ts, .002], hornC, 12, 10)), ...(stage > 1 ? [-1, 0, 1].map(q => P(G_.ball2, c.glow, V(q * .06 * ts, .04, -.14 - Math.abs(q) * .05), .035 * ts, null, 2)) : [])]
+    : type === 'thunder' ? (stage ? [0, -1, 1] : [0]).flatMap(k => { const q = k ? .72 : 1, p = [V(k * .02, .01, -.04), V(k * .2 * ts + .07 * ts, .02, -.36 * ts * q), V(k * .2 * ts - .05 * ts, .02, -.4 * ts * q), V(k * .36 * ts + .05 * ts, .03, -1.02 * ts * q)]; return [blade(CRYSTAL, p[0], p[1], .075 * ts * q, .03, [hx(1), c.glow]), (stage > 1 ? lit : smth)(blade(CRYSTAL, p[2].clone().add(V(0, 0, .08 * ts)), p[3], .07 * ts * q, .025, 0xffae1a))]; })
     : type === 'night' ? [(() => { const R = .2 * ts, pts = []; for (let i = 0; i <= 10; i++) { const A = -2.2 + i / 10 * 4.4; pts.push(V(Math.sin(A) * R, 0, -.1 - R + Math.cos(A) * R * 1)); } return (stage > 1 ? lit : smth)(tube(pts, [.002, .03 * ts, .05 * ts, .03 * ts, .002], stage > 1 ? c.glow : W3, 28, 9)); })(), P(G_.ball2, stage > 1 ? 0xd8c8ff : W3, V(0, 0, -.12 - .2 * ts), .055 * ts, null, stage > 1 ? 2 : 3)]
     : tipOf(type, 0)), skin));
 
@@ -232,7 +247,7 @@ function dragonModel(type, stage) {
   };
   const [ws, wk0, wy, wz] = B.wing;
   for (const [dz, dy, wk, rear] of type === 'thunder' ? [[0, 0, 1, 0], [-.5, -.16, .7, 1]] : [[0, 0, 1, 0]]) for (const s of [-1, 1]) { // o do trovão tem quatro asas
-    const style = ws === 'dual' ? (s < 0 ? 'bat' : 'crystal') : ws, Q = s < 0 ? PL : PR, WA = Q[3], WB = Q[4], ah = Q[0].getHex(), bh = Q[1].getHex(), X = (x, y, z) => V(x * s, y, z), inner = new THREE.Group(), outer = new THREE.Group(), O = V(0, 0, 0), W = X(1.05, .1, .3), sh = V(0, 0, .1), k = F('wing') * wk * wk0;
+    const style = ws, Q = s < 0 ? PL : PR, WA = Q[3], WB = Q[4], ah = Q[0].getHex(), bh = Q[1].getHex(), X = (x, y, z) => V(x * s, y, z), inner = new THREE.Group(), outer = new THREE.Group(), O = V(0, 0, 0), W = X(1.05, .1, .3), sh = V(0, 0, .1), k = F('wing') * wk * wk0;
     inner.position.set(girth(wz, 0) * .62 * s, wy + dy + B.lift * .75, wz + dz); inner.scale.setScalar(k); const arm = [sh, X(.5, .02, .02), W], plume = style === 'crystal' || style === 'feather';
     if (plume) {
       const ice = style === 'crystal', geo = ice ? CRYSTAL : LEAF, IN = [tube(arm, ice ? [.15, .1, .09] : [.12, .08, .065], ah, 12, 12)], OUT = [P(G_.ball2, ah, O, ice ? .1 : .078), tube([O, X(.5, .03, .02), X(.95, .01, -.12)], [.075, .055, .02], ah, 10, 10)], n = ice ? 7 : 11, col = i => ice ? icy : [WB.getHex(), i % 3 ? WA.getHex() : c.glow], ac = new THREE.CatmullRomCurve3(arm);
@@ -241,17 +256,17 @@ function dragonModel(type, stage) {
       if (ice) IN.push(...[.35, .65, .95].map(u => { const b = ac.getPoint(u); return blade(CRYSTAL, b, b.clone().add(V(0, .2 + stage * .04, .06)), .05, .05, icy); }));
       inner.add(mesh(merge(IN), skin)); outer.add(mesh(merge(OUT), skin));
     } else {
-      const rag = style === 'rag', man = style === 'manta', fing = (a, b, bx, bz) => new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, .5).add(X(bx, .1, bz)), b), T1 = man ? X(1, -.02, -1.35) : X(.95, 0, -1), notch = man ? .02 : rag ? .42 : .16 + stage * .035;
+      const rag = style === 'rag', man = style === 'manta', fing = (a, b, bx, bz) => new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, .5).add(X(bx, .1, bz)), b), T1 = man ? X(1, -.02, -1.35) : X(.95, 0, -1), notch = man ? .02 : rag ? .3 : type === 'thunder' ? .34 : .16 + stage * .035;
       const EP = man ? [[2.05, -.04, -.95], [1.5, -.05, -1.5], [.75, -.05, -1.72]] : rag ? [[1.7, .04, -.2], [1.55, -.02, -.95], [.9, -.03, -1.45]] : [[1.95, .02, -.3], [1.6, -.02, -1], [.85, -.03, -1.38]];
       const inA = fing(W, T1, .12, .02), inB = fing(sh, X(.05, -.05, man ? -1.15 : -.8), .1, 0), FG = [fing(O, X(...EP[0]), man ? .32 : .1, man ? .42 : .2), fing(O, X(...EP[1]), .18, .12), fing(O, X(...EP[2]), .16, .02), fing(O, T1.clone().sub(W), .12, .02)];
-      const bk = man ? .6 : rag ? .75 : 1, bone = (f, r) => fl(tube([0, .33, .66, 1].map(q => f.getPoint(q)), [r * bk, r * .7 * bk, r * .45 * bk, .006], bh, 12, 8), 1), claw = (f, r) => stage > 1 && !man ? HN(f.getPoint(.97), f.getPoint(1).sub(f.getPoint(.9)).normalize(), .06 + stage * .035, r, stage > 3 ? c.glow : hornC) : [];
+      const bk = man ? .6 : rag ? .9 : 1, bone = (f, r) => fl(tube([0, .33, .66, 1].map(q => f.getPoint(q)), [r * bk, r * .7 * bk, r * .45 * bk, .006], bh, 12, 8), 1), claw = (f, r) => stage > 1 && !man ? HN(f.getPoint(.97), f.getPoint(1).sub(f.getPoint(.9)).normalize(), .06 + stage * .035, r, stage > 3 ? c.glow : hornC) : [];
       inner.add(mesh(web(inA, inB, 5, WA, WB, notch * (rag ? .6 : 1)), M.wing), mesh(merge([tube(arm, [.12 * bk + .02, .075 * bk + .01, .07 * bk], ah, 12, 12), bone(inA, .04), ...claw(inA, .025)]), skin));
-      outer.add(mesh(merge([web(FG[0], FG[1], 0, WA, WB, notch), web(FG[1], FG[2], 1.7, WA, WB, notch), web(FG[2], FG[3], 3.4, WA, WB, notch)]), M.wing), mesh(merge([P(G_.ball, ah, O, .075 * bk + .005), bone(FG[0], .062), bone(FG[1], .048), bone(FG[2], .044), ...FG.slice(0, 3).flatMap(f => claw(f, .022)), ...(man ? [] : HN(O, V(0, .5, 1).normalize(), .12 + stage * .06, .034 + stage * .006, twin ? 0x33201f : hornC))]), skin));
+      outer.add(mesh(merge([web(FG[0], FG[1], 0, WA, WB, notch), web(FG[1], FG[2], 1.7, WA, WB, notch), web(FG[2], FG[3], 3.4, WA, WB, notch)]), M.wing), mesh(merge([P(G_.ball, ah, O, .075 * bk + .005), bone(FG[0], .062), bone(FG[1], .048), bone(FG[2], .044), ...FG.slice(0, 3).flatMap(f => claw(f, .022)), ...(man ? [] : HN(O, V(0, .5, 1).normalize(), .12 + stage * .06, .034 + stage * .006, twin ? (s < 0 ? 0x33201f : 0xb8dcf0) : hornC))]), skin));
     }
     outer.position.copy(W); inner.add(outer); body.add(inner); wings.push({ inner, outer, s, rear });
   }
   body.position.y = B.H;
-  const rest = B.rest, trest = B.tr, low = type === 'night', snake = type === 'poison' ? 2 : low ? 1.5 : 1, op = heads.map(() => 0); let any = 0;
+  const rest = B.rest, trest = B.tr, low = type === 'night', snake = type === 'poison' ? 1.4 : low ? 1.5 : 1, op = heads.map(() => 0); let any = 0;
   return {
     root, mouths: heads.map(h => h.mouth), mouth: heads[0].mouth,
     // breath 0..1 = boca aberta; pitch = quanto a cabeça abaixa; fly 0..1 = voando; hd = qual cabeça sopra (-1 = todas)
@@ -259,10 +274,10 @@ function dragonModel(type, stage) {
       any += (breath - any) * .25; const f = Math.sin(time * 1.7); body.position.y = B.H + f * .015;
       heads.forEach((H, n) => {
         const on = hd < 0 || hd === n; op[n] += ((on ? breath : 0) - op[n]) * .25; const o = op[n], T = time + n * 1.9;
-        H.neck.forEach((g, i) => { g.rotation.x = rest[i] * (1 - fly * .72) + Math.sin(T * 1.7) * .03 + (i > 2 ? pitch * .4 : 0) + o * [.25, .15, 0, -.1, -.1][i]; g.rotation.y = Math.sin(T * .9 + i * .5) * .05 * snake * (1 - o) + H.side * [.42, .12, -.1, -.16, -.12][i] * (1 - o * .35); });
+        H.neck.forEach((g, i) => { g.rotation.x = rest[i] * (1 - fly * .72) + Math.sin(T * 1.7) * .03 + (i > 2 ? pitch * .4 : 0) + o * [.25, .15, 0, -.1, -.1][i]; g.rotation.y = Math.sin(T * .9 + i * .5) * .05 * snake * (1 - o) + H.side * [.5, .2, -.08, -.22, -.2][i] * (1 - o * .35); });
         H.hd.rotation.x = .1 + pitch * .3 - o * .15; H.jaw.rotation.x = .05 + o * .6 + (n ? .04 * Math.max(0, Math.sin(T * .7)) : 0);
       });
-      tail.forEach((g, i) => { g.rotation.y = Math.sin(time * 1.3 - i * .5) * .14 * (type === 'poison' && i > 2 ? .35 : snake) + .05; g.rotation.x = trest[i] * (1 - fly * .8); });
+      tail.forEach((g, i) => { g.rotation.y = Math.sin(time * 1.3 - i * .5) * .14 * snake + .05; g.rotation.x = trest[i] * (1 - fly * .8); });
       const open = any;
       for (const w of wings) {
         const lag = w.rear * 1.1, fl = Math.sin(time * 10 - lag), fl2 = Math.sin(time * 10 - .9 - lag), up = w.rear ? .22 : low ? .2 : .62;

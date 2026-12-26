@@ -13,6 +13,7 @@ const perchMark = (() => { let t; return () => { if (t) return t; const c = docu
   x.save(); x.translate(22, 12); x.scale(4.5, 4.5); x.fillStyle = '#ffffff'; x.fill(new Path2D('M3 18c4 1 6-1 7-4 1-4 3-7 7-8l-1-3 5 4-.5 5-4-.5c-1 5-5 9-10 9z')); x.restore();
   x.strokeStyle = '#ffd15a'; x.lineWidth = 11; x.lineCap = 'round'; x.beginPath(); x.moveTo(48, 34); x.lineTo(48, 66); x.moveTo(32, 50); x.lineTo(64, 50); x.stroke(); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }; })();
 
+const CAVE = 4.6, OUT = CAVE - 3.3; // antes de OUT o invasor ainda está escondido no escuro
 function buildWorld(map) {
   const root = new THREE.Group(), R = rng(map.id.length * 977 + map.pts.length * 31), seed = map.id.charCodeAt(0);
   const curve = new THREE.CatmullRomCurve3(map.pts.map(p => V(p[0], 0, p[1])), false, 'catmullrom', .6);
@@ -20,6 +21,10 @@ function buildWorld(map) {
   const near = pts.filter((_, i) => i % 3 === 0);
   const dist = (x, z) => { let m = 1e9; for (const p of near) { const a = p.x - x, b = p.z - z, d = a * a + b * b; if (d < m) m = d; } return Math.min(Math.sqrt(m), Math.max(0, Math.hypot(x - nest.x, z - nest.z) - 1.6)); };
   const at = d => { const f = Math.min(N - .001, Math.max(0, d / len * N)), i = f | 0; return V(0, 0, 0).lerpVectors(pts[i], pts[i + 1], f - i); };
+
+  // Boca da toca, a CAVE metros do começo da trilha; nada nasce em cima dela
+  const mouth = at(CAVE), ahead = at(CAVE + .8), fx0 = (ahead.x - mouth.x) / .8, fz0 = (ahead.z - mouth.z) / .8;
+  const inCave = (x, z, m = 0) => { const a = (x - mouth.x) * fx0 + (z - mouth.z) * fz0, b = (z - mouth.z) * fx0 - (x - mouth.x) * fz0; return a < 1.6 + m && a > -7 - m && Math.abs(b) < 4.3 + m; };
 
   // Rochedos: os pontos ao lado do caminho que cobrem mais trilha, sem se amontoar
   const cand = [];
@@ -35,7 +40,7 @@ function buildWorld(map) {
   const pools = [];
   for (let k = 0; k < 900 && pools.length < 7; k++) {
     const x = R() * 46 - 23, z = R() * 30 - 14, r = 1.3 + R() * 1.8;
-    if (dist(x, z) > r + 1.9 && perches.every(p => Math.hypot(p.x - x, p.z - z) > r + 1.8) && pools.every(p => Math.hypot(p.x - x, p.z - z) > r + p.r + .5)) pools.push({ x, z, r });
+    if (!inCave(x, z, r) && dist(x, z) > r + 1.9 && perches.every(p => Math.hypot(p.x - x, p.z - z) > r + 1.8) && pools.every(p => Math.hypot(p.x - x, p.z - z) > r + p.r + .5)) pools.push({ x, z, r });
   }
   const height = (x, z) => {
     const d = dist(x, z), n = fbm(x * .16 + seed, z * .16);
@@ -153,7 +158,7 @@ function buildWorld(map) {
     for (let t = 0; t < count * 12 && k < count; t++) {
       const x = R() * 72 - 38, z = R() * 50 - 28, y = height(x, z);
       if (s1 > .8 && Math.abs(x - nest.x) < 6 && z > nest.z - 2.5 && z < nest.z + 15) continue; // deixa o ninho à vista
-      if (y > 7.5 || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < 1.9) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
+      if (y > 7.5 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < 1.9) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
       const s = s0 + R() * (s1 - s0); q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, y - .05, z), q, V(s, s * (.85 + R() * .4), s)));
     }
     im.count = k; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im);
@@ -177,7 +182,7 @@ function buildWorld(map) {
   const sow = (g, count, ok, colour) => {
     const im = new THREE.InstancedMesh(g, GRASS, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(), E = new THREE.Euler(); let k = 0;
     for (let t = 0; t < count * 4 && k < count; t++) {
-      const x = R() * 60 - 32, z = R() * 42 - 21; if (!ok(x, z) || Math.hypot(x - nest.x, z - nest.z) < 2.7 || dist(x, z) < 1.75 + R() * .5) continue; const y = height(x, z); if (y > 5 || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.12) || perches.some(p => Math.hypot(p.x - x, p.z - z) < 1.3) || Math.abs(height(x + .3, z) - y) + Math.abs(height(x, z + .3) - y) > .28) continue;
+      const x = R() * 60 - 32, z = R() * 42 - 21; if (!ok(x, z) || inCave(x, z, -.5) || Math.hypot(x - nest.x, z - nest.z) < 2.7 || dist(x, z) < 1.75 + R() * .5) continue; const y = height(x, z); if (y > 5 || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.12) || perches.some(p => Math.hypot(p.x - x, p.z - z) < 1.3) || Math.abs(height(x + .3, z) - y) + Math.abs(height(x, z + .3) - y) > .28) continue;
       const s = .7 + R() * .8; q.setFromEuler(E.set(0, R() * 6.3, 0)); im.setMatrixAt(k, m.compose(V(x, y - .03, z), q, V(s, s, s))); im.setColorAt(k++, colour(x, z));
     }
     im.userData.full = im.count = k; im.receiveShadow = true; im.frustumCulled = false; root.add(im); grass.push(im);
@@ -195,23 +200,60 @@ function buildWorld(map) {
   const eggs = [];
   for (let i = 0; i < 10; i++) { const e = mesh(EGG, EGGMAT[i % EGGMAT.length]), a = i * 2.4, r = i ? .38 + (i % 3) * .28 : 0; e.position.set(Math.cos(a) * r, .38, Math.sin(a) * r); e.rotation.set(R() * .4 - .2, 0, R() * .4 - .2); ng.add(e); eggs.push(e); }
 
-  // Portal por onde os inimigos entram
-  const s0 = at(6.2), s1 = at(6.8), gate = mesh(merge([
-    ...[-1, 1].flatMap(s => [rod(V(1.75 * s, -.3, 0), V(1.6 * s, 2.7, 0), .24, .17, 0x5b3d2a), P(G_.cone, 0x3a2620, V(1.6 * s, 2.95, 0), V(.22, .6, .22)), P(G_.box, 0x9c1f33, V(1.62 * s, 1.5, .2), V(.5, 1.1, .05))]),
-    rod(V(-2, 2.25, 0), V(2, 2.25, 0), .14, .14, 0x5b3d2a), P(G_.ball, 0xeee6d2, V(0, 2.4, .1), V(.3, .32, .3)), ...[-1, 1].map(s => P(G_.ball, 0x1c1014, V(.11 * s, 2.42, .36), .08)), ...horn(V(.2, 2.6, 0), V(1, .3, 0).normalize(), .5, .09, 0xeee6d2), ...horn(V(-.2, 2.6, 0), V(-1, .3, 0).normalize(), .5, .09, 0xeee6d2)]));
-  gate.position.copy(s0); gate.lookAt(s1.x, 0, s1.z); root.add(gate);
+  // Toca dos invasores: gruta escura (ou portão do castelo) de onde eles saem e para onde fogem com os ovos
+  const cave = new THREE.Group(), castle = map.id === 'fortaleza', RX = 2.2, RY = 4.3, BACK = -2, dark = C3(map.hotPool ? 0x1c0603 : 0x060409), torches = [], SL = castle ? 0 : .5; // SL: a boca inclina para trás e fica visível de cima
+  cave.position.copy(mouth); cave.lookAt(ahead.x, 0, ahead.z);
+  const arch = (a, k = 1) => [Math.cos(a) * RX * k, Math.sin(a) * RY * k], deco = [];
+  { // fundo escuro que esconde quem ainda está lá dentro
+    const p = [0, 1, -SL], ix = [], n = 28; for (let j = 0; j <= n; j++) { const [x, y] = arch(-.3 + j / n * (Math.PI + .6), 1.12); p.push(x, y, -y * SL); if (j) ix.push(0, j, j + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: dark, side: THREE.DoubleSide, fog: false })); m.position.z = BACK; cave.add(m);
+  }
+  if (!castle) {
+    const rc = C3(map.col.rock), cap = C3(snow ? 0xf4f9fd : map.hotPool ? 0x4a3038 : map.col.high).lerp(C3(map.col.low), snow || map.hotPool ? 0 : .5), n = 72, pos = [], uv = [], idx = [];
+    // [avanço, folga além do arco, quanto a rocha é irregular]
+    const prof = [[BACK - .2, .05, 0], [-1.3, 0, .1], [-.6, -.02, .16], [-.1, .06, .2], [.22, .3, .28], [.25, .62, .4], [-.05, 1, .5], [-.7, 1.45, .6], [-1.7, 1.8, .7], [-2.9, 1.95, .75], [-4.1, 1.7, .7], [-5.2, .9, .6], [-6, -.4, .4], [-6.3, -1.9, 0]];
+    prof.forEach(([z, out, k], i) => { for (let j = 0; j <= n; j++) {
+      const a = -.32 + j / n * (Math.PI + .64), c = Math.cos(a), t = Math.sin(a), w = (fbm(c * 1.7 + 5 + seed, t * 1.7 + z * .55) - .5) * 3.6 * k + Math.abs(Math.sin(a * 4.5 + z * .8 + seed)) * .42 * k, q = out + w;
+      pos.push(c * (RX + q * 1.05), t * (RY + q * .72) - (k > .5 ? .25 : 0), z - Math.max(0, t) * RY * SL * (i > 9 ? 1 - (i - 9) / 5 : 1) + (noise(c * 3 + 7, t * 3 + z) - .5) * k * .8); uv.push(0, 0);
+    } });
+    for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < n; j++) { const p = i * (n + 1) + j, q = p + n + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); weld(g); const nr = g.attributes.normal, col = new Float32Array(pos.length), sf = new Float32Array(pos.length / 3);
+    for (let i = 0; i < pos.length / 3; i++) { const z = pos[i * 3 + 2], y = pos[i * 3 + 1], ins = i < 4 * (n + 1); tc.copy(rc).multiplyScalar(.62 + .3 * smooth(0, 5, y)); if (ins) tc.lerp(dark, smooth(.1, BACK + .3, z + Math.max(0, y) * SL)); else { const u = fbm(pos[i * 3] * .9 + 11, z * .9 + y * .5); tc.multiplyScalar(.72 + .6 * u).lerp(cap, smooth(.5, .85, nr.getY(i)) * smooth(1, 3.5, y) * (snow ? .95 : smooth(.42, .62, u) * .8)); } tc.toArray(col, i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(sf, 1)); deco.push(g);
+    for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, k = .3 + R() * .5, z = .7 - (i >> 1) * .62; deco.push(P(G_.rock, (x, y) => tc.copy(rc).multiplyScalar(.6 + .25 * smooth(0, 1.4, y)).lerp(cap, smooth(.5, 1.1, y) * .4), V(s * (RX + .55 + R() * .8 + (i >> 1) * .15), k * .35, z), V(k * 1.15, k, k), [i, i * 2, 0])); }
+    for (let i = 0; i < 9; i++) { const a = .35 + i * .3, k = .55 + R() * .6, z = -1.5 - (i % 3) * 1.1 - Math.sin(a) * 1.6; deco.push(P(G_.rock, (x, y, zz) => tc.copy(rc).multiplyScalar(.6 + .35 * fbm(x * 1.3, zz * 1.3)).lerp(cap, snow ? .75 : .12), V(Math.cos(a) * (RX + 1.75), Math.sin(a) * (RY + 1.15), z), V(k * 1.3, k * .9, k), [i, i * 2, i * .5])); } // blocos no alto
+    const M2 = []; // enfeites de cada região
+    if (snow) for (let i = 0; i < 13; i++) { const [x, y] = arch(.45 + i * .188), l = .35 + (i * 7 % 5) * .16; M2.push(blade(CRYSTAL, V(x, y + .12, .12), V(x, y - l, .2), .09, .09, [0xf4fcff, 0x8fd0f0], V(0, 0, 1), 3)); }
+    else if (map.hotPool) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, a = .5 + (i >> 1) * .22, [x, y] = arch(s > 0 ? a : Math.PI - a, 1.2); M2.push(blade(CRYSTAL, V(x, y, -.1), V(x * 1.3, y + .55 + (i % 3) * .2, .25), .13, .13, [0xc4380a, 0xffc04a], V(0, 0, 1), 2)); }
+    else for (let i = 0; i < 15; i++) { const [x, y] = arch(.35 + i * .174, 1.06), l = (map.id === 'pantano' ? .8 : .45) + (i * 5 % 4) * .2; M2.push(tube([V(x, y + .25, .3), V(x + .05, y - l * .5, .4), V(x, y - l, .34)], [.035, .028, .01], 0x4a6a2a, 6, 5)); for (let k = 1; k < 5; k++) M2.push(blade(TUFT, V(x, y + .1 - l * k / 5, .38), V(x + (k % 2 ? .2 : -.2), y - .06 - l * k / 5, .48), .06, .015, [0x4f7a2c, 0x9cc452], V(0, 0, 1), 0)); }
+    if (M2.length) { const g = merge(M2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - p.getY(i) * SL + .12); cave.add(mesh(g, MAT.base)); }
+  } else {
+    const st = 0x6a6d78, dk = 0x4a4c58, sh = new THREE.Shape(), ho = new THREE.Path(); sh.moveTo(-3.3, -1); sh.lineTo(3.3, -1); sh.lineTo(3.3, 6); sh.lineTo(-3.3, 6); sh.closePath(); // parede com vão em arco
+    ho.moveTo(-RX, -.8); for (let i = 0; i <= 24; i++) { const [x, y] = arch(Math.PI * (1 - i / 24)); ho.lineTo(x, y); } ho.lineTo(RX, -.8); ho.closePath(); sh.holes.push(ho);
+    deco.push(paint(new THREE.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 24 }).translate(0, 0, -4), (x, y, z) => tc.set(st).lerp(dark, Math.abs(x) < RX + .05 && y < RY + .05 ? smooth(0, BACK, z) * .9 : 0)));
+    for (let i = 0; i < 13; i++) { const a = i / 12 * Math.PI, [x, y] = arch(a, 1.07); deco.push(P(roundBox, i % 2 ? dk : 0x80838e, V(x, y, .16), V(.5, .62, .22), [0, 0, a])); }
+    for (let i = 0; i < 6; i++) deco.push(P(roundBox, dk, V(-2.75 + i * 1.1, 6.35, -.35), V(.6, .75, .45)), P(roundBox, dk, V(-2.75 + i * 1.1, 6.35, -3.7), V(.6, .75, .45)));
+    const bars = []; for (let i = -4; i <= 4; i++) { const x = i * .46, y = Math.sqrt(1 - (x / RX) ** 2) * RY; bars.push(rod(V(x, y + .1, -.7), V(x, y - .5, -.7), .055, .055, 0x3c4152), P(G_.cone, 0x3c4152, V(x, y - .62, -.7), V(.08, .3, .08), [Math.PI, 0, 0])); } cave.add(mesh(merge(bars), MAT.base)); // grade erguida
+  }
+  // Caveira, bandeiras e tochas do Caçador na entrada
+  const sy = castle ? 5.25 : RY + .55, fz = castle ? .25 : .75 - (RY + .55) * SL, sg = [P(G_.ball, 0xeee6d2, V(0, sy, fz), V(.42, .44, .36)), P(G_.ball, 0xd8ceb6, V(0, sy - .34, fz + .08), V(.24, .2, .24)), ...[-1, 1].flatMap(s => [P(G_.ball, 0x1c1014, V(.16 * s, sy + .03, fz + .28), V(.11, .13, .1)), ...horn(V(.3 * s, sy + .2, fz), V(s, .35, 0).normalize(), .8, .13, 0xeee6d2)])];
+  for (const s of [-1, 1]) {
+    const x = s * (RX + .5), z = 1.15, h = 2.1; sg.push(rod(V(x, -.3, z), V(x, h, z), .1, .08, 0x5b3d2a), P(G_.cyl, 0x3c4152, V(x, h + .1, z), V(.19, .3, .19)), P(G_.ball, 0xffa02c, V(x, h + .34, z), V(.15, .24, .15), null, 2)); torches.push(cave.localToWorld(V(x, h + .4, z)));
+    const fx = s * (RX + (castle ? .55 : 1.3)), fy = castle ? 3.4 : 0; if (!castle) { sg.push(rod(V(fx, -.3, .75), V(fx, 4.3, .75), .08, .06, 0x5b3d2a), rod(V(fx - .5, 4.05, .75), V(fx + .5, 4.05, .75), .05, .05, 0x5b3d2a), P(roundBox, 0x9c1f33, V(fx, 3.25, .8), V(.8, 1.5, .06))); }
+  }
+  const cm = mesh(merge(deco), MAT.stone); cm.receiveShadow = true; cave.add(cm, mesh(merge(sg), MAT.base)); root.add(cave);
   let queen = null;
   if (map.id === 'fortaleza') { // muralhas e a Rainha acorrentada
     const st = 0x6a6d78, dk = 0x4a4c58, T = [], tower = (x, z, r, h) => { T.push(P(G_.cyl, st, V(x, h / 2 - 1, z), V(r, h + 2, r)), P(G_.cyl, dk, V(x, h + .1, z), V(r * 1.18, .5, r * 1.18)), P(new THREE.ConeGeometry(1, 1, 20), 0x5a1f2c, V(x, h + 1.9, z), V(r * 1.15, 2.4, r * 1.15))); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; T.push(P(roundBox, st, V(x + Math.sin(a) * r * 1.1, h + .55, z + Math.cos(a) * r * 1.1), V(.34, .5, .34))); } for (let i = 0; i < 3; i++) T.push(P(roundBox, 0xff7a2a, V(x + (i - 1) * r * .45, h * .6 + (i % 2) * .7, z + r * .93), V(.16, .42, .1), null, 2)); T.push(P(roundBox, 0x9c1f33, V(x, h * .35, z + r * 1.0), V(.6, 1.7, .06))); };
     tower(-3.6, -1, 1.35, 6.4); tower(3.6, -1, 1.35, 6.4); tower(-9.5, -2, 1.6, 8); tower(9.5, -2, 1.6, 8);
     for (const s of [-1, 1]) { T.push(P(roundBox, st, V(s * 6.5, 1.6, -1.4), V(5.4, 5.4, 1.3))); for (let i = 0; i < 6; i++) T.push(P(roundBox, dk, V(s * (4.6 + i * .8), 4.6, -.9), V(.42, .6, .4))); }
-    const cs = mesh(merge(T), MAT.stone); cs.position.copy(at(3.4)); cs.position.y = 0; cs.rotation.copy(gate.rotation); root.add(cs);
+    const cs = mesh(merge(T), MAT.stone); cs.position.copy(cave.position); cs.rotation.copy(cave.rotation); root.add(cs);
     queen = dragonModel('queen', 4); const qx = -15.5, qz = -12.6, qy = height(qx, qz) + .6; queen.root.position.set(qx, qy, qz); queen.root.rotation.y = .7; queen.root.scale.setScalar(1.35); root.add(queen.root);
     const R0 = [P(G_.cyl, dk, V(0, -.6, 0), V(2.1, 1.3, 2.1))]; for (const [x, z] of [[-1.9, 1.3], [1.9, 1.3], [-1.9, -1.5], [1.9, -1.5]]) { R0.push(P(G_.cyl, 0x3c4152, V(x, .8, z), V(.12, 2.8, .12))); for (let i = 0; i < 9; i++) { const k = i / 8, p = V(x, 2, z).lerp(V(x * .28, .9, z * .3), k); p.y -= Math.sin(k * Math.PI) * .35; R0.push(P(new THREE.TorusGeometry(.12, .035, 6, 12), 0x9aa3ad, p, 1, [i % 2 * 1.57, .5, 0])); } }
     const rm = mesh(merge(R0)); rm.position.set(qx, qy, qz); root.add(rm);
   }
 
-  return { root, map, len, grass, mask, queen, at, height, perches, pools, nest, eggs,
+  return { root, map, len, torches, grass, mask, queen, at, height, perches, pools, nest, eggs,
     dispose() { root.traverse(o => { if (o.geometry && o.geometry !== EGG) o.geometry.dispose(); }); mask.dispose(); groundMat.dispose(); pm.dispose(); } };
 }
 const GRASS = objectMaterial({ side: THREE.DoubleSide, roughness: .9, envMapIntensity: .3 }, '.28');

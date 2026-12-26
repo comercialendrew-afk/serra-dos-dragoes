@@ -7,12 +7,12 @@ const Snd = (() => {
     freeze: [3, .52, .28, .09, 4], trec: [7, .55, .14, .06, 6], shatter: [3, .6, .32, .08, 4], boot: [6, .3, .1, .03, 8], patter: [4, .17, .06, .04, 5], bone: [4, .24, .1, .05, 5], stomp: [3, .42, .24, .08, 4], clang: [5, .3, .28, .1, 4], axe: [5, .36, .2, .09, 4], club: [3, .45, .18, .12, 3],
     yelpSmall: [5, .34, .18, .12, 3], yelpMan: [5, .36, .2, .14, 3], yelpBig: [3, .55, .28, .25, 2], crumble: [3, .65, .28, .2, 2], horn: [1, .8, .55, .5, 2], plasma: [3, .6, .3, .08, 3], boom: [3, .7, .4, .08, 5], zap: [4, .5, .25, .06, 5], charge: [2, .3, .2, .1, 3], roarNight: [3, .8, .5, .3, 2], roarThunder: [3, .9, .5, .3, 2], coin: [3, .16, .06, .06, 4],
     // dor por elemento e porte (Small, Man, Big), choque e ignição
-    ...Object.fromEntries(['burn', 'cold', 'sick', 'shock'].flatMap(k => [['Small', .36], ['Man', .4], ['Big', .55]].map(([z, v]) => [k + z, [3, v * (k === 'cold' ? .85 : 1), .2, .16, 3]]))), buzz: [4, .42, .16, .09, 4], ignite: [3, .4, .18, .12, 3], up: [1, .42, .2, .1, 3], egg: [1, .5, .25, .2, 2], save: [1, .46, .25, .2, 2], heal: [1, .22, .25, .3, 2],
+    ...Object.fromEntries(['burn', 'cold', 'sick', 'shock'].flatMap(k => [['Small', .85], ['Man', .92], ['Big', 1.05]].map(([z, v]) => [k + z, [3, v, .16, .14, 4]]))), dieSmall: [4, 1, .24, .06, 4], dieMan: [4, 1.05, .26, .06, 4], dieBig: [3, 1.2, .34, .15, 3], buzz: [4, .8, .16, .09, 4], ignite: [3, .6, .18, .12, 3], up: [1, .42, .2, .1, 3], egg: [1, .5, .25, .2, 2], save: [1, .46, .25, .2, 2], heal: [1, .22, .25, .3, 2],
   };
   const LOOPS = { burnLoop: 9, acidLoop: 9, ambSerra: 13.3, ambPico: 13.3, ambCratera: 13.3, ambPantano: 13.3 }; // duração do trecho que se repete
   // Grupos com volume próprio no painel de som
   const GROUPS = { geral: 'Volume geral', musica: 'Música', dragoes: 'Dragões', invasores: 'Invasores', efeitos: 'Fogo, gelo e veneno', ambiente: 'Ambiente do mapa', avisos: 'Moedas e avisos' };
-  const OF = {}; for (const [g, l] of Object.entries({ dragoes: 'fire ice poison roarFire roarPoison roarIce growl flap land plasma boom zap charge roarNight roarThunder', invasores: 'boot patter bone stomp clang axe club yelpSmall yelpMan yelpBig crumble heal burnSmall burnMan burnBig coldSmall coldMan coldBig sickSmall sickMan sickBig shockSmall shockMan shockBig', efeitos: 'buzz ignite splat freeze trec shatter burnLoop acidLoop', ambiente: 'ambSerra ambPico ambCratera ambPantano', avisos: 'horn coin up egg save' })) for (const n of l.split(' ')) OF[n] = g;
+  const OF = {}; for (const [g, l] of Object.entries({ dragoes: 'fire ice poison roarFire roarPoison roarIce growl flap land plasma boom zap charge roarNight roarThunder', invasores: 'boot patter bone stomp clang axe club yelpSmall yelpMan yelpBig crumble heal burnSmall burnMan burnBig coldSmall coldMan coldBig sickSmall sickMan sickBig shockSmall shockMan shockBig dieSmall dieMan dieBig', efeitos: 'buzz ignite splat freeze trec shatter burnLoop acidLoop', ambiente: 'ambSerra ambPico ambCratera ambPantano', avisos: 'horn coin up egg save' })) for (const n of l.split(' ')) OF[n] = g;
   const mix = { geral: .8, musica: .6, dragoes: 1, invasores: 1, efeitos: 1, ambiente: 1, avisos: 1 }, off = {}, lvl = g => off[g] ? 0 : mix[g];
   let ac, master, world, dry, wet, music, duck, total = 0, bad = 0; const file = {}, buf = {}, last = {}, live = {}, prev = {}, loops = {}, todo = [];
   // Baixa em segundo plano, primeiro uma variação de cada; decodifica depois do primeiro toque
@@ -96,4 +96,10 @@ const CRY = { goblin: 'yelpSmall', shaman: 'yelpSmall', skeleton: 'bone', soldie
 // Dor contínua: cada invasor geme do jeito do elemento que o atinge; esqueleto chacoalha e golem racha
 const PORTE = { goblin: 'Small', shaman: 'Small', soldier: 'Man', salaman: 'Man', yeti: 'Big', ogre: 'Big', hunter: 'Big', gking: 'Big', icegiant: 'Big', salalord: 'Big' };
 const moan = (e, kind, vol = 1) => { const z = PORTE[e.type]; if (z) Snd.play(kind + z, e, { vol, rate: e.def.boss ? .8 : 1 }); else Snd.play(CRY[e.type], e, { vol: vol * (e.type === 'golem' ? .4 : 1.1), rate: kind === 'shock' ? 1.35 : 1 }); };
+// Grito de morte: voz longa que cai, somada ao som do elemento que matou
+const die = e => {
+  const z = PORTE[e.type], el = e.freezeT > 0 ? 'cold' : e.shockT > 0 ? 'shock' : e.burnT > 0 ? 'burn' : e.poison.size ? 'sick' : null, r = e.def.boss ? .72 : 1;
+  if (el === 'cold') Snd.play('shatter', e, { vol: 1.3 }); if (el === 'shock') Snd.play('buzz', e, { vol: 1.1 }); if (el === 'burn') Snd.play('ignite', e, { vol: .9 });
+  if (z) { Snd.play('die' + z, e, { vol: e.def.boss ? 1.4 : 1, rate: r }); if (el === 'sick') Snd.play('sick' + z, e, { delay: .25, vol: .8, rate: r }); } else cry(e, 2.4, .85);
+};
 const cry = (e, vol = 1, rate = 1) => Snd.play(CRY[e.type], e, { vol, rate });
