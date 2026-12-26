@@ -7,7 +7,8 @@ const Snd = (() => {
     freeze: [3, .52, .28, .09, 4], trec: [7, .55, .14, .06, 6], shatter: [3, .6, .32, .08, 4], boot: [6, .3, .1, .03, 8], patter: [4, .17, .06, .04, 5], bone: [4, .24, .1, .05, 5], stomp: [3, .42, .24, .08, 4], clang: [5, .3, .28, .1, 4], axe: [5, .36, .2, .09, 4], club: [3, .45, .18, .12, 3],
     yelpSmall: [5, .34, .18, .12, 3], yelpMan: [5, .36, .2, .14, 3], yelpBig: [3, .55, .28, .25, 2], crumble: [3, .65, .28, .2, 2], horn: [1, .8, .55, .5, 2], plasma: [3, .6, .3, .08, 3], boom: [3, .7, .4, .08, 5], zap: [4, .5, .25, .06, 5], charge: [2, .3, .2, .1, 3], roarNight: [3, .8, .5, .3, 2], roarThunder: [3, .9, .5, .3, 2], coin: [3, .16, .06, .06, 4],
     // dor por elemento e porte (Small, Man, Big), choque e ignição
-    ...Object.fromEntries(['burn', 'cold', 'sick', 'shock'].flatMap(k => [['Small', .85], ['Man', .92], ['Big', 1.05]].map(([z, v]) => [k + z, [3, v, .16, .14, 4]]))), dieSmall: [4, 1, .24, .06, 4], dieMan: [4, 1.05, .26, .06, 4], dieBig: [3, 1.2, .34, .15, 3], buzz: [4, .8, .16, .09, 4], ignite: [3, .6, .18, .12, 3], up: [1, .42, .2, .1, 3], egg: [1, .5, .25, .2, 2], save: [1, .46, .25, .2, 2], heal: [1, .22, .25, .3, 2],
+...Object.fromEntries(Object.entries({ burn: [4, 6, 4], cold: [3, 4, 3], sick: [3, 4, 3], shock: [4, 6, 3], die: [5, 8, 5] }).flatMap(([k, n]) => ['Small', 'Man', 'Big'].map((z, i) => [k + z, [n[i], (k === 'die' ? .95 : k === 'cold' || k === 'sick' ? .6 : .72) * [.85, 1, 1.1][i], .22, .12, k === 'die' ? 4 : 3]]))),
+    buzz: [4, .8, .16, .09, 4], ignite: [3, .6, .18, .12, 3], up: [1, .42, .2, .1, 3], egg: [1, .5, .25, .2, 2], save: [1, .46, .25, .2, 2], heal: [1, .22, .25, .3, 2],
   };
   const LOOPS = { burnLoop: 9, acidLoop: 9, ambSerra: 13.3, ambPico: 13.3, ambCratera: 13.3, ambPantano: 13.3 }; // duração do trecho que se repete
   // Grupos com volume próprio no painel de som

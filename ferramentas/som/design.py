@@ -135,12 +135,7 @@ for i in range(3):
 for i in range(5):
     save('clang',i,fade(comp(mix((sh(L(IM+f'impactPlate_heavy_00{i}'),1),1,0),(sh(L(OG+'clang-4'),R.uniform(-3,4)),.8,0),(sh(L(OG+f'clang-{i%3+1}'),R.uniform(3,8))[:int(.9*SR)],.3,.002),(sh(L(IM+f'impactMetal_heavy_00{i}'),R.uniform(-2,3)),.35,0),d=.95)),.001,.4),.22)
     save('axe',i,fade(comp(mix((sh(L(OG+f'wood_chop-{[2,3,4,5,2][i]}'),R.uniform(-3,1)),1,0),(sh(L(OG+f'hammer-{i+1}'),R.uniform(-1,3)),.75,.006),(sh(L(IM+f'impactMetal_medium_00{i}'),R.uniform(0,4)),.3,.004),(sh(L(OG+f'wood_chop-{[4,5,2,3,5][i]}'),-1),.45,R.uniform(.12,.16)),d=.5)),.001,.12),.22)
-V=[('zombie-5',7,.55),('zombie-3',8,.6),('pig3',1,.5),('zombie-5',10,.5),('pig4',2,.45)]
-for i,(n,s,d) in enumerate(V):
-    a=L(FS+f'pig-{n[3]}') if n[:3]=='pig' else L(OG+n); a=sh(a,s)[:int(d*SR)]; a=eq(a,lo=250); save('yelpSmall',i,fade(eq(comp(a),pts=[(20,0),(1500,2),(4000,1)]),.008,.18),.21)
-for i,(f,s,d) in enumerate([(FS+'gasp-2',-6,.75),(OG+'zombie-5',2,.6),(FS+'gasp-1',-5,.6),(OG+'zombie-3',2.5,.65),(FS+'gasp-2',-4,.65)]):
-    save('yelpMan',i,fade(eq(comp(sat(sh(L(f),s)[:int(d*SR)],1.3)),lo=110,pts=[(20,0),(700,1),(2500,2),(9000,-1)]),.008,.2),.21)
-for i,(n,s) in enumerate([(2,-4),(4,-5),(3,-6)]): save('yelpBig',i,fade(eq(comp(sat(mix((sh(L(OG+f'zombie-{n}'),s)[:int(1.2*SR)],1,0),(eq(sh(L(OG+f'roar-{[4,5,4][i]}'),-3),hi=1500),.5,0)),1.6)),lo=50),.01,.4),.25)
+# yelpSmall, yelpMan e yelpBig: ver design4.py (vozes reais)
 
 # ---- avisos ----
 t=L(FS+'trumpet-1')[:int(1.6*SR)]; hn=lambda s,d:fade(eq(sh(t,s)[:int(d*SR)],lo=60,hi=1500),.06,.35)

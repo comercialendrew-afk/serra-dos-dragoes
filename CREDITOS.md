@@ -3,6 +3,7 @@
 - Three.js 0.160.0 (licença MIT), carregado de cdn.jsdelivr.net.
 - Trilha sonora original, composta em `ferramentas/som/compose.py` e gravada com o banco FluidR3 GM, de Frank Wen (licença MIT).
 - Efeitos montados com gravações declaradas CC0 dos pacotes npm `game-sound-effects` (Kenney, OpenGameArt, Freesound/FSD50K) e `@fastmotion/sfx` (SFX Kit da Wyzowl).
+- Vozes de dor e morte (gravações CC0 do OpenGameArt, preparadas em `ferramentas/som/design4.py`): "Male Grunt/Yelling sounds", de HaelDB (https://opengameart.org/content/male-gruntyelling-sounds); "Goblins Sound Pack", de artisticdude (https://opengameart.org/content/goblins-sound-pack); "Monster Sound Effects Pack", de Ogrebane (https://opengameart.org/content/monster-sound-effects-pack).
 
 ## Gravações usadas
 
@@ -26,8 +27,6 @@
 - `game-sound-effects/package/public/sounds/casino-audio/die-throw-3.mp3`
 - `game-sound-effects/package/public/sounds/freesound/frying_sizzle-1.mp3`
 - `game-sound-effects/package/public/sounds/freesound/frying_sizzle-4.mp3`
-- `game-sound-effects/package/public/sounds/freesound/gasp-1.mp3`
-- `game-sound-effects/package/public/sounds/freesound/gasp-2.mp3`
 - `game-sound-effects/package/public/sounds/freesound/matchstick-1.mp3`
 - `game-sound-effects/package/public/sounds/freesound/matchstick-2.mp3`
 - `game-sound-effects/package/public/sounds/freesound/matchstick-3.mp3`
@@ -211,5 +210,4 @@
 - `game-sound-effects/package/public/sounds/freesound/bee-3.mp3`
 - `game-sound-effects/package/public/sounds/freesound/burp-1.mp3`
 - `game-sound-effects/package/public/sounds/freesound/burp-3.mp3`
-- `game-sound-effects/package/public/sounds/opengameart/scream-1.mp3`
 - `game-sound-effects/package/public/sounds/opengameart/whoosh-1.mp3`

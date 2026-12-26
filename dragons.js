@@ -15,7 +15,7 @@ SKIN.queen = { horn: 0xffe08a, eye: 0x7af0ff, glow: 0xffd890, rough: .3, kind: 0
 SKIN.twin.forms = SKIN.twin.forms || SKIN.fire.forms.map((f, i) => f.map((c, k) => C3(c).lerp(C3(SKIN.ice.forms[i][k]), .5).getHex()));
 // Traços que mudam a cada forma: quanto maior, mais imponente
 const FORM = {
-  head: [1.38, 1.16, 1.04, 1.02, 1.05], eye: [1.6, 1.3, 1.05, .95, .95], neck: [.72, .9, 1, 1.08, 1.14], bulk: [.94, .96, 1.02, 1.08, 1.15], wing: [.62, .84, 1.06, 1.24, 1.42],
+  head: [1.38, 1.16, 1.04, 1.02, 1.05], eye: [1.6, 1.3, 1.05, .95, .95], neck: [.72, .9, 1, 1.08, 1.14], bulk: [.94, .96, 1.02, 1.08, 1.15], wing: [.68, .85, 1, 1.09, 1.17],
   teeth: [1, 2, 4, 6, 7], horn: [.14, .32, .5, .68, .82], glow: [0, 0, .22, .7, 1.25],
 };
 /* Anatomia. H: altura do corpo; lift: quanto o peito se ergue; trunk: [largura, altura] em quadril, lombo, meio, peito e ombro;

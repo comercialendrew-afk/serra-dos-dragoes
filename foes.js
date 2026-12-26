@@ -123,13 +123,13 @@ function enemyParts(type, tier) {
     if (king === 'lich') { arm.length = 0; arm.push(tube([V(0, -.8, .1), V(.012, -.2, .12), V(0, .5, .1)], [.02, .026, .024], 0x3a2a20, 12, 8), ...two(s => horn(V(.02 * s, .48, .1), V(s, .5, 0).normalize(), .2, .026, 0xeee6d2, V(-s * 1.2, 1.4, 0))), blade(CRYSTAL, V(0, .52, .1), V(0, .92, .1), .075, .075, 0x8affd0, V(0, 0, 1), 2)); }
   }
   o.body = shade(merge(T), true); { // cabeça maior: o rosto precisa ser lido de longe
-    const y0 = { goblin: .66, shaman: .66, yeti: .97, ogre: 1.12, golem: 1.36 }[type] ?? .87, k = { golem: 1.15, yeti: 1.2, ogre: 1.28 }[type] ?? 1.32, p = o.body.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 - .04 && Math.abs(p.getX(i)) < .62 && p.getZ(i) > -.3) { const q = 1 + (k - 1) * smooth(y0 - .04, y0 + .06, y); p.setXYZ(i, p.getX(i) * q, y0 + (y - y0) * q, p.getZ(i) * q); } }
+    const y0 = { goblin: .66, shaman: .66, yeti: .97, ogre: 1.12, golem: 1.36 }[type] ?? .87, k = { golem: 1.05, yeti: 1.08, ogre: 1.14, goblin: 1.08, shaman: 1.08 }[type] ?? 1.12, p = o.body.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > y0 - .04 && Math.abs(p.getX(i)) < .62 && p.getZ(i) > -.3) { const q = 1 + (k - 1) * smooth(y0 - .04, y0 + .06, y); p.setXYZ(i, p.getX(i) * q, y0 + (y - y0) * q, p.getZ(i) * q); } }
   }
   o.legG = limb(o.legR, o.leg, o.legCol, [], true); o.armG = limb(o.armR, o.armL, o.armCol, arm); o.larmG = limb(o.armR, o.armL, o.armCol, larm);
   return geoCache[key] = o;
 }
-// Porte em campo: as tropas pequenas são ampliadas para aparecerem bem na câmera normal
-const BIG = { goblin: 1.5, shaman: 1.5, soldier: 1.48, skeleton: 1.48, salaman: 1.42, yeti: 1.34, ogre: 1.2, golem: 1.14, hunter: 1.1 };
+// Porte em campo: uma escala só para todos (goblin < soldado < yeti < ogro < golem), um pouco acima do real para aparecer bem
+const BIG = { goblin: 1.2, shaman: 1.24, soldier: 1.3, skeleton: 1.28, salaman: 1.3, yeti: 1.3, ogre: 1.26, golem: 1.2, hunter: 1.2 };
 const INK = new THREE.MeshBasicMaterial({ color: 0x140a10, side: THREE.BackSide }); // contorno escuro que destaca o personagem do chão
 INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normalize(normal)*.017;').replace('#include <common>', '#include <common>\n#ifndef USE_ENVMAP\n#endif'); };
 function enemyModel(type, tier) {

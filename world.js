@@ -34,8 +34,10 @@ function buildWorld(map) {
     cand.push({ x, z, cover: pts.filter(p => Math.hypot(p.x - x, p.z - z) < 6).length });
   }
   cand.sort((a, b) => b.cover - a.cover);
-  const perches = [];
-  for (const c of cand) if (perches.length < 11 && perches.every(p => Math.hypot(p.x - c.x, p.z - c.z) > 4.7)) perches.push(c);
+  const was = []; for (const c of cand) if (was.length < 11 && was.every(p => Math.hypot(p.x - c.x, p.z - c.z) > 4.7)) was.push(c); // disposição antiga, para partidas salvas
+  // Poucas pedras, proporcionais ao trajeto e bem espalhadas
+  const many = Math.max(map.id === 'fortaleza' ? 7 : 5, Math.min(8, Math.round(len / 11.5))), perches = [];
+  for (let gap = 7.6; perches.length < many && gap > 4.6; gap -= .4) for (const c of cand) if (perches.length < many && perches.every(p => Math.hypot(p.x - c.x, p.z - c.z) > gap)) perches.push({ ...c });
 
   const pools = [];
   for (let k = 0; k < 900 && pools.length < 7; k++) {
@@ -109,21 +111,42 @@ function buildWorld(map) {
   const RC = C3(rockCol), moss = C3(map.col.low), tc = C3(0), rockTone = (x, y) => tc.copy(RC).multiplyScalar(.75 + .35 * smooth(-1.4, .4, y)).lerp(moss, map.hotPool ? 0 : smooth(.1, .4, y) * .35);
   // Pedra de pouso: laje irregular, de topo plano e claro, com contorno aceso no próprio formato da rocha
   const slabC = C3(rockCol).lerp(C3(map.id === 'pico' ? 0x3f4d66 : 0xe9dcc2), map.id === 'pico' ? .62 : .5), cliff = C3(rockCol).multiplyScalar(.72);
-  const slab = sd => {
-    const ro = a => 1.42 * (1 + .1 * Math.sin(a * 2 + sd) + .075 * Math.sin(a * 3 + sd * 2.3) + .035 * Math.sin(a * 5 + sd * 4)), prof = [[0, .02], [.45, .03], [.8, .02], [.93, -.01], [1, -.09], [1.03, -.24], [.97, -.42], [1.07, -.62], [1.04, -.9], [1.2, -1.3], [1.32, -1.9]], n = 56, pos = [], uv = [], idx = [];
-    prof.forEach(([r, y], i) => { for (let j = 0; j <= n; j++) { const a = j / n * Math.PI * 2, k = ro(a) * r * (1 + (i > 4 ? .035 * Math.sin(a * 7 + i * 1.7 + sd) : 0)); pos.push(Math.cos(a) * k, y + (i > 3 ? .05 * Math.sin(a * 3 + sd + i) : 0), Math.sin(a) * k); uv.push(0, 0); } });
+  const snow0 = map.id === 'pico';
+  // Oito feitios de rocha. o = contorno [raio, ondas 2, 3, 5]; prof = perfil [raio, altura]; up = quanto sobe; t = tom
+  const LIP = [[0, .02], [.45, .03], [.8, .02], [.93, -.01], [1, -.09]], KIND = [
+    { o: [1.5, .13, .05, .03], prof: [[1.04, -.26], [.98, -.44], [1.1, -.66], [1.06, -.95], [1.24, -1.4], [1.36, -2.4]], up: 0, t: 1, c: 0x7f9a52, x: 'moss' }, // laje larga
+    { o: [1.3, .04, .06, .02], prof: [[1.02, -.3], [.9, -.38], [.92, -.72], [1.06, -.8], [1.08, -1.12], [.95, -1.22], [1, -1.6], [1.2, -1.75], [1.28, -3]], up: .75, t: .88, c: 0xc98f5e, x: 'strata' }, // pilar em camadas
+    { o: [1.46, .05, .13, .02], prof: [[1.04, -.2], [.94, -.42], [.68, -.72], [.6, -1], [.7, -1.3], [1, -1.6], [1.2, -2.6]], up: .55, t: 1.1, c: 0xd8c7a0, x: 'roots' }, // cogumelo de pedra
+    { o: [1.34, .08, .03, .07], prof: [[1.06, -.24], [1.12, -.6], [1.16, -1], [1.26, -1.5], [1.4, -2.6]], up: .3, t: .72, c: 0x5d6878, x: 'crystal' }, // rocha escura com cristais
+    { o: [1.4, .2, .02, .02], prof: [[1.05, -.22], [1.1, -.5], [1.02, -.9], [1.2, -1.4], [1.32, -2.4]], up: .15, t: 1.04, c: 0xb3a58c, x: 'steps' }, // comprida, com degraus
+    { o: [1.36, 0, .01, .01], prof: [[1.04, -.12], [1.04, -.26], [.9, -.34], [.88, -.95], [1, -1.05], [1.12, -1.12], [1.14, -1.5], [1.2, -2.6]], up: .5, t: 1.16, c: 0xd9d6cc, x: 'runes' }, // pedestal antigo com runas acesas
+    { o: [1.42, .07, .16, .03], prof: [[1.08, -.3], [1.2, -.65], [1.24, -1], [1.2, -1.5], [1.3, -2.4]], up: .05, t: .94, c: 0x94806c, x: 'boulders' }, // amontoado de matacões
+    { o: [1.4, .1, .09, .05], prof: [[1.03, -.2], [.92, -.5], [1, -.85], [.9, -1.15], [1.14, -1.6], [1.26, -2.7]], up: .4, t: .82, c: 0x8b8f86, x: 'bones' }, // com ossada antiga
+  ];
+  const slab = (kd, sd) => {
+    const { o, prof: PR, t: tn, x: ex } = KIND[kd], ro = a => o[0] * (1 + o[1] * Math.sin(a * 2 + sd) + o[2] * Math.sin(a * 3 + sd * 2.3) + o[3] * Math.sin(a * 5 + sd * 4)), prof = [...LIP, ...PR], n = 64, pos = [], uv = [], idx = [], rough = ex === 'runes' ? .15 : 1;
+    prof.forEach(([r, y], i) => { for (let j = 0; j <= n; j++) { const a = j / n * Math.PI * 2, k = ro(a) * r * (1 + (i > 4 ? rough * (.05 * Math.sin(a * 7 + i * 1.7 + sd) + .07 * (fbm(Math.cos(a) * 1.6 + sd, Math.sin(a) * 1.6 + y * 1.4) - .5)) : 0)); pos.push(Math.cos(a) * k, y + (i > 4 ? rough * .07 * Math.sin(a * 3 + sd + i) : 0), Math.sin(a) * k); uv.push(0, 0); } });
     for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < n; j++) { const p = i * (n + 1) + j, q = p + n + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); weld(g);
-    const parts = [paint(g, (x, y, z) => { const top = smooth(-.2, -.02, y); return tc.copy(cliff).multiplyScalar(.8 + .3 * Math.sin(y * 9 + sd) * .5 + .25 * smooth(-1.4, 0, y)).lerp(slabC, top).multiplyScalar(top > .9 ? .94 + .12 * smooth(.2, 1.1, Math.hypot(x, z)) : 1); })];
-    for (let i = 0; i < 6; i++) { const a = sd * 3 + i * 1.05 + (i % 2) * .3, r = ro(a) * 1.16, k = .22 + ((i * 7 + sd * 3) % 4) * .07; parts.push(P(G_.rock, (x, y) => tc.copy(cliff).lerp(moss, map.hotPool ? 0 : smooth(-.7, -.35, y) * .4), V(Math.cos(a) * r, -.72, Math.sin(a) * r), V(k * 1.2, k, k), [i, a, 0])); }
-    const line = (k, r, y) => tube(Array.from({ length: 41 }, (_, i) => { const a = i / 40 * Math.PI * 2; return V(Math.cos(a) * ro(a) * k, y, Math.sin(a) * ro(a) * k); }), [r, r], 0xffffff, 120, 7);
-    const fp = []; for (let i = 0; i < 48; i++) for (const j of [0, i + 1, i]) { if (j === 0) fp.push(0, 0, 0); else { const a = j / 48 * Math.PI * 2; fp.push(Math.cos(a) * ro(a) * .9, 0, Math.sin(a) * ro(a) * .9); } } const fill = new THREE.BufferGeometry(); fill.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
-    return { rock: merge(parts), line: line(.93, .05, .05), fill };
+    const cl = C3(cliff).multiplyScalar(tn), topC = C3(slabC).lerp(C3(KIND[kd].c), snow0 ? .5 : .7), veg = snow0 ? C3(0xf4f9fd) : map.hotPool ? C3(0x3a2228) : moss, band = ex === 'strata' ? .34 : .1;
+    const wall = (x, y, z) => tc.copy(cl).multiplyScalar(.82 + band * Math.sin(y * (ex === 'strata' ? 13 : 8) + sd + x) + .28 * smooth(-1.5, 0, y)).lerp(veg, (ex === 'moss' || snow0 ? .75 : .25) * smooth(.5, .68, fbm(x * 1.1 + sd, z * 1.1 + y * .8)));
+    const parts = [paint(g, (x, y, z) => { const top = smooth(-.2, -.02, y); wall(x, y, z).lerp(topC, top); return top > .9 ? tc.multiplyScalar(.92 + .14 * smooth(.2, 1.1, Math.hypot(x, z))) : tc; })], glow = [];
+    const at2 = (a, k, y) => V(Math.cos(a) * ro(a) * k, y, Math.sin(a) * ro(a) * k), rock = (a, k, y, s, sy = 1) => parts.push(P(G_.rock, wall, at2(a, k, y), V(s * 1.15, s * sy, s), [a * 3, a, s * 5]));
+    const nB = { boulders: 11, steps: 4, moss: 6, runes: 2, roots: 4 }[ex] ?? 5; for (let i = 0; i < nB; i++) rock(sd * 3 + i * 6.283 / nB + (i % 3) * .2, ex === 'boulders' ? 1.12 + (i % 2) * .22 : 1.22, ex === 'boulders' ? -.5 - (i % 3) * .28 : -.95, (ex === 'boulders' ? .42 : .24) + ((i * 7 + kd) % 4) * .07);
+    if (ex === 'steps') for (let i = 0; i < 3; i++) parts.push(P(G_.rock, (x, y, z) => wall(x, y, z).lerp(topC, .3), at2(sd + i * .16, 1.2 + i * .26, -.42 - i * .3), V(.58 - i * .05, .2, .46), [0, -sd - i * .16, 0]));
+    if (ex === 'crystal') for (let i = 0; i < 9; i++) { const a = sd + (i % 3) * 2.1 + i * .13, b = at2(a, 1.06, -.75 + (i % 2) * .15), l = .45 + (i * 5 % 4) * .16, c = map.hotPool ? [0xc4380a, 0xffc04a] : snow0 ? [0x5aa8dc, 0xf0fcff] : map.id === 'pantano' ? [0x3f7a2a, 0xc8ff6a] : map.id === 'fortaleza' ? [0x4a2a8a, 0xb89aff] : [0x2f8f9a, 0x9af4e8]; glow.push(blade(CRYSTAL, b, b.clone().add(V(Math.cos(a + i) * .16 + Math.cos(a) * .28, l, Math.sin(a + i) * .16 + Math.sin(a) * .28)), .1, .1, c, V(0, 0, 1), 3)); }
+    if (ex === 'runes') for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, f = (y0, y1, d0, d1) => glow.push(rod(at2(a + d0, .915, y0), at2(a + d1, .915, y1), .022, .022, 0x4fe0c0)); f(-.45, -.85, 0, 0); if (i % 3 === 0) { f(-.5, -.62, 0, .12); f(-.62, -.74, .12, 0); } else if (i % 3 === 1) { f(-.45, -.6, 0, .13); f(-.66, -.82, 0, .13); } else { f(-.65, -.48, -.1, 0); f(-.65, -.48, .1, 0); } }
+    if (ex === 'roots') for (let i = 0; i < 7; i++) { const a = sd + i * .9; glow.push(tube([at2(a, .98, -.12), at2(a + .1, 1.04, -.4), at2(a + .22, .76, -.85), at2(a + .1, 1.1, -1.55)], [.03, .06, .05, .035], map.hotPool ? 0x2a1a1c : 0x5d4030, 10, 6)); }
+    if (ex === 'bones') { const b = 0xe4dcc4; for (let i = 0; i < 5; i++) { const a = sd + .3 + i * .2; glow.push(tube([at2(a, 1.02, -.9), at2(a, 1.42, -.62), at2(a, 1.36, -.2), at2(a, 1.1, .02)].map(p => p), [.05, .05, .04, .008], b, 10, 7)); } glow.push(P(G_.ball2, b, at2(sd - .25, 1.26, -.72), V(.24, .2, .28), [0, -sd, 0]), ...[-1, 1].map(k => P(G_.ball, 0x1c1014, at2(sd - .25 + k * .07, 1.42, -.68), .055)), ...[-1, 1].flatMap(k => horn(at2(sd - .25 + k * .1, 1.26, -.6), V(k * .4, .8, 0).normalize(), .3, .05, b))); }
+    if (ex === 'moss' && !snow0 && !map.hotPool) for (let i = 0; i < 26; i++) { const a = i * 2.4, b = at2(a, 1.02, -.2 - (i % 3) * .07); glow.push(blade(TUFT, b, b.clone().add(V(Math.cos(a) * .16, -.2 - (i % 4) * .06, Math.sin(a) * .16)), .04, .012, [0x4a7030, 0xa8cc5a], V(0, 1, 0), 0)); }
+    const line = tube(Array.from({ length: 41 }, (_, i) => at2(i / 40 * Math.PI * 2, .93, .05)), [.05, .05], 0xffffff, 120, 7);
+    const fp = []; for (let i = 0; i < 48; i++) for (const j of [0, i + 1, i]) { if (j === 0) fp.push(0, 0, 0); else fp.push(...at2(j / 48 * Math.PI * 2, .9, 0).toArray()); } const fill = new THREE.BufferGeometry(); fill.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
+    return { rock: merge(parts), line, fill, extra: glow.length ? merge(glow) : null };
   };
-  const slabs = [1.3, 2.9, 4.4, 5.7].map(slab);
+  const k0 = seed + map.pts.length; // cada fase começa por um feitio, e nenhuma pedra se repete no mapa
   perches.forEach((q, i) => {
-    q.y = Math.max(height(q.x, q.z) + .72, ...Array.from({ length: 12 }, (_, k) => height(q.x + Math.cos(k * .5236) * 1.35, q.z + Math.sin(k * .5236) * 1.35) + .22)); const g = new THREE.Group(), v = slabs[i % 4]; g.position.set(q.x, q.y, q.z); g.rotation.y = R() * 6;
-    const b = mesh(v.rock, MAT.stone); g.add(b);
+    const kd = (k0 + i * 3) % 8; q.y = KIND[kd].up + Math.max(height(q.x, q.z) + .72, ...Array.from({ length: 12 }, (_, k) => height(q.x + Math.cos(k * .5236) * 1.35, q.z + Math.sin(k * .5236) * 1.35) + .22)); const g = new THREE.Group(), v = slab(kd, 1.3 + i * 1.1); g.position.set(q.x, q.y, q.z); g.rotation.y = R() * 6;
+    const b = mesh(v.rock, MAT.stone); g.add(b); if (v.extra) g.add(mesh(v.extra, MAT.base));
     q.ring = new THREE.Mesh(v.line, new THREE.MeshBasicMaterial({ color: 0x4ff0d4 })); q.glow = new THREE.Mesh(v.fill, new THREE.MeshBasicMaterial({ color: 0x4ff0d4, transparent: true, opacity: .2, depthWrite: false })); q.glow.position.y = .075;
     q.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: MARK, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false, fog: false })); q.mark.renderOrder = 6; q.mark.scale.set(.058, .058, 1); q.mark.position.y = .95; q.ring.add(q.glow, q.mark); g.add(q.ring);
     root.add(g); q.group = g; q.dragon = null;
@@ -158,14 +181,14 @@ function buildWorld(map) {
     for (let t = 0; t < count * 12 && k < count; t++) {
       const x = R() * 72 - 38, z = R() * 50 - 28, y = height(x, z);
       if (s1 > .8 && Math.abs(x - nest.x) < 6 && z > nest.z - 2.5 && z < nest.z + 15) continue; // deixa o ninho à vista
-      if (y > 7.5 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < 1.9) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
+      if (y > 7.5 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < (s1 > .8 ? 2.5 : 1.9) || (s1 > .8 && Math.abs(p.x - x) < 1.9 && z > p.z && z - p.z < 4.6)) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
       const s = s0 + R() * (s1 - s0); q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, y - .05, z), q, V(s, s * (.85 + R() * .4), s)));
     }
     im.count = k; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im);
   };
-  if (map.prop === 'pine') scatter(pine(), snow ? 260 : 210, 2.4, .8, 1.5, MAT.tree);
-  if (map.id === 'serra') scatter(oak(), 80, 2.6, .8, 1.35, MAT.tree);
-  if (map.prop === 'mushroom') scatter(mushroom(), 150, 2.5, .6, 1.5, MAT.base);
+  if (map.prop === 'pine') scatter(pine(), snow ? 220 : 175, 2.7, 1.15, 2.05, MAT.tree);
+  if (map.id === 'serra') scatter(oak(), 62, 3, 1.2, 1.9, MAT.tree);
+  if (map.prop === 'mushroom') scatter(mushroom(), 130, 2.6, .6, 1.6, MAT.base);
   if (map.prop === 'spike') scatter(spire(), 230, 2.4, .7, 1.7, MAT.stone);
   scatter(merge([P(G_.rock, rockTone, V(0, .1, 0), V(.5, .36, .42)), P(G_.rock, rockTone, V(.42, .04, .2), V(.25, .2, .24), [0, 2, 0])]), 150, 1.75, .25, .78, MAT.stone);
 
@@ -253,7 +276,7 @@ function buildWorld(map) {
     const rm = mesh(merge(R0)); rm.position.set(qx, qy, qz); root.add(rm);
   }
 
-  return { root, map, len, torches, grass, mask, queen, at, height, perches, pools, nest, eggs,
+  return { root, map, len, torches, was, grass, mask, queen, at, height, perches, pools, nest, eggs,
     dispose() { root.traverse(o => { if (o.geometry && o.geometry !== EGG) o.geometry.dispose(); }); mask.dispose(); groundMat.dispose(); pm.dispose(); } };
 }
 const GRASS = objectMaterial({ side: THREE.DoubleSide, roughness: .9, envMapIntensity: .3 }, '.28');

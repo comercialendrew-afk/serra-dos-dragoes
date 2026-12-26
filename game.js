@@ -71,11 +71,15 @@ function startMap(map, save, phase) {
   Object.assign(S, { screen: 'game', wave: 0, gold: Math.round(ECON.start * DIFFS[S.diff].gold * (1 + Camp.perk('gold'))), purse: 0, nest: 10, lost: 0, running: false, endless: false, paused: false, over: false, time: 0 });
   if (save) {
     Object.assign(S, { wave: save.wave, gold: save.gold, lost: save.lost, nest: 10 - save.lost, endless: !!save.endless });
-    for (const d of save.dragons) if (world.perches[d.p]) { const x = placeDragon(world.perches[d.p], d.t); x.up = d.up.slice(); x.mode = d.m; x.spent = d.s; refreshDragon(x); }
+    for (const d of save.dragons) {
+      let p = world.perches[d.p]; if (save.v !== 2) { // partida salva quando havia mais pedras: vai para a livre mais próxima
+        const o = world.was[d.p]; p = o && world.perches.filter(q => !q.dragon).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0]; }
+      if (!p || p.dragon) { S.gold += d.s; continue; } // sem pedra livre: devolve o ouro
+      const x = placeDragon(p, d.t); x.up = d.up.slice(); x.mode = d.m; x.spent = d.s; refreshDragon(x); }
   }
   resetCamera(); syncEggs();
 }
-const snapshot = () => ({ map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
+const snapshot = () => ({ v: 2, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
 
 // ---------- dragões ----------
 const mapBonus = t => DRAGONS[t].elems.reduce((s, e) => s + (S.map.dragon[e] || 1), 0) / DRAGONS[t].elems.length;
@@ -95,7 +99,7 @@ function refreshDragon(d) {
     if (d.stage !== undefined) { FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, ELEM[d.type].color, 70, 5, 1, .6); shockwave(d.perch.x, d.perch.y + .2, d.perch.z, 4, ELEM[d.type].color); d.shout = true; UI.toast(`<b>${DRAGONS[d.type].name}: ${STAGES[d.st.stage]}</b>${d.st.stage === POWER_STAGE ? `Novo poder: ${POWERS[d.type].name}.` : d.st.stage === 4 ? 'Forma máxima. O poder recarrega mais rápido.' : 'Nova forma, mais dano.'}`, 3200); }
     d.stage = d.st.stage;
   }
-  d.size = sizeOf(d.up) * 1.2; d.show ??= d.size;
+  d.size = sizeOf(d.up) * .94; d.show ??= d.size;
 }
 function pathYaw(perch) { // direção do trecho de caminho mais próximo
   let best = 9, yaw = 0; for (let i = 0; i < world.len; i += .5) { const p = world.at(i), q = Math.hypot(p.x - perch.x, p.z - perch.z); if (q < best) { best = q; yaw = Math.atan2(p.x - perch.x, p.z - perch.z); } } return yaw;
@@ -368,7 +372,7 @@ function unstun(d) { if (d.cage) { scene.remove(d.cage); d.cage = null; Snd.play
 // Reações de dor: pain = [tipo, tempo até o próximo gemido]
 function ache(e, kind, wait = 0) { if (e.hp <= 0 || (e.ache === kind && e.acheT < 1.2)) return; e.ache = kind; e.acheT = wait; }
 function jolt(e, t) { if (e.hp <= 0 || e.imm.includes('thunder')) return; if (!(e.shockT > 0)) { Snd.play('buzz', e); moan(e, 'shock'); } e.shockT = Math.max(e.shockT || 0, t); }
-const EVERY = { burn: [1.1, 1.3], cold: [1.6, 1.8], sick: [1.5, 1.8] };
+const EVERY = { burn: [1.5, 1.8], cold: [2.4, 2.6], sick: [2.2, 2.4] };
 function suffer(e, dt, pois) { // geme enquanto o efeito dura; o corpo e as partículas acompanham
   const kind = e.freezeT > 0 ? null : e.burnT > 0 && !e.imm.includes('fire') ? 'burn' : pois ? 'sick' : e.slowT > 0 && !e.imm.includes('ice') ? 'cold' : null, h = e.model.height, at = (k, y) => ({ x: e.x + FX.r(k), y, z: e.z + FX.r(k) });
   if (kind && kind !== e.ache) { e.ache = kind; e.acheT = Math.random() * .5; } if (!kind && e.freezeT <= 0) e.ache = null;
@@ -517,7 +521,7 @@ function frame(t) {
   placeCamera(now); if (S.shake > 0 && !calm && S.screen === 'game' && !S.paused) { camera.position.x += FX.r(S.shake * .5); camera.position.y += FX.r(S.shake * .5); }
   for (const e of S.foes) e.bar.quaternion.copy(e.model.root.quaternion).invert().multiply(camera.quaternion);
   const sel = S.moving && S.hover && !S.hover.dragon ? S.hover : S.sel;
-  if (S.screen === 'game') for (const p of world.perches) if (!p.dragon) { const on = p === sel; const w = calm ? .5 : .5 + .5 * Math.sin(now * (S.moving ? 6 : 3) + p.x), t = S.running && !S.moving ? .55 : 1; p.ring.scale.setScalar(on ? 1.07 : 1 + w * .025); p.ring.material.color.set(on ? 0xffffff : 0x4ff0d4).multiplyScalar(on ? 1.5 : 1 + w * .7); p.glow.material.opacity = (on ? .5 : .16 + w * .16) * t; const k = .058 * (on ? 1.25 : 1) * (S.moving ? 1.15 : 1); p.mark.scale.set(k, k, 1); p.mark.position.y = .95 + (calm ? 0 : Math.sin(now * 2.4 + p.x) * .09); p.mark.material.opacity = t; }
+  if (S.screen === 'game') for (const p of world.perches) if (!p.dragon) { const on = p === sel; const w = calm ? .5 : .5 + .5 * Math.sin(now * (S.moving ? 6 : 3) + p.x), t = S.running && !S.moving ? .55 : 1; p.ring.scale.setScalar(on ? 1.07 : 1 + w * .025); p.ring.material.color.set(on ? 0xffffff : 0x4ff0d4).multiplyScalar(on ? 1.5 : 1 + w * .7); p.glow.material.opacity = (on ? .5 : .05 + w * .1) * t; const k = .058 * (on ? 1.25 : 1) * (S.moving ? 1.15 : 1); p.mark.scale.set(k, k, 1); p.mark.position.y = .95 + (calm ? 0 : Math.sin(now * 2.4 + p.x) * .09); p.mark.material.opacity = t; }
   const rr = sel && (S.moving ? S.moving.st.range : sel.dragon ? !sel.dragon.fly && sel.dragon.st.range : UI.hoverRange); rangeRing.visible = rangeFill.visible = !!rr;
   if (rr) for (const m of [rangeRing, rangeFill]) { m.position.set(sel.x, .6, sel.z); m.scale.setScalar(rr); }
   U.time.value = now; sky.position.copy(camera.position); UI.frame(real); Tut.tick(real); Snd.frame(real); if (Gfx.level && !S.paused) drift(real); if (S.view !== 'camp' || S.screen !== 'menu') draw();
