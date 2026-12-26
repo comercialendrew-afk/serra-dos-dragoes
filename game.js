@@ -14,7 +14,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let world, hero;
 const S = { screen: 'menu', map: MAPS[0], wave: 0, gold: 0, nest: 10, lost: 0, running: false, endless: false, speed: 1, paused: false, time: 0, queue: [], foes: [], dragons: [], shots: [], pools: [], sel: null, over: false, ground: [], fetch: 0, rescued: false };
 S.diff = 1; S.purse = 0; S.coins = []; S.kids = []; S.egg = null; S.spotted = []; S.phase = null; S.track = { max: 0, types: [], stage: 0, powers: 0, stolen: 0 };
-const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) / 5) * 5;
+const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) * (1 - Camp.nest('cume')) / 5) * 5;
 // Qualidade: começa no alto e desce sozinha se o aparelho não acompanhar
 const Gfx = {
   level: 2, auto: true, t: 0, n: 0, names: ['leve', 'médio', 'alto'],
@@ -48,27 +48,27 @@ function clearUnits() {
   for (const s of S.shots) scene.remove(s.mesh);
   for (const p of S.pools) scene.remove(p.mesh);
   if (hero) { dropModel(hero.root); hero = null; }
-  clearFx(); clearDead(); clearTale(); clearFest(); setQueen(null);
+  clearFx(); clearDead(); clearTale(); clearFest(); setQueen(null); clearSpikes(); clearHero(); clearMates();
   S.foes = []; S.dragons = []; S.shots = []; S.pools = []; S.queue = []; S.sel = null; S.moving = null; clearGround(); FX.clear();
 }
 function showMenu(map) {
   loadWorld(map); S.screen = 'menu'; S.running = false;
   const n = world.nest;
   if (S.kidsOn) { // Santuário: os filhotes dos ovos salvos brincam em volta do ninho
-    const T = TYPES.filter(Camp.has), N = Math.min(Gfx.level ? 7 : 4, Camp.saved() ? 1 + Math.floor(Camp.saved() / 9) : 0);
+    const T = TYPES.filter(Camp.has).reverse(), N = Math.min(Gfx.level ? 7 : 4, Camp.saved() ? 1 + Math.floor(Camp.saved() / 9) : 0);
     for (let i = 0; i < N; i++) { const m = dragonModel(T[i % T.length], i > 4 ? 1 : 0); m.root.scale.setScalar(.62 + (i % 3) * .08); scene.add(m.root); S.kids.push({ m, a: i * 2.4 + .4, r: 2.6 + (i % 3) * .75, t: i * 1.7, go: 0, wait: 1 + i * .7, dir: i % 2 ? 1 : -1 }); }
     world.eggs.forEach((e, i) => { e.visible = i < 3 + (Camp.data.eggs.length ? 0 : 4); });
   } else {
-    hero = dragonModel(S.show ? S.show.t : map.fav, S.show ? S.show.s : 3); hero.root.scale.setScalar(S.show ? 1.15 + S.show.s * .15 : 1.6);
-    hero.root.position.set(n.x - .6, Math.max(.2, world.height(n.x - .6, n.z - 3) * .7), n.z - 2.9); hero.root.rotation.y = .5; scene.add(hero.root);
+    hero = dragonModel(S.show ? S.show.t : map.fav, S.show ? S.show.s : 3, S.show && bondOf(S.show.t) >= 10); hero.root.scale.setScalar(S.show ? 1.15 + S.show.s * .15 : 1.6);
+    hero.root.position.set(n.x - .6, Math.max(.2, world.height(n.x - .6, n.z - 3) * .7), n.z - 2.9); hero.root.rotation.y = .5; scene.add(hero.root); if (S.show) showMates(S.show.t);
   }
   for (const p of world.perches) p.ring.visible = false;
 }
 const newTrack = () => ({ max: 0, types: [], stage: 0, powers: 0, stolen: 0 });
 function startMap(map, save, phase) {
-  if (save) S.diff = save.diff ?? 1; S.phase = phase || null; S.kidsOn = false;
+  if (save) S.diff = save.diff ?? 1; S.phase = phase || null; S.kidsOn = false; S.daily = phase && phase.daily || null;
   loadWorld(map); setQueen(S.phase); S.track = save && save.track ? { ...newTrack(), ...save.track } : newTrack();
-  Object.assign(S, { screen: 'game', wave: 0, gold: Math.round(ECON.start * DIFFS[S.diff].gold * (1 + Camp.perk('gold'))), purse: 0, nest: 10, lost: 0, running: false, endless: false, paused: false, over: false, time: 0, rescued: false });
+  Object.assign(S, { screen: 'game', wave: 0, gold: Math.round(ECON.start * DIFFS[S.diff].gold * (1 + Camp.perk('gold')) * (dayMod('poor') ? .75 : 1)), purse: 0, nest: 10, lost: 0, running: false, endless: false, paused: false, over: false, time: 0, rescued: false });
   if (save) {
     Object.assign(S, { wave: save.wave, gold: save.gold, lost: save.lost, nest: 10 - save.lost - (save.eggs || []).length, endless: !!save.endless, rescued: !!save.resc }); for (const q of save.eggs || []) addGround(q[0], q[1]);
     for (const d of save.dragons) {
@@ -77,25 +77,25 @@ function startMap(map, save, phase) {
       if (!p || p.dragon) { S.gold += d.s; continue; } // sem pedra livre: devolve o ouro
       const x = placeDragon(p, d.t); x.up = d.up.slice(); x.mode = d.m; x.spent = d.s; refreshDragon(x); }
   }
-  resetCamera(); syncEggs();
+  setHero(Camp.data.hero); resetCamera(); syncEggs();
 }
-const snapshot = () => ({ v: 2, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, eggs: S.ground.map(o => [+o.d.toFixed(2), +o.lane.toFixed(2)]), resc: S.rescued, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
+const snapshot = () => ({ v: 2, dy: S.daily || undefined, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, eggs: S.ground.map(o => [+o.d.toFixed(2), +o.lane.toFixed(2)]), resc: S.rescued, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
 
 // ---------- dragões ----------
 const mapBonus = t => DRAGONS[t].elems.reduce((s, e) => s + (S.map.dragon[e] || 1), 0) / DRAGONS[t].elems.length;
 function stats(type, up) {
   const D = DRAGONS[type], st = stageOf(up), bonus = mapBonus(type);
   return {
-    dmg: D.dmg * POWER[up[0]] * STAGE_BONUS[st] * bonus * (1 + Camp.perk('dmg')), range: (D.range + up[1] * .55) * (1 + Camp.perk('range')), area: D.area * (1 + up[1] * .2), targets: CROWD[up[2]], stage: st, rate: D.rate,
+    dmg: D.dmg * POWER[up[0]] * STAGE_BONUS[st] * bonus * (1 + Camp.perk('dmg')) * (1 + bondOf(type) * .02), range: (D.range + up[1] * .55) * (1 + Camp.perk('range')), area: D.area * (1 + up[1] * .2), targets: CROWD[up[2]] + (type === 'thunder' && bondOf(type) >= 5 ? 2 : 0), stage: st, rate: D.rate * (type === 'twin' && bondOf(type) >= 5 ? .88 : 1),
     burn: (D.burn || 0) * POWER[up[0]] * bonus, slow: Math.min(.75, (D.slow || 0) + up[0] * .05), freeze: (D.freeze || 0) * bonus + up[0] * .05,
   };
 }
 const sizeOf = up => .7 + (up[0] + up[1] + up[2]) * .07; // cada melhoria faz o dragão crescer 10% do tamanho inicial
 function refreshDragon(d) {
-  d.st = stats(d.type, d.up);
+  d.st = stats(d.type, d.up); if (d.boost) { d.st.dmg *= 1 + d.boost; d.st.burn *= 1 + d.boost; }
   if (d.stage !== d.st.stage) {
     if (d.model) dropModel(d.model.root);
-    d.model = dragonModel(d.type, d.st.stage); d.model.root.position.set(d.perch.x, d.perch.y, d.perch.z); scene.add(d.model.root);
+    d.model = dragonModel(d.type, d.st.stage, bondOf(d.type) >= 10); d.model.root.position.set(d.perch.x, d.perch.y, d.perch.z); scene.add(d.model.root);
     if (d.stage !== undefined) { FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, ELEM[d.type].color, 70, 5, 1, .6); shockwave(d.perch.x, d.perch.y + .2, d.perch.z, 4, ELEM[d.type].color); d.shout = true; UI.toast(`<b>${DRAGONS[d.type].name}: ${STAGES[d.st.stage]}</b>${d.st.stage === POWER_STAGE ? `Novo poder: ${POWERS[d.type].name}.` : d.st.stage === 4 ? 'Forma máxima. O poder recarrega mais rápido.' : 'Nova forma, mais dano.'}`, 3200); }
     d.stage = d.st.stage;
   }
@@ -127,7 +127,7 @@ function placeDragon(perch, type) {
   perch.dragon = d; perch.ring.visible = false; S.dragons.push(d); refreshDragon(d); return d;
 }
 function buy(perch, type) {
-  const cost = dragonCost(type); if (perch.dragon || S.gold < cost) return null;
+  const cost = dragonCost(type); if (perch.dragon || S.gold < cost || dayStop(type)) return null;
   S.gold -= cost; const d = placeDragon(perch, type); if (Camp.perk('born')) { d.up[DRAGONS[type].mode ? 0 : 2] = 1; refreshDragon(d); }
   const T = S.track; T.max = Math.max(T.max, S.dragons.length); if (!T.types.includes(type)) T.types.push(type); roar(d); Snd.play('flap', perch); Snd.play('land', perch, { delay: .25, vol: .6 });
   FX.burst(V(perch.x, perch.y + .5, perch.z), 0xffffff, ELEM[type].color, 26, 3, .6); return d;
@@ -143,12 +143,12 @@ function sell(d) { if (d.cage) unstun(d); endFetch(d); S.gold += sellValue(d); d
 function pickTarget(d) {
   let best = null, bv = -Infinity;
   for (const e of S.foes) {
-    if (!e.out || d.type === 'poison' && e.air) continue; // ainda dentro da toca, ou voando acima das poças
+    if (!e.out || (d.type === 'poison' || d.type === 'crystal') && e.air) continue; // ainda dentro da toca, ou voando acima das poças
     const r = Math.hypot(e.x - d.perch.x, e.z - d.perch.z); if (r > d.st.range) continue;
     let v = d.mode === 1 ? e.hp : d.mode === 2 ? -r : e.carry ? 1e4 + (world.len - e.d) : e.d;
     if (DRAGONS[d.type].elems.every(x => e.imm.includes(x))) v -= 1e6; // só ataca um imune se não houver outro alvo
     if (d.type === 'poison' && e.poison.has(d)) v -= 5;
-    if (d.type === 'ice' && e.slowT > .4) v -= 3;
+    if (d.type === 'ice' && e.slowT > .4 || d.type === 'crystal' && e.trapT > 0 || d.type === 'wind' && e.pushCd > 0) v -= 3; if (d.type === 'wind' && e.air) v += 4;
     if (v > bv) { bv = v; best = e; }
   }
   return best;
@@ -156,7 +156,7 @@ function pickTarget(d) {
 const mouthPos = V(0, 0, 0), dirV = V(0, 0, 0), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function tickDragon(d, dt) {
   const s = d.st, p = d.perch, m = d.model;
-  d.t += dt; d.cd -= dt * (d.fury > 0 ? 3 : 1); if (d.fury > 0) d.fury -= dt; if (S.running && d.pcd > 0) d.pcd -= dt; aura(d, dt); d.breath = Math.max(0, d.breath - dt); d.grow = Math.min(1, d.grow + dt * 2.5);
+  d.t += dt; d.cd -= dt * (d.fury > 0 ? 3 : 1) * (1 + (d.boost || 0) * .5); if (d.fury > 0) d.fury -= dt; if (S.running && d.pcd > 0) d.pcd -= dt; aura(d, dt); d.breath = Math.max(0, d.breath - dt); d.grow = Math.min(1, d.grow + dt * 2.5);
   if (d.stun > 0) { d.stun -= dt; d.t -= dt; d.cd += dt; if (d.stun <= 0) unstun(d); return; }
   if (d.dive) { m.root.scale.setScalar(d.show); return tickDive(d, dt); }
   if (d.fly) { m.root.scale.setScalar(d.show += (d.size - d.show) * Math.min(1, dt * 5)); tickFlight(d, dt); return; }
@@ -167,12 +167,13 @@ function tickDragon(d, dt) {
     d.pitch += (Math.min(1, 3.2 / (1 + Math.hypot(e.x - p.x, e.z - p.z))) - d.pitch) * Math.min(1, dt * 6);
     if (d.cd <= 0 && Math.abs(k) < .35 && !d.breath) {
       const E = DRAGONS[d.type].elems; if (E.length > 1) { d.hd = 1 - d.hd; if (e.imm.includes(E[d.hd]) && !e.imm.includes(E[1 - d.hd])) d.hd = 1 - d.hd; } d.el = E[d.hd] || E[0];
-      d.cd = s.rate; d.breath = { poison: .28, thunder: .4, night: .55 }[d.el] || .5; d.fired = false;
-      Snd.play({ thunder: 'charge', night: 'charge' }[d.el] || d.el, p, { rate: 1.22 - .22 * d.size, vol: .75 + .25 * d.size });
+      d.cd = s.rate; d.breath = { poison: .28, thunder: .4, night: .55, wind: .8, steel: .85, crystal: .6, aurora: .6 }[d.el] || .5; d.fired = false; if (NOVO[d.el]) callNew(d); else
+      Snd.play({ thunder: 'charge', night: 'charge', tide: 'splat' }[d.el] || d.el, p, { rate: 1.22 - .22 * d.size, vol: .75 + .25 * d.size });
     }
   }
-  if (d.breath) {
-    const el = d.el, cone = el === 'fire' || el === 'ice'; m.mouths[Math.min(d.hd, m.mouths.length - 1)].getWorldPosition(mouthPos);
+  if (d.breath && NOVO[d.el]) NOVO[d.el](d, e);
+  else if (d.breath) {
+    const el = d.el, cone = el === 'fire' || el === 'ice' || el === 'tide'; m.mouths[Math.min(d.hd, m.mouths.length - 1)].getWorldPosition(mouthPos);
     if (cone) {
       d.aim = Math.atan2(e.x - p.x, e.z - p.z);
       dirV.set(e.x - mouthPos.x, 0, e.z - mouthPos.z).normalize(); dirV.y = -(mouthPos.y - e.y - .4) / (e.air ? Math.max(2, Math.hypot(e.x - p.x, e.z - p.z)) : s.range);
@@ -187,8 +188,9 @@ function tickDragon(d, dt) {
         for (const { f } of hit) {
           S.who = d.type; const ok = damage(f, s.dmg, el); S.who = null; if (!ok) continue; f.mark = d.type;
           if (el === 'fire') { if (f.burnT <= 0 && f.hp > 0 && !f.imm.includes('fire')) { Snd.play('ignite', f); ache(f, 'burn', .1); } f.burnT = 2.5; f.burn = Math.max(f.burn, s.burn); continue; }
+          if (el === 'tide') { soak(f); continue; }
           f.slow = f.slowT > 0 ? Math.max(f.slow, s.slow) : s.slow; f.slowT = 1.9;
-          if (!f.def.boss && f.thaw <= 0 && Math.random() < s.freeze) { f.freezeT = 1.3; f.thaw = 4; Snd.play('freeze', f); ache(f, 'cold', .15); }
+          if (!f.def.boss && f.thaw <= 0 && Math.random() < s.freeze) { f.freezeT = 1.3 * (bondOf('ice') >= 5 ? 1.5 : 1); f.thaw = 4; Snd.play('freeze', f); ache(f, 'cold', .15); }
           f.crackT = Math.min(f.crackT, .1 + Math.random() * .5);
         }
       }
@@ -199,7 +201,8 @@ function tickDragon(d, dt) {
   // Parado e sem alvo: de vez em quando rosna ou abre e bate as asas
   d.idle = (d.idle ?? 4 + Math.random() * 9) - dt; if (d.idle < 0) { d.idle = 9 + Math.random() * 12; if (!e && Math.random() < .65) d.stretch = 1.9; else if (!d.breath) Snd.play('growl', p, { rate: 1.3 - .3 * d.size }); }
   if (d.stretch > 0) d.stretch -= dt; const st = d.stretch > 0 ? Math.sin(d.stretch / 1.9 * Math.PI) * .6 : 0; if (st > .15) wingBeat(d, p, .55);
-  m.animate(d.t, d.breath ? 1 : 0, d.pitch, st, d.fury > 0 ? -1 : d.hd);
+  if (d.type === 'steel' && !d.breath) { m.root.position.set(p.x, p.y, p.z); m.root.rotation.x = 0; m.swipe = 0; }
+  m.animate(d.type === 'wind' && d.breath ? d.t * 1.25 : d.t, d.breath && d.el !== 'wind' && d.el !== 'steel' ? 1 : 0, d.type === 'wind' && d.breath ? .1 : d.pitch, d.type === 'wind' && d.breath ? Math.min(1, d.breath * 5, (.8 - d.breath) * 6) : st, d.fury > 0 ? -1 : d.hd);
 }
 const POOLM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { opacity: { value: .6 }, uN: { value: NOISE }, uT: U.time }, vertexShader: 'varying vec2 u,w;void main(){u=uv-.5;w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec2 u,w;uniform float opacity,uT;uniform sampler2D uN;void main(){vec4 n=texture2D(uN,w*.16+uT*.03),b=texture2D(uN,w*.3-uT*.02);float d=length(u)*2.+(n.r-.5)*.55,a=smoothstep(.98,.8,d);float e=smoothstep(.55,.95,d),k=smoothstep(.22,.05,b.a);gl_FragColor=vec4(mix(vec3(.12,.34,.02),vec3(.55,1.05,.08),e*.7+k*.8),a*(.45+.5*e+.3*k)*min(1.,opacity*1.7));
@@ -221,10 +224,10 @@ function tickShots(dt) {
     scene.remove(s.mesh); S.shots.splice(i, 1); Snd.play('splat', s.b, { rate: 1.12 - s.d.up[1] * .06 }); FX.burst(s.b, 0xd8ff6a, 0x4f8a1a, 14, 3);
     const m = new THREE.Mesh(poolG, POOLM.clone());
     m.position.set(s.b.x, .24 + Math.random() * .03, s.b.z); m.renderOrder = 1; scene.add(m);
-    S.pools.push({ d: s.d, mesh: m, x: s.b.x, z: s.b.z, r: s.d.st.area, t: 3, hit: new Set() });
+    S.pools.push({ d: s.d, mesh: m, x: s.b.x, z: s.b.z, r: s.d.st.area, t: bondOf('poison') >= 5 ? 4.5 : 3, hit: new Set() });
   }
   for (let i = S.pools.length; i--;) {
-    const p = S.pools[i]; p.t -= dt; p.mesh.scale.setScalar(p.r * Math.min(1, (3 - p.t) * 5 + .2)); p.mesh.material.uniforms.opacity.value = Math.max(0, Math.min(.6, p.t * .8));
+    const p = S.pools[i]; p.t -= dt; p.age = (p.age || 0) + dt; p.mesh.scale.setScalar(p.r * Math.min(1, p.age * 5 + .2)); p.mesh.material.uniforms.opacity.value = Math.max(0, Math.min(.6, p.t * .8));
     if (Math.random() < dt * 14) { const a = Math.random() * 6.3, r = Math.random() * p.r; FX.emit({ x: p.x + Math.cos(a) * r, y: .3, z: p.z + Math.sin(a) * r }, { x: 0, y: .9, z: 0 }, .8, .12, .4, 0xd2ff5a, 0x5c8f2a, 0); }
     for (const e of S.foes) if (!e.air && Math.hypot(e.x - p.x, e.z - p.z) < p.r + .25 && (p.hit.has(e) || p.hit.size < p.d.st.targets)) {
       const imm = e.imm.includes('poison');
@@ -264,7 +267,7 @@ function chain(d, e, from) { // salta para o vizinho mais próximo, perdendo for
 function explode(x, z, r, dmg, el, cap, main) {
   const c = ELEM[el].color; const y0 = main ? main.y : .1; FX.burst(V(x, y0 + .6, z), 0xffffff, c, 40, 5, 1.4, .7); shockwave(x, y0 + .25, z, r * 1.35, c); S.shake = Math.min(.5, S.shake + .12);
   const L = S.foes.map(f => [f, Math.hypot(f.x - x, f.z - z)]).filter(q => q[0] === main || q[1] < r + .3).sort((a, b) => (b[0] === main) - (a[0] === main) || a[1] - b[1]).slice(0, cap);
-  for (const [f] of L) { const full = f.hp > f.max * .98; damage(f, dmg * (f === main || !main ? 1 : .55) * (el === 'night' && main && full ? 1.7 : 1), el); }
+  for (const [f] of L) { const full = f.hp > f.max * .98; damage(f, dmg * (f === main || !main ? 1 : .55) * (el === 'night' && main && full ? (bondOf('night') >= 5 ? 2.2 : 1.7) : 1), el); }
 }
 function plasma(d, e, from) {
   const T = Math.max(.12, from.distanceTo(chest(e)) / 24), q = world.at(e.d + (e.freezeT > 0 ? 0 : e.v * e.dir * T)), s = d.st; Snd.play('plasma', d.perch, { rate: 1.15 - .15 * d.size });
@@ -280,14 +283,15 @@ function aura(d, dt) {
 const powerReady = d => d.stage >= POWER_STAGE && S.running && !S.paused && d.pcd <= 0 && !d.fly && !d.dive && !(d.stun > 0);
 function usePower(d) {
   if (!powerReady(d)) return false; if (!S.foes.length) { UI.toast('<b>Nenhum inimigo em campo</b>Guarde o poder para daqui a pouco.', 1500); return false; }
-  const s = d.st, big = s.stage > 3 ? 1.35 : 1, after = (t, f) => S.later.push({ t, f }), any = () => { const L = S.foes.filter(f => f.hp > 0); return L[Math.random() * L.length | 0]; };
-  S.track.powers++; d.pcd = POWER_CD[s.stage] * (1 - Camp.perk('cd')); S.shake = .3; roar(d, 1.3); shockwave(d.perch.x, d.perch.y + .2, d.perch.z, 6, ELEM[d.type].color); UI.toast(`<b>${POWERS[d.type].name}</b>`, 1500);
+  const s = { ...d.st, dmg: d.st.dmg * (1 + Camp.nest('gruta')) }, big = s.stage > 3 ? 1.35 : 1, after = (t, f) => S.later.push({ t, f }), any = () => { const L = S.foes.filter(f => f.hp > 0); return L[Math.random() * L.length | 0]; };
+  S.track.powers++; d.pcd = POWER_CD[s.stage] * (1 - Camp.perk('cd')) * (bondOf(d.type) >= 7 ? .8 : 1); S.shake = .3; roar(d, 1.3); shockwave(d.perch.x, d.perch.y + .2, d.perch.z, 6, ELEM[d.type].color); UI.toast(`<b>${POWERS[d.type].name}</b>`, 1500);
   const wide = (n, T, f) => { for (let i = 0; i < n; i++) after(T * i / n, () => f({ x: FX.r(23), y: 0, z: FX.r(13) })); };
   if (d.type === 'fire') for (let i = 0; i < 16 * big; i++) after(.3 + i * .2, () => { const e = any(); if (!e) return; const q = world.at(e.d + e.v * e.dir * .55), x = q.x + FX.r(.5), z = q.z + FX.r(.5); throwOrb(V(x - 5, 15, z - 3), V(x, .3, z), .55, 0xff6a1a, .34, p => { Snd.play('boom', p, { rate: .85, vol: .8 }); explode(p.x, p.z, 1.7, s.dmg * 1.1 * big, 'fire', 8); for (const f of S.foes) if (!f.imm.includes('fire') && Math.hypot(f.x - p.x, f.z - p.z) < 2) { f.burnT = 3; f.burn = Math.max(f.burn, s.burn); } }); });
   else if (d.type === 'poison') { wide(170, 3, p => FX.emit({ x: p.x, y: .3 + Math.random(), z: p.z }, { x: .6, y: .25, z: 0 }, 2.4, 1.2, 3.6, 0xb8f04a, 0x3f7a12, .1)); Snd.play('splat', null, { vol: 1.5, rate: .6 }); for (const t of [.4, 1.6, 2.8]) after(t, () => { for (const e of S.foes) if (!e.imm.includes('poison')) { e.poison.set(d.type + 'P', { t: 6, dps: s.dmg * .9 * big }); e.slowT = 4; e.slow = Math.max(e.slowT > 0 ? e.slow : 0, .3); } else say(e, 'Imune', 'poison'); }); }
   else if (d.type === 'ice') { wide(260, 2.6, p => FX.emit({ x: p.x - 3, y: 4 + Math.random() * 3, z: p.z }, { x: 6, y: -3.4, z: 1 }, 1.5, .28, .12, 0xffffff, 0x9fe4ff, .6)); Snd.play('ice', null, { vol: 1.6, rate: .7 }); after(.6, () => { Snd.play('freeze', null, { vol: 1.5, rate: .8 }); for (const e of S.foes) { if (e.imm.includes('ice')) { say(e, 'Imune', 'ice'); continue; } damage(e, s.dmg * 1.5 * big, 'ice'); if (e.def.boss) { e.slowT = 4; e.slow = .6; } else { e.freezeT = 3 * big; e.thaw = 5; e.crackT = Math.random() * .4; } } }); }
   else if (d.type === 'thunder') for (let i = 0; i < 18 * big; i++) after(.2 + i * .16, () => { const e = any(); if (!e) return; const b = chest(e); lightning(V(b.x + FX.r(1.5), 14, b.z + FX.r(1.5)), b, .24, .3); Snd.play(i % 4 ? 'zap' : 'boom', e, { rate: 1.2 }); explode(e.x, e.z, 1.2, s.dmg * 1 * big, 'thunder', 4); jolt(e, .5); });
   else if (d.type === 'twin') { d.fury = 8 * big; d.cd = 0; }
+  else if (NEWPOW[d.type]) NEWPOW[d.type](d, s, big, after);
   else { const e = S.foes.filter(f => f.hp > 0).sort((a, b) => b.hp - a.hp)[0]; d.breath = 0; d.dive = { t: 0, e, a: V(d.perch.x, d.perch.y, d.perch.z), hit: false, x: e.x, z: e.z, dmg: s.dmg * 5 * big }; Snd.play('charge', d.perch, { rate: .7, vol: 1.6 }); }
   UI.dock(); return true;
 }
@@ -323,7 +327,7 @@ let runeG = null;
 function spawn(type) {
   const def = ENEMIES[type], mod = S.map.enemy[type] || {}, tier = waveTier(S.wave), model = enemyModel(type, tier), hp = def.hp * waveHp(S.wave) * DIFFS[S.diff].hp * (mod.hp || 1);
   const rune = type === 'rune' ? runeOf() : null, e = {
-    type, def, tier, model, hp, max: hp, speed: def.speed * (mod.speed || 1), armor: def.armor + TIER_ARMOR[tier], imm: rune ? DRAGONS[rune].elems.slice() : def.imm.slice(), res: def.res || [],
+    type, def, tier, model, hp, max: hp, speed: def.speed * (mod.speed || 1) * (1 - Camp.nest('pico')) * (dayMod('fast') ? 1.18 : 1), armor: def.armor + TIER_ARMOR[tier] + (dayMod('armor') ? 3 : 0), imm: rune ? DRAGONS[rune].elems.slice() : def.imm.slice(), res: def.res || [],
     y: .1, air: false, comboT: 0, last: null, d: 0, dir: 1, lane: (Math.random() - .5) * (def.hp > 300 ? .3 : 1.3), v: 0, x: -99, z: 0, carry: 0, walk: STEP[type] === 'boot' || type === 'skeleton' ? S.time * def.speed * (mod.speed || 1) * 4.2 / Math.sqrt(model.height) : Math.random() * 6, // tropas marcham no mesmo passo
     yaw: Math.PI / 2,
     burnT: 0, burn: 0, slowT: 0, slow: 0, freezeT: 0, thaw: 0, poison: new Map(), healT: 2, sayT: 0, cyc: 0, crackT: 9, toolT: 1 + Math.random() * 5, hitT: 0,
@@ -341,9 +345,11 @@ function say(e, text, elem) {
 function damage(e, n, elem, dot) {
   if (e.hp <= 0) return false;
   if (e.imm.includes(elem)) { if (!dot) say(e, 'Imune', elem); return false; }
+  if (e.trapT > 0 && elem !== 'crystal') n *= 1.25; /* cristal reflete os golpes dos outros */ if (e.def.boss) n *= 1 + Camp.nest('cratera');
   if (e.res.includes(elem)) n *= .5; if (e.def.weak && e.def.weak.includes(elem)) n *= 1.4;
   if (e.shell > 0) { n *= .2; if (!dot) say(e, 'Casca!', 'twin'); }
-  if (elem !== 'poison' && !dot) n = Math.max(n * .3, n - e.armor);
+  if (elem === 'steel' && !dot && e.armor > 0) { e.armor = Math.max(0, e.armor - 2); say(e, 'Armadura quebrada', 'steel'); }
+  if (elem !== 'poison' && elem !== 'steel' && !dot) n = Math.max(n * .3, n - e.armor);
   e.hp -= n; e.last = elem; if (!dot) combo(e, elem, n); return true;
 }
 function earn(n) { S.purse += n * DIFFS[S.diff].gold * (S.phase ? 1.1 : 1); const k = Math.floor(S.purse); S.purse -= k; S.gold += k; return k; }
@@ -354,7 +360,7 @@ function dropCoins(e) {
 }
 function tickCoins(dt) { for (let i = S.coins.length; i--;) { const c = S.coins[i], p = c.m.position; c.t += dt; c.vy -= 11 * dt; p.x += c.vx * dt; p.y = Math.max(.35, p.y + c.vy * dt); p.z += c.vz * dt; c.m.rotation.y += dt * 9; c.m.scale.setScalar(Math.min(1, (1 - c.t) * 5)); if (c.t > .98) { FX.burst(p, 0xffffff, 0xffc83a, 3, .8, 1, .22); scene.remove(c.m); S.coins.splice(i, 1); } } }
 function kill(e) {
-  e.how = e.freezeT > 0 ? 'ice' : e.last; dropCoins(e); die(e);
+  e.how = e.freezeT > 0 || e.last === 'crystal' ? 'ice' : e.last === 'aurora' ? 'queen' : ['wind', 'tide', 'steel', 'hero'].includes(e.last) ? 'fall' : e.last; if (e.burnT > 0 && bondOf('fire') >= 5) spread(e); dropCoins(e); die(e);
   FX.burst(V(e.x, e.y + .7, e.z), 0xfff2d0, 0x8a6a50, e.def.boss ? 60 : 9, e.def.boss ? 6 : 2.5, .2, e.def.boss ? .6 : .32);
   const n = e.carry; takeEggs(e.model); if (n && fallRule()) { for (let i = 0; i < n; i++) addGround(e.d + (i - (n - 1) / 2) * .8, e.lane, e.y + e.model.height * .5, true); UI.float(e.x, 2, e.z, n > 1 ? 'Os ovos caíram!' : 'O ovo caiu!', '#ffd15a'); Snd.play('egg', e, { rate: 1.3, vol: .7 }); }
   else if (n) { S.nest += e.carry; UI.float(e.x, 2, e.z, e.carry > 1 ? 'Ovos salvos!' : 'Ovo salvo!', '#5ff5da'); Snd.play('save'); syncEggs(); }
@@ -418,7 +424,7 @@ const HUSKM = new THREE.MeshStandardMaterial({ color: 0xd8a8ff, transparent: tru
 const ICEM = new THREE.MeshStandardMaterial({ color: 0xa8e8ff, transparent: true, opacity: .5, roughness: .08, emissive: 0x2a7fae, emissiveIntensity: .5, flatShading: true, depthWrite: false }), CHAINM = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .8, roughness: .35 });
 const ICEG = new THREE.IcosahedronGeometry(1, 1), CHAING = (() => { const T = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; T.push(P(new THREE.TorusGeometry(.13, .04, 6, 10), 0x9aa3ad, V(Math.sin(a), (r - 1) * .45 + Math.sin(a * 2) * .12, Math.cos(a)), 1, [i % 2 * 1.57, a + 1.57, 0])); } return merge(T); })();
 function stun(d, t, ice, word) {
-  d.stun = t; d.breath = 0; UI.float(d.perch.x, d.perch.y + 2.6 * d.size, d.perch.z, word || (ice ? 'Congelado!' : 'Acorrentado!'), ice ? '#8fdcff' : '#ffc890'); Snd.play(ice ? 'freeze' : 'clang', d.perch, { vol: 1.6 });
+  t *= 1 - Camp.nest('fortaleza'); d.stun = t; d.breath = 0; if (!d.fly && !d.dive) { d.model.root.position.set(d.perch.x, d.perch.y, d.perch.z); d.model.root.rotation.x = 0; } UI.float(d.perch.x, d.perch.y + 2.6 * d.size, d.perch.z, word || (ice ? 'Congelado!' : 'Acorrentado!'), ice ? '#8fdcff' : '#ffc890'); Snd.play(ice ? 'freeze' : 'clang', d.perch, { vol: 1.6 });
   d.cage = new THREE.Mesh(ice ? ICEG : CHAING, ice ? ICEM : CHAINM); d.cage.position.set(d.perch.x, d.perch.y + .8 * d.size, d.perch.z); d.cage.scale.set(1.25 * d.size, 1.15 * d.size, 1.45 * d.size); d.cage.rotation.y = d.yaw; scene.add(d.cage);
 }
 function unstun(d) { if (d.cage) { scene.remove(d.cage); d.cage = null; Snd.play('shatter', d.perch, { vol: .8 }); FX.burst(V(d.perch.x, d.perch.y + 1, d.perch.z), 0xffffff, 0x9fe4ff, 14, 3, .5); } d.stun = 0; }
@@ -441,10 +447,10 @@ function placeFoe(e, dt) { // posição e direção na estrada
   e.yaw += wrap(Math.atan2(dx * e.dir, dz * e.dir) - e.yaw) * Math.min(1, dt * 8); e.model.root.position.set(e.x, e.y, e.z); e.model.root.rotation.y = e.yaw;
 }
 function tickFoe(e, dt) {
-  e.comboT -= dt; e.sayT -= dt; e.thaw -= dt; e.burnT -= dt; e.slowT -= dt; e.freezeT -= dt;
-  if (e.burnT > 0) damage(e, e.burn * dt, 'fire', true); else e.burn = 0;
+  e.comboT -= dt; e.sayT -= dt; e.thaw -= dt; e.burnT -= dt; e.slowT -= dt; e.freezeT -= dt; newFoe(e, dt); const dots = 1 + Camp.nest('pantano');
+  if (e.burnT > 0) damage(e, e.burn * dt * dots, 'fire', true); else e.burn = 0;
   let pois = false;
-  for (const [k, p] of e.poison) { p.t -= dt; if (p.t <= 0) e.poison.delete(k); else pois = damage(e, p.dps * dt, 'poison', true) || pois; }
+  for (const [k, p] of e.poison) { p.t -= dt; if (p.t <= 0) e.poison.delete(k); else pois = damage(e, p.dps * dt * dots, 'poison', true) || pois; }
   if (e.def.boss) {
     e.cyc += dt; if (e.type === 'hunter') { const c = Math.floor(e.cyc / 5) % 3; if (e.c !== c) { e.c = c; e.imm = [ELEMS[c]]; e.icon.material = immTex[ELEMS[c]]; e.aura.material.color.set(ELEM[ELEMS[c]].color); } }
     e.aura.scale.setScalar((1.1 + Math.sin(e.cyc * 4) * .1) * Math.max(1, e.model.height / 2.6)); if (e.freezeT <= 0) bossAct(e, dt); watchQueen(e); if (e.husk) { e.shell -= dt; e.husk.visible = e.shell > 0; e.husk.rotation.y += dt * .7; }
@@ -454,12 +460,12 @@ function tickFoe(e, dt) {
     for (const f of S.foes) if (f !== e && f.hp > 0 && f.hp < f.max && Math.hypot(f.x - e.x, f.z - e.z) < 3.5) { f.hp = Math.min(f.max, f.hp + f.max * .12); any = true; FX.burst(V(f.x, 1, f.z), 0xc8ffd8, 0x3fe08a, 5, 1.2, .5); }
     if (any) FX.burst(V(e.x, 1.3, e.z), 0xffffff, 0x3fe08a, 10, 2, .7), Snd.play('heal', e);
   }
-  e.rush = (e.rush || 0) - dt; if (e.type === 'iron') { e.land = (e.land || 0) - dt; e.model.air = e.land > 0 || e.freezeT > 0 ? 0 : 1; }
-  if (e.type === 'wraith' && !e.gone && e.hp > 0 && e.hp < e.max * .5 && e.out) { // some e reaparece adiante, limpo de efeitos
+  e.rush = (e.rush || 0) - dt; e.land = (e.land || 0) - dt; if (e.type === 'iron') { e.model.air = e.land > 0 || e.freezeT > 0 ? 0 : 1; }
+  if (e.type === 'wraith' && !e.gone && !(e.litT > 0) && e.hp > 0 && e.hp < e.max * .5 && e.out) { // some e reaparece adiante, limpo de efeitos
     e.gone = true; const puff = () => FX.burst(V(e.x, e.y + .9, e.z), 0xe8f8ff, 0x5a4ab0, 20, 2.6, .8, .5); puff(); e.d = e.dir > 0 ? Math.min(world.len - 2, e.d + 3.6) : Math.max(OUT + .5, e.d - 3.6); e.burnT = e.slowT = e.freezeT = 0; e.burn = 0; e.poison.clear(); placeFoe(e, dt); puff(); Snd.play('charge', e, { rate: 1.5, vol: .8 });
   }
   if (e.hp <= 0) { kill(e); removeFoe(e, true); lay(e); return; }
-  e.v = e.freezeT > 0 || e.land > 0 ? 0 : e.speed * (e.rage ? 1.75 : e.rush > 0 ? 1.7 : 1) * (e.carry ? (1 - Camp.perk('thief')) * (e.heavy ? FALL.slow : 1) : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
+  e.v = e.freezeT > 0 || e.land > 0 || e.trapT > 0 || e.held > 0 ? 0 : e.speed * (e.rage ? 1.75 : e.rush > 0 ? 1.7 : 1) * (e.carry ? (1 - Camp.perk('thief')) * (e.heavy ? FALL.slow : 1) : 1) * (e.slowT > 0 ? 1 - e.slow * (e.def.boss ? .5 : 1) : 1); e.d += e.v * e.dir * dt;
   const end = world.len - 1.3;
   if (e.dir > 0 && e.d >= end) {
     const n = Math.min(S.nest, e.def.steal || 1); e.dir = -1; e.d = end;
@@ -499,12 +505,12 @@ function step(dt) {
   S.time += dt;
   if (S.running) { S.waveT += dt; while (S.queue.length && S.queue[0].at <= S.waveT) spawn(S.queue.shift().t); }
   for (const d of S.dragons) tickDragon(d, dt);
-  tickShots(dt); tickCoins(dt); tickFx(dt); tickDead(dt); tickGround(dt); tickQueen(dt);
+  tickNew(dt); tickHero(dt); tickShots(dt); tickCoins(dt); tickFx(dt); tickDead(dt); tickGround(dt); tickQueen(dt);
   for (const e of S.foes.slice()) tickFoe(e, dt);
   if (S.over) return;
   if (S.lost >= 10) { S.over = true; S.running = false; UI.end(false); return; }
   if (S.running && !S.queue.length && !S.foes.length) {
-    S.running = false; S.rescued = false; cam.free = false; if (S.wave === waveTotal() && !S.endless) { S.nest += S.ground.length; for (const o of [...S.ground]) dropGround(o); syncEggs(); } S.won = earn(ECON.wave(S.wave));
+    S.running = false; S.rescued = false; cam.free = false; if (S.wave === waveTotal() && !S.endless) { S.nest += S.ground.length; for (const o of [...S.ground]) dropGround(o); syncEggs(); } S.won = earn(ECON.wave(S.wave) * (1 + Camp.nest('serra')));
     if (S.wave === waveTotal() && !S.endless) { S.over = true; const w = world; if (S.dead.some(o => o.free)) setTimeout(() => { if (world === w && S.over && S.screen === 'game') UI.end(true); }, 2800); else UI.end(true); } else UI.waveEnd();
   }
 }
@@ -583,6 +589,7 @@ function frame(t) {
   requestAnimationFrame(frame); Gfx.tick(t - last); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
   if (S.cine && !S.paused) tickScene(real); else if (S.screen === 'game' && !S.paused && !S.over) for (let i = 0; i < S.speed; i++) step(real);
   if (S.tale) tickTale(real); else if (S.screen === 'menu') tickKids(real); if (S.fest) tickFest(real); if (S.over && !S.paused) tickQueen(real); if (world.queen && !queenOut()) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
+  tickMates(now);
   if (hero) hero.animate(now, S.show && now % 7 > 5.6 ? 1 : 0, .15, S.show && now % 7 > 2 && now % 7 < 3.6 ? Math.sin((now % 7 - 2) / 1.6 * Math.PI) * .6 : 0);
   if (!S.paused) FX.update(real * (S.screen === 'game' ? S.speed : 1));
   if (!S.cine && !S.paused) followFight(real); placeCamera(now); if (S.shake > 0 && !calm && S.screen === 'game' && !S.paused) { camera.position.x += FX.r(S.shake * .5); camera.position.y += FX.r(S.shake * .5); }

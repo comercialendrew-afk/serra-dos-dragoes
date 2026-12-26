@@ -49,7 +49,7 @@ const UI = {
   },
   // Botões de poder: um por dragão Ancião ou Lendário, com a recarga no próprio botão
   powers() {
-    royalButton();
+    royalButton(); heroButton();
     const L = S.dragons.filter(d => d.stage >= POWER_STAGE), k = L.map(d => world.perches.indexOf(d.perch) + d.type).join(); const el = $('powers');
     if (k !== this.pk) { this.pk = k; el.innerHTML = L.map(d => `<button class="pw ${d.type}" data-p="${world.perches.indexOf(d.perch)}" title="${POWERS[d.type].text}">${icon(d.type)}<span><b>${POWERS[d.type].name}</b><small></small></span></button>`).join(''); }
     L.forEach((d, i) => { const b = el.children[i], r = powerReady(d) || (S.paused && S.running && d.pcd <= 0), t = !S.running && d.pcd <= 0 ? 'Use durante a onda' : d.pcd > 0 ? Math.ceil(d.pcd) + ' s' : 'Pronto'; b.disabled = !r; b.lastElementChild.lastElementChild.textContent = t; b.style.setProperty('--k', d.pcd > 0 ? 100 - d.pcd / POWER_CD[d.stage] * 100 + '%' : '100%'); });
@@ -67,20 +67,21 @@ const UI = {
     if (S.moving) {
       el.innerHTML = `<header><h2>${icon(S.moving.type)} Para onde ele voa?</h2><button class="x" data-stay>${IC.x}Cancelar</button></header><p>Toque numa pedra livre, com contorno brilhante e o símbolo do dragão. É de graça, mas só vale entre as ondas.</p>`;
     } else if (!p) {
-      const w = S.running ? S.wave : S.wave + 1, T = S.track, ms = S.phase ? `<ul class="ms mini" aria-label="Missões">${S.phase.mis.map(m => { const bad = (m[0] === 'touch' || m[0] === 'maxd' || m[0] === 'no') && !misOk(m, T), ok = !['touch', 'maxd', 'no', 'gold'].includes(m[0]) && misOk(m, T); return `<li class="${bad ? 'bad' : ''}">${TICK(ok)}${misText(m)}${bad ? '<small>perdida</small>' : ''}</li>`; }).join('')}</ul>` : '';
+      const w = S.running ? S.wave : S.wave + 1, T = S.track, ms = S.phase && S.daily ? `<p class="mini"><b>Desafio do dia</b><br>${MODS[S.daily.mod](S.daily)}</p>` : S.phase ? `<ul class="ms mini" aria-label="Missões">${S.phase.mis.map(m => { const bad = (m[0] === 'touch' || m[0] === 'maxd' || m[0] === 'no') && !misOk(m, T), ok = !['touch', 'maxd', 'no', 'gold'].includes(m[0]) && misOk(m, T); return `<li class="${bad ? 'bad' : ''}">${TICK(ok)}${misText(m)}${bad ? '<small>perdida</small>' : ''}</li>`; }).join('')}</ul>` : '';
       el.innerHTML = S.running ? `<div class="wv"><div><h2>Onda ${w}</h2><p>${S.spotted.length ? 'Avistados até agora' : 'Os vigias observam a estrada'}</p><ul class="foes">${S.spotted.map(t => `<li>${ENEMIES[t].name}${t === 'hunter' ? '<small>imunidade muda</small>' : t === 'rune' ? '<small>imune ao seu dragão mais forte</small>' : ENEMIES[t].imm.map(i => `<small>imune ${icon(i)}</small>`).join('')}${ENEMIES[t].fly ? '<small>voa</small>' : ''}</li>`).join('')}</ul></div>${ms}</div>`
         : `<div class="wv"><div><h2>O que os vigias contam</h2>${hintFor(w).map(h => `<p class="hint">${h}</p>`).join('')}<p class="how">${S.ground.length ? `${S.ground.length > 1 ? `Há ${S.ground.length} ovos caídos` : 'Há um ovo caído'} na estrada. ${S.rescued ? 'O resgate desta vez já foi usado: defenda ' + (S.ground.length > 1 ? 'os que ficaram.' : 'o que ficou.') : 'Um dragão pode buscar <b>um</b> antes da próxima onda.'}` : S.dragons.length ? 'Toque num dragão para evoluir ou mover.' : 'Toque numa pedra com o símbolo do dragão para colocar um dragão ali.'}</p></div>${ms}</div>`;
     } else if (!p.dragon) {
-      el.innerHTML = `<header><h2>Chamar dragão</h2><p>${S.dragons.length && TYPES.some(t => Camp.has(t) && comboWith(t)) ? '<b class="cb">combina</b> = causa dano extra junto com um dragão que você já tem.' : 'Cada dragão em campo encarece o próximo.'}</p><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row six">${TYPES.map(t => {
+      el.innerHTML = `<header><h2>Chamar dragão</h2><p>${S.dragons.length && Camp.team().some(comboWith) ? '<b class="cb">combina</b> = causa dano extra junto com um dragão que você já tem.' : 'Cada dragão em campo encarece o próximo.'}</p><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row six">${Camp.slots().map(t => {
         if (!Camp.has(t)) return `<div class="card lk"><span class="t">${LOCK}<b>${ELEM[t].name}</b></span><span class="d">Ovo com o chefe: ${REGIONS.find(r => r.gift === t).name}</span></div>`;
+        if (dayStop(t)) return `<div class="card lk"><span class="t">${icon(t)}<b>${ELEM[t].name}</b></span><span class="d">${dayMod('few') ? 'Limite de 5 dragões' : 'Descansa hoje'}</span></div>`;
         const D = DRAGONS[t], m = Math.round(mapBonus(t) * 100) / 100, cost = dragonCost(t);
         return `<button class="card ${t}" data-buy="${t}" data-cost="${cost}"><span class="t">${icon(t)}<b>${ELEM[t].name}</b></span><span class="c">${cost} <small>ouro</small> ${m !== 1 ? `<i class="${m > 1 ? 'up' : 'dn'}">${pct(m)}</i>` : ''}${comboWith(t) ? ' <b class="cb">combina</b>' : ''}</span><span class="d long">${D.text}</span><span class="d tag">${D.tag}</span></button>`;
       }).join('')}</div>`;
     } else {
       const d = p.dragon, s = d.st, D = DRAGONS[d.type], lv = d.up[0] + d.up[1] + d.up[2], next = s.stage < 4 ? 3 - lv % 3 : 0, pw = POWERS[d.type];
-      el.innerHTML = `<header><h2>${icon(d.type)} ${D.name} <small>${STAGES[s.stage]}, tamanho ${Math.round(sizeOf(d.up) / .7 * 100)}%</small></h2><p class="nx">${next ? `Mais ${next} ${next > 1 ? 'melhorias' : 'melhoria'} e vira ${STAGES[s.stage + 1]}` : 'Forma final'}${s.stage >= POWER_STAGE ? '' : `. Poder no Ancião: ${pw.name.toLowerCase()}`}</p><button data-move ${d.fly || S.running ? 'disabled' : ''}>${IC.move}${d.fly ? 'Voando' : S.running ? 'Mover só entre ondas' : 'Mover'}</button><button data-mode>${IC.aim}Alvo: ${MODES[d.mode]}</button><button data-sell>${IC.coin}Vender por ${sellValue(d)}</button><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row">${D.tracks.map((n, k) => {
-        const c = upCost(d, k), u = d.up.slice(); if (c !== null) u[k]++; const b = stats(d.type, u);
-        const v = [q => fmt(q.dmg), q => fmt(q.range), q => q.targets][k], unit = [d.type === 'poison' ? 'dano/s' : 'dano', 'alcance', 'alvos'][k];
+      el.innerHTML = `<header><h2>${icon(d.type)} ${D.name} <small>${STAGES[s.stage]}, tamanho ${Math.round(sizeOf(d.up) / .7 * 100)}%</small></h2><p class="nx">${next ? `Mais ${next} ${next > 1 ? 'melhorias' : 'melhoria'} e vira ${STAGES[s.stage + 1]}` : 'Forma final'}${s.stage >= POWER_STAGE ? '' : `. Poder no Ancião: ${pw.name.toLowerCase()}`}${d.boost ? `. Aurora: +${Math.round(d.boost * 100)}% de força` : ''}</p><button data-move ${d.fly || S.running ? 'disabled' : ''}>${IC.move}${d.fly ? 'Voando' : S.running ? 'Mover só entre ondas' : 'Mover'}</button><button data-mode>${IC.aim}Alvo: ${MODES[d.mode]}</button><button data-sell>${IC.coin}Vender por ${sellValue(d)}</button><button class="x ib" data-x aria-label="Fechar">${IC.x}</button></header><div class="row">${D.tracks.map((n, k) => {
+        const c = upCost(d, k), u = d.up.slice(); if (c !== null) u[k]++; const b = stats(d.type, u); b.dmg *= 1 + (d.boost || 0);
+        const v = [q => d.type === 'aurora' ? Math.round((DRAGONS.aurora.boost + (q === b ? u : d.up)[0] * .05 + q.stage * .02) * 100) + '%' : fmt(q.dmg), q => fmt(q.range), q => q.targets][k], unit = [d.type === 'poison' ? 'dano/s' : d.type === 'aurora' ? 'força aos vizinhos' : 'dano', 'alcance', 'alvos'][k];
         return `<button class="card ${d.type}" ${c === null ? 'disabled' : `data-up="${k}" data-cost="${c}"`}><span class="t"><b>${n}</b></span><span class="c">${c === null ? 'Máximo' : c + ' <small>ouro</small>'}</span><span class="pips">${[0, 1, 2, 3].map(i => `<i class="${i < d.up[k] ? 'on' : ''}"></i>`).join('')}</span><span class="d">${v(s)}${c === null ? '' : ` → <b>${v(b)}</b>`} ${unit}</span></button>`;
       }).join('')}</div>`;
     }
@@ -102,14 +103,15 @@ const UI = {
     $('end').showModal();
   },
   play(map, save, phase) {
+    clearMates();
     document.body.className = 'game'; delete document.body.dataset.v; startMap(map, save, phase); resize(); resetCamera(); this.shown = ''; this.pk = null; S.show = null; $('mapname').innerHTML = `${map.name} <small>${phase ? `Fase ${phase.i + 1}, ` : ''}${DIFFS[S.diff].name}</small>`; S.speed = 1; this.ctl(); this.select(null);
-    this.toast(`<b>${map.name}</b>${phase ? 'Missões: ' + phase.mis.map(misText).join('; ').toLowerCase() + '.' : map.text}`, 5200);
+    this.toast(`<b>${map.name}</b>${phase && phase.daily ? 'Desafio do dia. ' + MODS[phase.daily.mod](phase.daily) : phase ? 'Missões: ' + phase.mis.map(misText).join('; ').toLowerCase() + '.' : map.text}`, 5200);
   },
   menu() { document.body.className = 'menu'; showMenu(this.menuMap); this.cards(); resize(); },
   cards() {
     const m = this.menuMap;
     $('maps').innerHTML = MAPS.map(x => `<button data-map="${x.id}" aria-pressed="${x === m}" style="--a:${hex(x.col.low)};--b:${hex(x.col.high)};--p:${hex(x.col.path)}"><svg viewBox="-28 -16 52 32" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><polyline points="${x.pts.map(p => p.join()).join(' ')}"/><circle cx="${x.pts.at(-1)[0]}" cy="${x.pts.at(-1)[1]}" r="2.6"/></svg><span><b>${x.name}</b><small>${x.level}</small>${store.stars[x.id] ? starRow(store.stars[x.id]) : ''}</span></button>`).join('');
-    $('mapinfo').innerHTML = `<p>${m.text} ${modText(m)}</p>`;
+    $('mapinfo').innerHTML = `<p>${m.text} ${modText(m)}</p>${crewRow()}`;
     $('diffs').innerHTML = DIFFS.map((d, i) => `<button data-diff="${i}" aria-pressed="${i === store.diff}">${d.name}</button>`).join(''); $('difftext').textContent = DIFFS[store.diff].text;
   },
   ctl() { $('full').innerHTML = store.full ? IC.unfull : IC.full; $('full').setAttribute('aria-pressed', !!store.full); $('speed').textContent = S.speed + '×'; $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
@@ -118,7 +120,7 @@ $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { co
 // Galeria: ver as cinco formas de cada dragão
 function gallery(t, s) {
   S.show = { t, s }; UI.menu(); const D = DRAGONS[t], ok = Camp.has(t);
-  $('gal').innerHTML = `<header><h2>${icon(t)} ${D.name}</h2>${ok ? '' : `<span class="lkd">${LOCK} Choque o ovo do chefe: ${REGIONS.find(r => r.gift === t).name}</span>`}<button class="x" data-gx>${IC.back}Voltar</button></header><p>${D.text} <b>${POWERS[t].name}:</b> ${POWERS[t].text}</p><div class="gt" role="group" aria-label="Dragão">${TYPES.map(k => `<button data-gt="${k}" aria-pressed="${k === t}">${icon(k)} ${ELEM[k].name}</button>`).join('')}</div><div class="gs" role="group" aria-label="Forma">${STAGES.map((n, i) => `<button data-gs="${i}" aria-pressed="${i === s}">${n}</button>`).join('')}</div>`;
+  $('gal').innerHTML = `<header><h2>${icon(t)} ${D.name}</h2>${ok ? '' : `<span class="lkd">${LOCK} Choque o ovo do chefe: ${REGIONS.find(r => r.gift === t).name}</span>`}<button class="x" data-gx>${IC.back}Voltar</button></header><p>${D.text} <b>${POWERS[t].name}:</b> ${POWERS[t].text} <b>Companhia:</b> ${mateBond(t)}.</p><div class="gt" role="group" aria-label="Dragão">${TYPES.map(k => `<button data-gt="${k}" aria-pressed="${k === t}">${icon(k)} ${ELEM[k].name}</button>`).join('')}</div><div class="gs" role="group" aria-label="Forma">${STAGES.map((n, i) => `<button data-gs="${i}" aria-pressed="${i === s}">${n}</button>`).join('')}</div>`;
 }
 $('gal').onclick = e => { const q = e.target.closest('button')?.dataset; if (!q) return; if ('gx' in q) return go('home'); const o = S.show; gallery(q.gt || o.t, q.gs ? +q.gs : o.s); if (hero) roarHero(o); $('gal').querySelector(q.gt ? `[data-gt="${q.gt}"]` : `[data-gs="${q.gs}"]`).focus(); };
 const roarHero = () => { const o = S.show; ROAR[o.t].forEach((n, i) => Snd.play(n, null, { rate: 1.3 - o.s * .09, vol: .5 + o.s * .1, delay: i * .22 })); };
@@ -127,6 +129,7 @@ const pause = v => { if (S.screen === 'game' && !S.over) { S.paused = v; UI.ctl(
 $('maps').onclick = e => { const b = e.target.closest('[data-map]'); if (!b) return; UI.menuMap = MAPS.find(m => m.id === b.dataset.map); UI.menu(); $('maps').querySelector('[aria-pressed=true]').focus(); };
 $('play').onclick = () => { S.diff = store.diff; UI.play(UI.menuMap); };
 $('diffs').onclick = e => { const b = e.target.closest('[data-diff]'); if (!b) return; store.diff = +b.dataset.diff; persist(); UI.cards(); $('diffs').querySelector('[aria-pressed=true]').focus(); };
+$('mapinfo').onclick = e => { if (e.target.closest('[data-c="crew"]')) crew(() => UI.cards()); };
 $('pback').onclick = () => go('home');
 // Tela cheia: painéis flutuantes em qualquer aparelho e, onde o navegador deixa, sem as barras dele
 const ROOT = document.documentElement;
@@ -160,7 +163,7 @@ $('optbox').onclick = e => {
   else if (o === 'gfx') { Gfx.auto = false; Gfx.level = (Gfx.level + 2) % 3; store.gfx = Gfx.level; persist(); Gfx.apply(); options(); $('optbox').querySelector('[data-o="gfx"]').focus(); }
   else if (o === 'cam') { store.follow = store.follow === false; persist(); if (S.screen === 'game') resetCamera(); options(); $('optbox').querySelector('[data-o="cam"]').focus(); }
   else if (o === 'restart!') { const f = S.phase, m = f ? phaseMap(f) : S.map; store.run = null; persist(); wasPaused = false; $('opt').close(); UI.play(m, null, f); }
-  else if (o === 'wipe!') { store.run = null; store.stars = {}; store.best = {}; Camp.data = { ph: {}, esc: 0, up: {}, sp: {}, eggs: [], seen: {} }; S.pick = null; saveCamp(); $('opt').close(); go('home'); }
+  else if (o === 'wipe!') { store.run = null; store.stars = {}; store.best = {}; Camp.data = newCamp(); S.pick = null; saveCamp(); $('opt').close(); go('home'); }
   else if (o === 'exit') { if (S.dragons.length && !S.over) { store.run = S.running ? S.before : snapshot(); persist(); } wasPaused = false; $('opt').close(); if (S.phase) { S.pick = S.phase.i; go('camp'); } else go('free'); }
 };
 const openOptions = () => { options(); openDlg('opt'); };
@@ -188,9 +191,10 @@ addEventListener('keydown', e => {
   else if (e.key === 'q' || e.key === 'e') cam.yaw += e.key === 'q' ? -.12 : .12;
   else if (e.key.startsWith('Arrow') && document.activeElement === canvas) { e.preventDefault(); const L = world.perches, i = L.indexOf(p), f = /Right|Down/.test(e.key); if (S.moving) { const F = L.filter(q => !q.dragon), j = F.indexOf(S.hover); S.hover = F[(j + (f ? 1 : F.length - 1) + (j < 0 && !f ? 1 : 0)) % F.length]; return; } UI.select(L[p ? (i + (f ? 1 : L.length - 1)) % L.length : 0]); }
   else if (e.key === 'r') { const d = p && p.dragon && powerReady(p.dragon) ? p.dragon : S.dragons.find(powerReady); if (d) usePower(d); }
+  else if (e.key === 'h') callHero();
   else if (e.key === 'm' && p && p.dragon) UI.startMove(p.dragon);
   else if (e.key === 'Enter' && S.moving && S.hover) UI.moveTo(S.hover);
-  else if (p && n >= 0 && !S.moving) { p.dragon ? n < 3 && upgrade(p.dragon, n) : Camp.has(TYPES[n]) && buy(p, TYPES[n]); UI.dock(); }
+  else if (p && n >= 0 && !S.moving) { p.dragon ? n < 3 && upgrade(p.dragon, n) : Camp.has(Camp.slots()[n]) && buy(p, Camp.slots()[n]); UI.dock(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.running) pause(true); });
 

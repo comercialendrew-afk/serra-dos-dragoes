@@ -3,14 +3,15 @@
 // ---------- combinações ----------
 const comboOf = (e, el) => {
   const cold = e.slowT > 0 || e.freezeT > 0, hot = e.burnT > 0;
+  if (e.wetT > 0 && el === 'thunder') return 'eletro'; if (el === 'tide') return hot ? 'vapor' : null; if (el === 'steel') return cold ? 'quebra' : null; if (el === 'wind') return hot ? 'fogareu' : null; if (el === 'fire' && e.wetT > 0) return 'vapor';
   return el === 'thunder' ? (cold ? 'raio' : null) : el === 'night' ? (cold ? 'estilhaco' : null) : el === 'fire' ? (e.poison.size ? 'toxica' : cold ? 'choque' : null) : el === 'ice' && hot ? 'choque' : null;
 };
 function combo(e, el, n) { // chamado a cada golpe direto que acertou; o dano extra ignora armadura
   if (e.comboT > 0) return; const id = comboOf(e, el); if (!id || S.who === 'twin' && e.mark === 'twin') return; // as duas cabeças não combinam entre si
   const c = COMBOS[id], b = V(e.x, e.y + .3 + e.model.height * .4, e.z);
-  e.comboT = COMBO_CD; e.hp -= n * c.k * (e.def.boss ? .6 : 1); S.track.combos = (S.track.combos || 0) + 1;
+  e.comboT = COMBO_CD; if (id === 'eletro') jolt(e, .7); e.hp -= n * c.k * (e.def.boss ? .6 : 1); S.track.combos = (S.track.combos || 0) + 1;
   FX.burst(b, 0xffffff, c.color, 16, 3.4, 1.3, .34); if (S.time - (S.comboSaid ?? -9) > .3 || S.time < S.comboSaid) { S.comboSaid = S.time; UI.float(e.x, e.y + e.model.height + 1.1, e.z, c.name + '!', c.css); shockwave(e.x, e.y + .3, e.z, c.area || 1, c.color); for (const [s, v, r] of c.snd) Snd.play(s, e, { vol: v, rate: r }); }
-  if (c.area) { const L = S.foes.filter(f => f !== e && f.hp > 0 && !f.imm.includes(el) && Math.hypot(f.x - e.x, f.z - e.z) < c.area).slice(0, 4); for (const f of L) { f.hp -= n * c.near; f.last = el; } }
+  if (c.area) { const L = S.foes.filter(f => f !== e && f.hp > 0 && !f.imm.includes(el) && Math.hypot(f.x - e.x, f.z - e.z) < c.area).slice(0, 4); for (const f of L) { f.hp -= n * c.near; f.last = el; if (id === 'fogareu' && !f.imm.includes('fire')) { f.burnT = Math.max(f.burnT, 2.5); f.burn = Math.max(f.burn, e.burn); } } }
 }
 const comboWith = t => S.dragons.some(d => Object.values(COMBOS).some(c => { const A = DRAGONS[t].elems, B = DRAGONS[d.type].elems, [x, y] = c.of; return d.type !== t && (A.includes(x) && B.includes(y) || A.includes(y) && B.includes(x)); }));
 

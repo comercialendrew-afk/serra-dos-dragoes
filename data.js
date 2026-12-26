@@ -7,8 +7,18 @@ const ELEM = {
   thunder: { name: 'Trovão', color: 0xffe14a, css: '#ffe56a' },
   twin:   { name: '2 Cabeças', color: 0xff8ac0, css: '#ffa6cf' },
   night:  { name: 'Sombra', color: 0xa078ff, css: '#c0a8ff' },
+  wind:   { name: 'Vento', color: 0xcfeee0, css: '#dcf4e6' },
+  tide:   { name: 'Maré', color: 0x2cc4b8, css: '#6fe6d8' },
+  steel:  { name: 'Ferro', color: 0xd08a4a, css: '#e8b080' },
+  crystal: { name: 'Cristal', color: 0x8a9aff, css: '#b4c0ff' },
+  aurora: { name: 'Aurora', color: 0xff7ab8, css: '#ff9fce' },
 };
 const ICON = {
+  wind: '<path d="M3 8h10a3 3 0 1 0-3-3H7.5a5.5 5.5 0 1 1 5.5 5.5H3zM3 12.5h14.5a4 4 0 1 1-4 4H16a1.5 1.5 0 1 0 1.5-1.5H3z"/>',
+  tide: '<path d="M2 17c3-9 8-13 14-12 3 .5 5 3 5 5.5-1.5-1.5-4-1.8-5.5-.3-1.8 2-.3 5 3 5 1.5 0 2.5-.4 3.5-1v5H2z"/>',
+  steel: '<path d="M5 3c1 5 1.5 9 .5 17C2.5 15 2 8 5 3zM11 2c1.5 6 2 12 .5 20C8 16 7.5 8 11 2zM17.5 3c2 5 2.5 10 1 17-3.5-5-4.5-12-1-17z"/>',
+  crystal: '<path d="M12 1l4 6-1.5 15h-5L8 7zM5 9l2.5 3 .8 10H4.5L2.5 13zM19 9l2.5 4-2 9h-3.8l.8-10z"/>',
+  aurora: '<path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM4 21c4-3 6 0 8-1.5s4-1.5 8 .5v2c-4-2-6-1.5-8 0s-5-1-8 .5z"/>',
   thunder: '<path d="M14 2L5 13.5h5.5L9 22l10-12.5h-6z"/>',
   twin: '<path d="M7 2c.7 3 3.6 4.5 3.6 8.5a4.3 4.3 0 0 1-8.6 0C2 9 2.7 7.6 3.5 7c0 1.3.6 2 1.3 2C5.6 7 5 5 7 2zM17 9l1 3 3-.6-2 2.6 2 2.6-3-.6-1 3-1-3-3 .6 2-2.6-2-2.6 3 .6z"/>',
   night: '<path d="M14 2a10 10 0 1 0 8 14.5A9 9 0 0 1 14 2zm4 3l.9 2.1L21 8l-2.1.9L18 11l-.9-2.1L15 8l2.1-.9z"/>',
@@ -49,6 +59,31 @@ const DRAGONS = {
     text: 'Plasma de longe que explode. Dano extra em quem está com a vida cheia.', tag: 'Plasma explosivo',
     tracks: ['Plasma', 'Explosão', 'Multidão'],
   },
+  wind: {
+    name: 'Dragão do Vento', cost: 140, dmg: 13, rate: 2, range: 6.4, area: .6, push: 1.9,
+    text: 'Bate as asas e empurra os invasores para trás. Derruba quem voa.', tag: 'Empurra',
+    tracks: ['Força do vento', 'Envergadura', 'Multidão'],
+  },
+  tide: {
+    name: 'Dragão da Maré', cost: 145, dmg: 16, rate: 1.35, range: 6.2, area: .46,
+    text: 'Jato que encharca. Raio em quem está molhado fere muito mais.', tag: 'Encharca',
+    tracks: ['Pressão', 'Jato', 'Multidão'],
+  },
+  steel: {
+    name: 'Dragão de Ferro', cost: 230, dmg: 58, rate: 2.3, range: 5, area: 1.25,
+    text: 'Salta e rasga com as garras. Ignora a armadura e a quebra para todos.', tag: 'Quebra armadura',
+    tracks: ['Garras', 'Salto', 'Multidão'],
+  },
+  crystal: {
+    name: 'Dragão de Cristal', cost: 190, dmg: 26, rate: 2.7, range: 6.4, area: 1.3, trap: 1.1,
+    text: 'Pontas saem do chão, prendem o invasor e refletem os golpes dos outros nele. Não alcança quem voa.', tag: 'Prende no chão',
+    tracks: ['Pontas', 'Alcance', 'Multidão'],
+  },
+  aurora: {
+    name: 'Dragão da Aurora', cost: 220, dmg: 12, rate: 1.7, range: 8.6, area: 1, boost: .16,
+    text: 'Fortalece os dragões ao redor e solta quem foi preso. A luz não deixa os Espectros sumirem.', tag: 'Fortalece os vizinhos',
+    tracks: ['Inspiração', 'Alcance da luz', 'Raios de luz'],
+  },
 };
 // Combinações: golpe direto de um elemento em quem já sofre o outro. k = dano extra; near = respingo em até 4 vizinhos
 const COMBO_CD = 2.5, COMBOS = {
@@ -56,6 +91,10 @@ const COMBO_CD = 2.5, COMBOS = {
   choque: { of: ['fire', 'ice'], name: 'Choque térmico', k: .8, color: 0xffb0d0, css: '#ffc0dc', snd: [['shatter', .8, .9], ['ignite', .8, 1.1]], text: 'Fogo em quem está com frio, ou gelo em quem está queimando, fere 80% a mais.' },
   toxica: { of: ['poison', 'fire'], name: 'Explosão tóxica', k: .8, area: 1.7, near: .25, color: 0xd8ff3a, css: '#d8ff6a', snd: [['boom', .6, 1.3]], text: 'Fogo em quem está envenenado explode e atinge os vizinhos.' },
   estilhaco: { of: ['ice', 'night'], name: 'Estilhaço', k: .6, color: 0xc8a8ff, css: '#d8c4ff', snd: [['shatter', 1, .8]], text: 'Plasma em quem está com frio fere 60% a mais.' },
+  eletro: { of: ['tide', 'thunder'], name: 'Curto-circuito', k: .9, area: 2, near: .3, color: 0xa8fff0, css: '#c0fff4', snd: [['zap', 1, .9], ['buzz', .8, 1.1]], text: 'Raio em quem está encharcado fere 90% a mais e passa para os vizinhos.' },
+  vapor: { of: ['fire', 'tide'], name: 'Vapor', k: .6, area: 1.5, near: .2, color: 0xffffff, css: '#ffffff', snd: [['ignite', .9, .8], ['splat', .8, .8]], text: 'Água em quem está queimando, ou fogo em quem está encharcado, solta vapor e fere 60% a mais. A água apaga o fogo.' },
+  quebra: { of: ['ice', 'steel'], name: 'Quebra-gelo', k: .6, color: 0xd8f2ff, css: '#e4f6ff', snd: [['shatter', 1, .9], ['crumble', .6, 1.2]], text: 'Garras em quem está com frio ferem 60% a mais.' },
+  fogareu: { of: ['fire', 'wind'], name: 'Fogaréu', k: .8, area: 2, near: .5, color: 0xffb04a, css: '#ffc88a', snd: [['ignite', 1, .8], ['boom', .5, 1.3]], text: 'Vento em quem está queimando espalha as chamas pelos vizinhos.' },
 };
 const MAXUP = 4;
 const POWER = [1, 1.45, 2.1, 3, 4.2];
@@ -82,6 +121,11 @@ const POWERS = {
   thunder: { name: 'Tempestade', text: 'Raios caem sem parar por 3 segundos.' },
   twin: { name: 'Fúria dupla', text: 'As duas cabeças atacam sem parar por 8 segundos.' },
   night: { name: 'Mergulho sombrio', text: 'Mergulha no inimigo mais forte e explode com dano enorme.' },
+  wind: { name: 'Vendaval', text: 'Empurra toda a tropa para trás e joga no chão quem voa.' },
+  tide: { name: 'Maremoto', text: 'Uma onda desce a estrada inteira, fere e encharca todos.' },
+  steel: { name: 'Terremoto', text: 'Um golpe no chão fere todos e destrói as armaduras.' },
+  crystal: { name: 'Jardim de cristal', text: 'Pontas brotam sob a tropa toda e prendem quem está no chão.' },
+  aurora: { name: 'Céu aceso', text: 'Solta todos os dragões e aumenta muito a força deles por 9 segundos.' },
 };
 const MODES = ['primeiro', 'mais forte', 'mais perto'];
 
@@ -90,11 +134,11 @@ const ENEMIES = {
   goblin:   { name: 'Goblin', hp: 40, speed: 2.4, armor: 0, gold: 4, imm: [], text: 'Fraco, mas rápido e em bando.' },
   soldier:  { name: 'Soldado', hp: 75, speed: 1.6, armor: 3, gold: 6, imm: [], weak: ['thunder'], text: 'A armadura reduz os golpes, mas atrai raios.' },
   shaman:   { name: 'Xamã goblin', hp: 85, speed: 1.6, armor: 0, gold: 10, imm: [], text: 'Cura os aliados próximos.' },
-  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], res: ['thunder'], text: 'Sem carne para envenenar, e osso seco conduz mal: o raio faz só metade.' },
-  salaman:  { name: 'Cavaleiro Salamandra', hp: 105, speed: 1.5, armor: 3, gold: 9, imm: ['fire'], weak: ['thunder'], text: 'Armadura forjada em lava, mas metal atrai raio.' },
-  yeti:     { name: 'Yeti', hp: 130, speed: 1.5, armor: 0, gold: 9, imm: ['ice'], text: 'Nasceu na nevasca.' },
-  ogre:     { name: 'Ogro', hp: 330, speed: 1.05, armor: 2, gold: 20, imm: [], res: ['ice'], text: 'Enorme. O gelo faz só metade.' },
-  golem:    { name: 'Golem', hp: 620, speed: 0.85, armor: 6, gold: 38, imm: ['poison'], res: ['fire', 'thunder'], steal: 2, text: 'Pedra viva: fogo e raio fazem só metade. Leva dois ovos.' },
+  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], res: ['thunder'], weak: ['steel', 'aurora'], text: 'Sem carne para envenenar, e osso seco conduz mal: o raio faz só metade. Garras e luz o desmontam.' },
+  salaman:  { name: 'Cavaleiro Salamandra', hp: 105, speed: 1.5, armor: 3, gold: 9, imm: ['fire'], weak: ['thunder', 'tide'], text: 'Armadura forjada em lava, mas metal atrai raio, e água a racha.' },
+  yeti:     { name: 'Yeti', hp: 130, speed: 1.5, armor: 0, gold: 9, imm: ['ice'], res: ['wind'], text: 'Nasceu na nevasca, e vento não o assusta.' },
+  ogre:     { name: 'Ogro', hp: 330, speed: 1.05, armor: 2, gold: 20, imm: [], res: ['ice', 'wind'], text: 'Enorme. Gelo e vento fazem só metade.' },
+  golem:    { name: 'Golem', hp: 620, speed: 0.85, armor: 6, gold: 38, imm: ['poison'], res: ['fire', 'thunder', 'crystal'], weak: ['steel'], steal: 2, text: 'Pedra viva: fogo, raio e cristal fazem só metade, mas garras de ferro a partem. Leva dois ovos.' },
   harpy:    { name: 'Harpia', hp: 70, speed: 1.9, armor: 0, gold: 8, imm: [], fly: 2, text: 'Voa por cima das poças: o veneno não alcança. Congelada, ela cai.' },
   gargoyle: { name: 'Gárgula', hp: 270, speed: 1.2, armor: 5, gold: 18, imm: ['thunder'], res: ['fire'], fly: 1.7, text: 'Estátua que voa. O raio não a fere, as poças não alcançam e o fogo faz só metade. Gelo e plasma resolvem.' },
   rune:     { name: 'Cavaleiro Rúnico', hp: 170, speed: 1.55, armor: 2, gold: 13, imm: [], text: 'O escudo de runas copia o dragão em que você mais investiu e fica imune a ele. Tenha outra espécie forte.' },

@@ -1,5 +1,5 @@
 // Telas da campanha: início, mapa da serra, Santuário, chocar ovos, história e resultado da fase.
-if (store.camp) Object.assign(Camp.data, store.camp); store.camp = Camp.data;
+if (store.camp) Object.assign(Camp.data, store.camp); for (const k of ['bond', 'nests', 'day']) Camp.data[k] ??= {}; store.camp = Camp.data;
 const LAST = PHASES.length - 1, reopen = () => { if (Camp.data.seen.end && !Camp.won(LAST)) delete Camp.data.seen.end; }; reopen(); // quem terminou a campanha antiga, de 13 fases, continua dela
 const saveCamp = () => { store.camp = Camp.data; persist(); };
 const SCALE = '<svg class="ic sc" viewBox="0 0 24 24" role="img" aria-label="escamas"><path d="M12 2c5 3 8 7 8 11a8 8 0 0 1-16 0c0-4 3-8 8-11z" fill="#4ff0d4"/><path d="M12 6c3 2.200 4.600 4.700 4.600 7.300A4.600 4.600 0 0 1 12 18z" fill="#0f7d6c"/></svg>'.replace(/(\.\d)00/g, '$1');
@@ -7,7 +7,7 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0
 const TICK = ok => `<svg class="tick ${ok ? 'on' : ''}" viewBox="0 0 24 24" role="img" aria-label="${ok ? 'cumprida' : 'a cumprir'}"><circle cx="12" cy="12" r="10"/>${ok ? '<path d="M7 12.5l3.500 3.500L17 8.500"/>' : ''}</svg>`.replace(/(\.\d)00/g, '$1');
 
 function go(view) { // home, camp, sanct, free
-  clearTale();
+  clearTale(); if (view === 'sanct') S.tab = 'ninho';
   S.view = view; S.show = null; S.kidsOn = view === 'sanct'; const cur = PHASES[Camp.next()];
   if (view === 'home') { if (Camp.data.seen.end) S.show = { t: 'queen', s: 4 }; UI.menuMap = mapById(REGIONS[cur.r].map); } else if (view === 'sanct') UI.menuMap = MAPS[0]; else if (view === 'free' && !MAPS.includes(UI.menuMap)) UI.menuMap = MAPS[0];
   if (view !== 'camp') UI.menu(); else { S.screen = 'menu'; document.body.className = 'menu'; }
@@ -16,14 +16,14 @@ function go(view) { // home, camp, sanct, free
 function home() {
   const n = Camp.next(), f = PHASES[n], any = Camp.won(0), r = store.run, rn = r && (r.f != null ? PHASES[r.f].name : (MAPS.find(m => m.id === r.map) || {}).name);
   const card = (h, ic, t, s, dot) => `<button data-h="${h}">${IC[ic]}<span><b>${t}</b><small>${s}</small></span>${dot ? '<i class="dot" title="Há um ovo para chocar"></i>' : ''}</button>`;
-  $('homebar').innerHTML = `<div class="hl"><button class="main big" data-h="camp">${IC.play}<span><b>${any ? 'Continuar campanha' : 'Começar campanha'}</b><small>${Camp.data.seen.end ? 'Concluída. Faltam estrelas?' : `Fase ${n + 1}: ${f.name}`}</small></span></button>${rn ? card('resume', 'restart', 'Voltar à partida', `${rn}, onda ${r.wave + 1}`) : ''}</div><div class="hr">${card('sanct', 'nest', 'Santuário', `${Camp.saved()} ovos salvos`, Camp.data.eggs.length)}${card('gal', 'dragon', 'Dragões', `${TYPES.filter(Camp.has).length} de ${TYPES.length} espécies`)}${card('free', 'free', 'Modo livre', '4 mapas, 12 ondas')}${card('opt', 'menu', 'Opções', 'Som, guia e mais')}</div>`;
+  $('homebar').innerHTML = `<div class="hl"><button class="main big" data-h="camp">${IC.play}<span><b>${any ? 'Continuar campanha' : 'Começar campanha'}</b><small>${Camp.data.seen.end ? 'Concluída. Faltam estrelas?' : `Fase ${n + 1}: ${f.name}`}</small></span></button>${rn ? card('resume', 'restart', 'Voltar à partida', `${rn}, onda ${r.wave + 1}`) : ''}</div><div class="hr">${card('sanct', 'nest', 'Santuário', `${Camp.saved()} ovos salvos`, Camp.data.eggs.length)}${card('gal', 'dragon', 'Dragões', `${TYPES.filter(Camp.has).length} de ${TYPES.length} espécies`)}${dayOpen() ? card('day', 'scroll', 'Desafio do dia', dayDone() ? 'Vencido hoje' : 'Vale escamas', !dayDone()) : ''}${card('free', 'free', 'Modo livre', '4 mapas, 12 ondas')}${card('opt', 'menu', 'Opções', 'Som, guia e mais')}</div>`;
 }
 $('homebar').onclick = e => {
   const h = e.target.closest('[data-h]')?.dataset.h; if (!h) return;
   if (h === 'camp') { if (!Camp.data.seen.intro) return story('intro', () => go('camp')); S.pick = null; go('camp'); }
-  else if (h === 'resume') resumeRun(); else if (h === 'gal') { document.body.dataset.v = 'gal'; gallery('fire', 0); } else if (h === 'opt') openOptions(); else go(h);
+  else if (h === 'resume') resumeRun(); else if (h === 'gal') { document.body.dataset.v = 'gal'; gallery('fire', 0); } else if (h === 'opt') openOptions(); else if (h === 'day') dayDialog(); else go(h);
 };
-function resumeRun() { const r = store.run; if (!r) return; const f = r.f != null ? PHASES[r.f] : null, m = f ? phaseMap(f) : MAPS.find(x => x.id === r.map); if (m) UI.play(m, r, f); }
+function resumeRun() { const r = store.run; if (!r) return; const f = r.f != null ? r.dy ? dayPhase(r.dy) : PHASES[r.f] : null, m = f ? phaseMap(f) : MAPS.find(x => x.id === r.map); if (m) UI.play(m, r, f); }
 
 // ---------- mapa ilustrado ----------
 const MAPW = 2500, NODE = PHASES.map((f, i) => { const k = i - PHASES.findIndex(q => q.r === f.r); if (f.r > 5) return f.r === 6 ? [1862 + k * 92, [352, 396, 330][k]] : [2160 + k * 92, [384, 318, 380, 300][k]]; return [f.r * 300 + [62, 156, 248][k], f.r === 4 ? [318, 300, 330][k] : f.r === 5 ? [300, 226, 152][k] : [330, 268, 318][k] - f.r * 12 + (f.r % 2 ? 22 * (k - 1) : 0)]; });
@@ -57,16 +57,16 @@ const MAPART = (() => {
 const regionEnd = i => i === LAST || PHASES[i + 1].r !== PHASES[i].r;
 function campaign(i) {
   const f = PHASES[i], P = Camp.data.ph[i], D = Camp.data; S.pick = i;
-  $('camp').innerHTML = `<header><h2>A serra</h2><span class="s">${Camp.saved()} <small>de ${PHASES.length * 10} ovos salvos</small></span><span class="s">${SCALE}${D.esc} <small>escamas</small></span><nav><button data-c="sanct">${IC.nest}Santuário${D.eggs.length ? '<i class="dot"></i>' : ''}</button><button data-c="home">${IC.back}Voltar</button></nav></header>
+  $('camp').innerHTML = `<header><h2>A serra</h2><span class="s">${Camp.saved()} <small>de ${PHASES.length * 10} ovos salvos</small></span><span class="s">${SCALE}${D.esc} <small>escamas</small></span><nav>${dayOpen() ? `<button data-c="day">${IC.scroll}Desafio do dia${dayDone() ? '' : '<i class="dot"></i>'}</button>` : ''}<button data-c="sanct">${IC.nest}Santuário${D.eggs.length ? '<i class="dot"></i>' : ''}</button><button data-c="home">${IC.back}Voltar</button></nav></header>
   <div id="cmap" tabindex="0" role="group" aria-label="Mapa da campanha"><div class="art">${MAPART}${PHASES.map((q, k) => { const o = Camp.open(k), w = D.ph[k]; return `<button class="nd ${w ? 'won' : o ? 'now' : 'lock'} ${q.boss ? 'boss' : ''}" style="left:${NODE[k][0] / MAPW * 100}%;top:${NODE[k][1] / 4.6}%" data-n="${k}" ${o ? '' : 'aria-disabled="true"'} aria-pressed="${k === i}" aria-label="Fase ${k + 1}, ${q.name}${o ? '' : ', bloqueada'}"><b>${o ? k + 1 : LOCK}</b>${w ? starRow(w.s) : ''}</button>`; }).join('')}</div></div>
   <section class="cd"><div><h3>${i + 1}. ${f.name}</h3><p>${f.text}</p>${f.boss ? `<p class="bs"><b>Chefe: ${ENEMIES[f.boss].name}.</b> ${ENEMIES[f.boss].hint}</p>${P && regionEnd(i) ? `<button class="tl" data-c="tale">${IC.play}Ver a queda do chefe</button>` : ''}` : ''}</div>
-  <ul class="ms">${f.mis.map((m, k) => `<li>${TICK(P && P.m[k])}${misText(m)}<small>+8 ${SCALE}</small></li>`).join('')}<li>${P ? starRow(P.s) : starRow(0)}${P ? `Melhor: ${P.e} de 10 ovos` : `${f.n} ondas`}<small>+5 ${SCALE} por estrela</small></li>${f.boss && REGIONS[f.r].gift && !Camp.has(REGIONS[f.r].gift) && !P ? `<li>${icon(REGIONS[f.r].gift)}Prêmio: um ovo de espécie nova</li>` : ''}</ul>
-  <div class="go"><div class="sg" role="group" aria-label="Dificuldade">${DIFFS.map((d, k) => `<button data-cd="${k}" aria-pressed="${k === store.diff}">${d.name}</button>`).join('')}</div><button class="main" data-c="play" ${Camp.open(i) ? '' : 'disabled'}>${Camp.open(i) ? IC.play + (P ? 'Jogar de novo' : 'Jogar esta fase') : LOCK + 'Vença a fase anterior'}</button></div></section>`;
+  <ul class="ms">${f.mis.map((m, k) => `<li>${TICK(P && P.m[k])}${misText(m)}<small>+8 ${SCALE}</small></li>`).join('')}<li>${P ? starRow(P.s) : starRow(0)}${P ? `Melhor: ${P.e} de 10 ovos` : `${f.n} ondas`}<small>+5 ${SCALE} por estrela</small></li>${P && (P.d || 0) < 2 ? `<li>${TICK(false)}Vença na Lenda<small>+${LEGEND_PAY} ${SCALE}</small></li>` : ''}${regionEnd(i) && REGIONS[f.r].gift && !Camp.has(REGIONS[f.r].gift) && !P ? `<li>${icon(REGIONS[f.r].gift)}Prêmio: um ovo de espécie nova</li>` : ''}</ul>
+  <div class="go">${crewRow()}<div class="sg" role="group" aria-label="Dificuldade">${DIFFS.map((d, k) => `<button data-cd="${k}" aria-pressed="${k === store.diff}">${d.name}</button>`).join('')}</div><button class="main" data-c="play" ${Camp.open(i) ? '' : 'disabled'}>${Camp.open(i) ? IC.play + (P ? 'Jogar de novo' : 'Jogar esta fase') : LOCK + 'Vença a fase anterior'}</button></div></section>`;
   const sc = $('cmap'); sc.scrollLeft = NODE[i][0] / MAPW * sc.scrollWidth - sc.clientWidth / 2;
 }
 $('camp').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
-  if (q.n) { campaign(+q.n); $('camp').querySelector(`[data-n="${q.n}"]`).focus({ preventScroll: true }); } else if (q.cd) { store.diff = +q.cd; persist(); campaign(S.pick); } else if (q.c === 'play') playPhase(S.pick); else if (q.c === 'tale') { const i = S.pick; story(i === LAST ? 'end' : 'r' + (PHASES[i].r + 1), () => { S.pick = i; go('camp'); }, true); } else if (q.c) go(q.c);
+  if (q.n) { campaign(+q.n); $('camp').querySelector(`[data-n="${q.n}"]`).focus({ preventScroll: true }); } else if (q.cd) { store.diff = +q.cd; persist(); campaign(S.pick); } else if (q.c === 'play') playPhase(S.pick); else if (q.c === 'crew') crew(() => campaign(S.pick)); else if (q.c === 'day') dayDialog(); else if (q.c === 'tale') { const i = S.pick; story(i === LAST ? 'end' : 'r' + (PHASES[i].r + 1), () => { S.pick = i; go('camp'); }, true); } else if (q.c) go(q.c);
 };
 function playPhase(i) { const f = PHASES[i], key = 'r' + f.r; S.diff = store.diff; const start = () => { clearTale(); UI.play(phaseMap(f), null, f); }; f.r && !Camp.data.seen[key] && regionEnd(i - 1) ? story(key, start) : start(); }
 
@@ -77,27 +77,15 @@ function story(key, then, again) {
   $('story').onclick = e => { const s = e.target.dataset.s; if (!s) return; if (s === 'skip' || ++i >= L.length) return then(); draw(); }; draw();
 }
 
-// ---------- Santuário ----------
-function sanct() {
-  const D = Camp.data, g = D.eggs[0], n = Camp.saved();
-  $('sanct').innerHTML = `<header><h2>Santuário</h2><span class="s">${n} <small>${n === 1 ? 'ovo salvo' : 'ovos salvos'}</small></span><span class="s">${SCALE}${D.esc} <small>escamas</small></span><button data-c="back">${IC.back}Voltar</button></header>
-  ${g ? `<div class="hatch ${g}"><p><b>Um ovo diferente está pronto.</b> Ele veio ${{ thunder: 'do trono do Rei Goblin e solta faíscas', twin: 'da toca do Gigante e tem duas cores', night: 'da cripta do Lich e brilha no escuro' }[g]}.</p><button class="main" data-c="hatch">Chocar o ovo</button></div>` : `<p>${n ? 'Cada ovo salvo na campanha vira um filhote seu. As escamas que eles soltam fortalecem todos os dragões, em qualquer modo.' : 'Aqui vão morar os filhotes dos ovos que você salvar na campanha.'}</p>`}
-  <ul class="pk">${PERKS.map(p => { const l = D.up[p.id] || 0, c = Camp.cost(p); return `<li><button data-pk="${p.id}" ${c === null || D.esc < c ? 'disabled' : ''}><b>${p.name}</b><span class="pips">${Array.from({ length: p.max }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span><small>${p.text(l)}</small><em>${c === null ? 'Completo' : `${SCALE}${c}`}</em></button></li>`; }).join('')}</ul>`;
-}
-$('sanct').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const q = b.dataset;
-  if (q.c === 'back') return go(S.from || 'home');
-  if (q.pk) { const p = PERKS.find(x => x.id === q.pk), c = Camp.cost(p); if (c === null || Camp.data.esc < c) return; Camp.data.esc -= c; Camp.data.up[p.id] = (Camp.data.up[p.id] || 0) + 1; saveCamp(); Snd.play('up'); sanct(); $('sanct').querySelector(`[data-pk="${p.id}"]`).focus(); for (const k of S.kids) FX.burst(k.m.root.position, 0xffffff, 0x4ff0d4, 8, 2, 1, .3); }
-  if (q.c === 'hatch' && !S.egg) hatch(Camp.data.eggs[0]);
-};
+// ---------- chocar o ovo (o Santuário fica em santuario.js) ----------
 function hatch(t) {
   const n = world.nest, m = mesh(EGG, new THREE.MeshStandardMaterial({ color: ELEM[t].color, emissive: ELEM[t].color, emissiveIntensity: .5, roughness: .25 })); m.position.set(n.x, 1.15, n.z); scene.add(m); for (const e of world.eggs) e.visible = false; $('sanct').querySelector('[data-c="hatch"]').disabled = true; for (let i = 0; i < 5; i++) Snd.play('trec', null, { delay: i * .42 });
-  S.egg = { m, t: 0, type: t, done() { Camp.data.eggs.shift(); Camp.data.sp[t] = true; saveCamp(); Snd.play('shatter'); document.body.dataset.v = 'gal'; S.kidsOn = false; gallery(t, 0); FX.burst(hero.root.position, 0xffffff, ELEM[t].color, 90, 6, 1.4, .8); shockwave(hero.root.position.x, .4, hero.root.position.z, 5, ELEM[t].color); roarHero(); $('gal').insertAdjacentHTML('afterbegin', `<p class="born"><b>Nasceu: ${DRAGONS[t].name}!</b> Agora você pode chamá-lo em qualquer fase.</p>`); } };
+  S.egg = { m, t: 0, type: t, done() { Camp.data.eggs.shift(); Camp.data.sp[t] = true; const T = Camp.data.team, full = T ? T.length > 5 : TYPES.filter(Camp.has).length > 6; if (T && !full) T.push(t); saveCamp(); Snd.play('shatter'); document.body.dataset.v = 'gal'; S.kidsOn = false; gallery(t, 0); FX.burst(hero.root.position, 0xffffff, ELEM[t].color, 90, 6, 1.4, .8); shockwave(hero.root.position.x, .4, hero.root.position.z, 5, ELEM[t].color); roarHero(); $('gal').insertAdjacentHTML('afterbegin', `<p class="born"><b>Nasceu: ${DRAGONS[t].name}!</b> ${full ? 'Coloque-o na equipe antes da próxima fase.' : 'Agora você pode chamá-lo em qualquer fase.'} Com ele chegou ${mateBond(t)}.</p>`); } };
 }
 
 // ---------- fim de fase ----------
 function phaseEnd(win) {
-  const f = S.phase; store.run = null; let h; $('end').classList.toggle('wide', win);
+  if (S.phase.daily) return dayEnd(win); const f = S.phase; store.run = null; let h; $('end').classList.toggle('wide', win);
   if (win) {
     const eggs = 10 - S.lost, stars = S.lost === 0 ? 3 : S.lost <= 3 ? 2 : 1, mis = f.mis.map(m => misOk(m, S.track)), r = Camp.finish(f, eggs, stars, mis), last = f.i === LAST; saveCamp(); { const b = S.dragons.slice().sort((a, b) => b.spent - a.spent)[0]; if (b && f.boss) S.star = { i: f.i, t: b.type, s: b.stage }; } for (const d of S.dragons.slice(0, 3)) roar(d);
     h = `<h2>${last ? 'O Devorador caiu' : 'Fase vencida'}</h2>${starRow(stars)}<p>${eggs === 10 ? 'Todos os 10 ovos estão a salvo.' : `Você salvou ${eggs} dos 10 ovos.`}${f.queen === 'warden' ? ' A Rainha está livre!' : ''}</p><ul class="ms">${f.mis.map((m, k) => `<li>${TICK(mis[k])}${misText(m)}</li>`).join('')}</ul><p class="gain">+${r.esc} ${SCALE} escamas</p>${r.gift ? `<p class="gift ${r.gift}">${icon(r.gift)} Você encontrou um ovo de espécie nova. Leve ao Santuário para chocar.</p>` : ''}<div class="acts">${last && !Camp.data.seen.end ? '<button class="main" data-act="ending">Ver o final</button>' : r.gift ? '<button class="main" data-act="sanct">Ir ao Santuário</button>' : last ? '' : `<button class="main" data-act="next">${IC.play}Próxima fase</button>`}<button data-act="again">${IC.restart}Jogar de novo</button><button data-act="camp">${IC.map}Mapa</button></div>`;
@@ -114,9 +102,9 @@ const pack = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, camp:
 $('pcopy').onclick = async () => { $('pcode').value = pack(); $('pcode').select(); let ok = false; try { await navigator.clipboard.writeText($('pcode').value); ok = true; } catch (e) {} $('pmsg').textContent = ok ? 'Código copiado. Guarde-o num lugar seguro.' : 'Selecione o código acima e copie.'; };
 $('pload').onclick = () => {
   try {
-    const o = JSON.parse(decodeURIComponent(escape(atob($('pcode').value.trim())))), c = o.camp; if (o.v !== 1 || !c || typeof c.ph !== 'object' || !Array.isArray(c.eggs)) throw 0; const num = (v, m) => Math.max(0, Math.min(m, Math.floor(+v) || 0)), N = { ph: {}, esc: num(c.esc, 9999), up: {}, sp: {}, eggs: c.eggs.filter(t => TYPES.includes(t)), seen: {} };
-    PHASES.forEach((f, i) => { const p = c.ph[i]; if (p) N.ph[i] = { e: num(p.e, 10), s: num(p.s, 3), m: [!!(p.m || [])[0], !!(p.m || [])[1]] }; }); for (const p of PERKS) N.up[p.id] = num((c.up || {})[p.id], p.max); for (const t of TYPES) if ((c.sp || {})[t]) N.sp[t] = true; for (const k of [...Object.keys(STORY), ...Tut.ids]) if ((c.seen || {})[k]) N.seen[k] = true;
-    Camp.data = N; reopen(); for (const m of MAPS) { store.stars[m.id] = num((o.stars || {})[m.id], 3); } saveCamp(); $('pmsg').textContent = 'Progresso carregado.'; if (S.screen === 'menu') go('home');
+    const o = JSON.parse(decodeURIComponent(escape(atob($('pcode').value.trim())))), c = o.camp; if (o.v !== 1 || !c || typeof c.ph !== 'object' || !Array.isArray(c.eggs)) throw 0; const num = (v, m) => Math.max(0, Math.min(m, Math.floor(+v) || 0)), N = { ph: {}, esc: num(c.esc, 9999), up: {}, sp: {}, eggs: c.eggs.filter(t => TYPES.includes(t)), seen: {}, bond: {}, nests: {}, team: Array.isArray(c.team) ? TYPES.filter(t => c.team.includes(t)) : null, hero: HEROES[c.hero] ? c.hero : null, day: { k: /^\d{4}-\d\d-\d\d$/.test((c.day || {}).k) ? c.day.k : undefined, n: num((c.day || {}).n, 9999) } }; for (const t of TYPES) if ((c.bond || {})[t]) N.bond[t] = num(c.bond[t], BOND_MAX); for (const q of NESTS) if ((c.nests || {})[q.id]) N.nests[q.id] = num(c.nests[q.id], 3);
+    PHASES.forEach((f, i) => { const p = c.ph[i]; if (p) N.ph[i] = { e: num(p.e, 10), s: num(p.s, 3), m: [!!(p.m || [])[0], !!(p.m || [])[1]], d: num(p.d, 2) }; }); for (const p of PERKS) N.up[p.id] = num((c.up || {})[p.id], p.max); for (const t of TYPES) if ((c.sp || {})[t]) N.sp[t] = true; for (const k of [...Object.keys(STORY), ...Tut.ids]) if ((c.seen || {})[k]) N.seen[k] = true;
+    Camp.data = N; reopen(); oldEggs(); for (const m of MAPS) { store.stars[m.id] = num((o.stars || {})[m.id], 3); } saveCamp(); $('pmsg').textContent = 'Progresso carregado.'; if (S.screen === 'menu') go('home');
   } catch (e) { $('pmsg').textContent = 'Este código não é válido. Confira se copiou tudo.'; }
 };
 

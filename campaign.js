@@ -36,15 +36,15 @@ Object.assign(ENEMIES, {
   iron: { name: 'Dragão de Ferro', hp: 2100, speed: .95, armor: 5, gold: 160, imm: ['fire'], res: ['thunder'], fly: 1.5, boss: true, steal: 3, text: 'Chefe do Cume. O Caçador monta um dragão preso numa armadura. Voa, acorrenta dragões e pousa por alguns segundos.', hint: 'Imune ao fogo, e o raio faz só metade. No ar, as poças não alcançam; quando ele pousa, ataque com tudo.' },
 });
 Object.assign(ENEMIES, {
-  wraith: { name: 'Espectro', hp: 150, speed: 1.6, armor: 0, gold: 12, imm: ['night'], text: 'Imune à Sombra da Noite. Com metade da vida, some e reaparece mais adiante, livre de fogo, gelo e veneno.' },
-  geode: { name: 'Colosso de Cristal', hp: 2300, speed: .78, armor: 6, gold: 170, imm: ['poison'], res: ['thunder'], boss: true, steal: 3, text: 'Chefe das Grutas. Fecha uma casca de cristal que segura quase todo o dano por alguns segundos.', hint: 'Imune ao veneno, e o raio faz só metade. Quando a casca fecha, espere: guarde os poderes para depois.' },
-  devourer: { name: 'O Devorador', hp: 3300, speed: .8, armor: 4, gold: 250, imm: ['night'], res: ['fire'], fly: .6, boss: true, steal: 4, text: 'Chefe final. O dragão que se alimenta dos ovos. Apaga dois dragões por vez e chama Espectros.', hint: 'Imune à Sombra, e o fogo faz só metade. Voa baixo: as poças alcançam. Se a coisa apertar, a Rainha vem.' },
+  wraith: { name: 'Espectro', hp: 150, speed: 1.6, armor: 0, gold: 12, imm: ['night'], res: ['steel'], weak: ['aurora'], text: 'Imune à Sombra da Noite, e garras quase o atravessam. Com metade da vida, some e reaparece mais adiante, livre de fogo, gelo e veneno. A luz da Aurora não deixa.' },
+  geode: { name: 'Colosso de Cristal', hp: 2300, speed: .78, armor: 6, gold: 170, imm: ['poison'], res: ['thunder', 'crystal'], weak: ['steel'], boss: true, steal: 3, text: 'Chefe das Grutas. Fecha uma casca de cristal que segura quase todo o dano por alguns segundos.', hint: 'Imune ao veneno, e o raio faz só metade. Quando a casca fecha, espere: guarde os poderes para depois.' },
+  devourer: { name: 'O Devorador', hp: 3300, speed: .8, armor: 4, gold: 250, imm: ['night'], res: ['fire'], weak: ['aurora'], fly: .6, boss: true, steal: 4, text: 'Chefe final. O dragão que se alimenta dos ovos. Apaga dois dragões por vez e chama Espectros.', hint: 'Imune à Sombra, e o fogo faz só metade. Voa baixo: as poças alcançam. Se a coisa apertar, a Rainha vem.' },
 });
 ENEMIES.hunter.hint = 'A aura no chão mostra a imunidade do momento. Ele prende dragões com correntes.';
 const BOSS_BASE = { gking: 'goblin', icegiant: 'yeti', lich: 'skeleton', salalord: 'salaman', warden: 'ogre', geode: 'golem' };
 
 const REGIONS = [
-  { map: 'serra', name: 'Serra do Ninho', gift: 'thunder' }, { map: 'pico', name: 'Pico Gelado', gift: 'twin' }, { map: 'pantano', name: 'Pântano da Névoa', gift: 'night' }, { map: 'cratera', name: 'Cratera Rubra', gift: null }, { map: 'fortaleza', name: 'Fortaleza do Caçador', gift: null }, { map: 'cume', name: 'Cume da Tempestade', gift: null }, { map: 'gruta', name: 'Grutas de Cristal', gift: null }, { map: 'covil', name: 'Covil do Devorador', gift: null },
+  { map: 'serra', name: 'Serra do Ninho', gift: 'thunder' }, { map: 'pico', name: 'Pico Gelado', gift: 'twin' }, { map: 'pantano', name: 'Pântano da Névoa', gift: 'night' }, { map: 'cratera', name: 'Cratera Rubra', gift: 'wind' }, { map: 'fortaleza', name: 'Fortaleza do Caçador', gift: 'tide' }, { map: 'cume', name: 'Cume da Tempestade', gift: 'steel' }, { map: 'gruta', name: 'Grutas de Cristal', gift: 'crystal' }, { map: 'covil', name: 'Covil do Devorador', gift: 'aurora' },
 ];
 // mob: [bando, tropa, especial]; mis: duas missões por fase
 const PHASES = [
@@ -74,8 +74,9 @@ const PHASES = [
   { r: 7, name: 'Última Vigília', n: 13, hp: 1.12, grow: 1.2, mob: ['soldier', 'yeti', 'wraith'], hv: 'golem', sh: 2, mis: [['touch'], ['power', 6]], pts: [[-27, 0], [-19, 0], [-15, 7], [-6, 9], [-3, 2], [-9, -4], [-2, -10], [7, -8], [6, 1], [12, 8], [19, 4]], text: 'A guarda do Devorador inteira, numa noite só.' },
   { r: 7, name: 'O Devorador', n: 15, hp: 0.825, grow: 1.18, last: 6, queen: 'devourer', mob: ['skeleton', 'wraith', 'salaman'], hv: 'golem', sh: 2, boss: 'devourer', mis: [['kinds', 6], ['power', 8]], text: 'O fim da estrada. Vença o Devorador e traga os ovos para casa.' },
 ];
-const HARD = { base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12, 1.1, 1.1], grow: 1.15, fall: { 10: .8, 11: .95, 12: .82, 13: .79, 14: .87, 15: .86, 16: .79, 17: .93 } }; // fall: alívio por causa do ovo que fica na estrada. // dureza por região e quanto a vida dos invasores cresce a cada onda
-PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r] * (HARD.fall[i] || 1); });
+const HARD = { mate: { 4: .9, 6: 1.02, 7: 1.15, 8: 1.15, 9: 1.15, 10: 1.1, 11: 1.15, 12: 1.15, 13: 1.15, 14: 1.05, 15: .82, 16: 1.15, 17: 1.04, 18: 1.32, 19: 1.22, 20: .79, 21: 1.2, 22: 1.2, 23: 1.12, 24: 1.18 }, // mate: aumento por causa dos laços e dos heróis
+  base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12, 1.1, 1.1], grow: 1.15, fall: { 10: .8, 11: .95, 12: .82, 13: .79, 14: .87, 15: .86, 16: .79, 17: .93 } }; // fall: alívio por causa do ovo que fica na estrada. // dureza por região e quanto a vida dos invasores cresce a cada onda
+PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r] * (HARD.fall[i] || 1) * (HARD.mate[i] || 1); });
 const phaseMap = f => { const b = mapById(REGIONS[f.r].map); return { ...b, pts: f.pts || b.pts, name: f.name, text: f.text }; };
 
 const MISSION = {
@@ -99,9 +100,16 @@ const PERKS = [
   { id: 'thief', name: 'Guardiã do ninho', max: 4, v: .08, text: n => `Ladrões com ovo andam ${n * 8}% mais devagar` },
   { id: 'born', name: 'Linhagem forte', max: 1, v: 1, cost: [60], text: n => n ? 'Dragões já nascem com 1 melhoria' : 'Dragões nascem sem melhorias' },
 ];
+const LEGEND_PAY = 15; // prêmio da primeira vitória de cada fase na Lenda
 const PERK_COST = [8, 14, 22, 32, 45];
+// bond: laços; nests: ninhos da Rainha; team: equipe escolhida; hero: herói escolhido; day: desafio do dia
+const newCamp = () => ({ ph: {}, esc: 0, up: {}, sp: {}, eggs: [], seen: {}, bond: {}, nests: {}, team: null, hero: null, day: {} });
+const bondOf = t => Camp.data.bond[t] || 0;
 const Camp = {
-  data: { ph: {}, esc: 0, up: {}, sp: {}, eggs: [], seen: {} },
+  data: newCamp(),
+  nest: id => (Camp.data.nests[id] || 0) * NESTS.find(q => q.id === id).v,
+  team: () => { const own = TYPES.filter(Camp.has), T = (Camp.data.team || []).filter(t => own.includes(t)); return (T.length ? T : own).slice(0, 6); }, // até 6 espécies por fase
+  slots: () => { const T = Camp.team(); return TYPES.filter(Camp.has).length > 6 ? T : [...T, ...TYPES.filter(t => !Camp.has(t))].slice(0, 6); }, // com poucas espécies, mostra também as que faltam
   has: t => ['fire', 'poison', 'ice'].includes(t) || !!Camp.data.sp[t],
   perk: id => (Camp.data.up[id] || 0) * PERKS.find(p => p.id === id).v,
   cost: p => { const n = Camp.data.up[p.id] || 0; return n >= p.max ? null : (p.cost || PERK_COST)[n]; },
@@ -111,14 +119,14 @@ const Camp = {
   // Paga só o que superou o melhor resultado anterior; repetir ainda rende um pouco
   finish(f, eggs, stars, mis) {
     const D = Camp.data, old = D.ph[f.i] || { e: 0, s: 0, m: [false, false] }, first = !D.ph[f.i]; let esc = Math.max(0, eggs - old.e) + Math.max(0, stars - old.s) * 5; mis.forEach((ok, k) => { if (ok && !old.m[k]) esc += 8; });
-    if (first && f.boss) esc += 20; if (!first) esc += 3; D.esc += esc; D.ph[f.i] = { e: Math.max(eggs, old.e), s: Math.max(stars, old.s), m: mis.map((ok, k) => ok || old.m[k]) };
-    const g = first && f.boss ? REGIONS[f.r].gift : null; if (g && !D.sp[g] && !D.eggs.includes(g)) D.eggs.push(g); return { esc, first, gift: g };
+    if (S.diff === 2 && (old.d || 0) < 2) esc += LEGEND_PAY; if (first && f.boss) esc += 20; if (!first) esc += 3; D.esc += esc; D.ph[f.i] = { e: Math.max(eggs, old.e), s: Math.max(stars, old.s), m: mis.map((ok, k) => ok || old.m[k]), d: Math.max(old.d || 0, S.diff) };
+    const g = first && regionEnd(f.i) ? REGIONS[f.r].gift : null; if (g && !D.sp[g] && !D.eggs.includes(g)) D.eggs.push(g); return { esc, first, gift: g };
   },
 };
 
 // Ondas da fase
 function phaseWave(f, w) { // tropa do chão mais os voadores: harpias desde a fase 4, gárgulas do Pântano em diante, runas da fase 14 em diante
-  const L = groundWave(f, w); const k = 1 + f.i * .02; if (f.i > 12 && w > 2 && (w % 2 || w === f.n)) L.push(['rune', Math.round((2 + w * .45) * k), 1.5, 4]); if (f.i < 3 || w < 2 || w === f.n) return L;
+  const L = groundWave(f, w); const k = 1 + f.i * .02; if (f.i > 12 && w > 2 && (w % 2 || w === f.n)) L.push(['rune', Math.round((2 + w * .45) * k), 1.5, 4]); if (f.daily && f.daily.mod === 'sky' && w < f.n) L.push(['harpy', Math.round((3 + w * .4) * k), 1.1, 4]); if (f.i < 3 || w < 2 || w === f.n) return L;
   if (w % 3 === 2) L.push(['harpy', Math.round((2 + w * .4) * k), .9, 6]); else if (f.r > 1 && w % 3 === 0 && w > 3) L.push(['gargoyle', 2 + Math.floor(w / 6), 2.6, 7]); return L;
 }
 function groundWave(f, w) {
@@ -142,7 +150,8 @@ const STORY = {
   intro: [
     ['A Rainha da serra', 'Por mil anos, a Rainha Dragão guardou estas montanhas. Sob as asas dela, todo ovo chocava em paz.'],
     ['A noite das correntes', 'Numa noite sem lua, o Caçador de Dragões acorrentou a Rainha e a levou para a fortaleza. Depois mandou seus exércitos buscar os ovos que restaram.'],
-    ['O último guardião', 'Só você ficou. Proteja os ninhos, crie novos dragões e suba a serra até a fortaleza. A Rainha está esperando.'],
+    ['Os companheiros', 'Cada dragão da serra tinha alguém: uma ferreira, um rei, uma ladra. A guerra espalhou todos. Alguns ainda procuram o seu dragão.'],
+    ['O último guardião', 'Proteja os ninhos, crie novos dragões e junte outra vez cada um ao seu companheiro. No alto da serra, acorrentada, a Rainha está esperando.'],
   ],
   r1: [['O caminho do norte', 'O Rei Goblin caiu, e com ele a serra está livre. No alto do Pico Gelado, um rugido partido em dois pede ajuda.']],
   r2: [['Neblina', 'O Gigante tombou e a neve se calou. Do outro lado da montanha, o Pântano da Névoa esconde um ovo que ninguém viu chocar.']],
@@ -153,17 +162,17 @@ const STORY = {
     ['O que ela sabe', '“Ele nunca quis os ovos para si”, conta a Rainha. “Leva todos para alguém. Suba atrás dele, guardião, e descubra quem.”'],
   ],
   r6: [
-    ['O riso do Caçador', 'O ferro se parte, e o dragão preso dentro dele sobe, livre. No chão, o Caçador ri baixo: “Vocês chegaram tarde. Ele já acordou.”'],
+    ['O dragão que era dele', 'O ferro se parte, e o dragão preso dentro dele sobe, livre. No chão, o Caçador não ri. Olha o dragão subir, como quem se despede, e diz baixo: “Agora fujam. Ele já acordou.”'],
     ['A serra se abre', 'O cume treme e racha até a raiz. Da fenda vem um brilho azul e um frio antigo. Os ovos roubados estão lá embaixo.'],
   ],
   r7: [
     ['Um vale sem sol', 'O Colosso virou cacos, e a gruta termina num vale coberto de ossos. Aqui vive o Devorador, o dragão que come o que ainda não nasceu. Foi para ele que o Caçador trabalhou.'],
-    ['O medo do Caçador', '“O Caçador já foi guardião, como você”, conta a Rainha. “O Devorador prometeu poupar a vida dele enquanto não faltassem ovos. Ele teve medo e aceitou.”'],
+    ['O medo do Caçador', '“O Caçador já foi guardião, e o Dragão de Ferro era o companheiro dele”, conta a Rainha. “O Devorador prometeu poupar os dois enquanto não faltassem ovos. Ele teve medo e aceitou.”'],
   ],
   end: [
     ['O Devorador caiu', 'O chão para de tremer. No escuro onde ele dormia, pequenas luzes se acendem uma a uma: são os ovos roubados, e ainda estão quentes.'],
-    ['O Caçador', 'Na beira da fenda, o Caçador espera sem armas. A Rainha não o acorrenta: manda que ele refaça, um a um, todos os ninhos que esvaziou.'],
-    ['O caminho de volta', 'Os dragões descem a serra a noite inteira, cada um com um ovo. O que vivia preso no ferro vai na frente, abrindo o caminho. Quando o sol nasce, não sobra um só ninho vazio.'],
+    ['O Caçador', 'Na beira da fenda, o Caçador espera sem armas. A Rainha não o acorrenta: manda que ele ajude a refazer todos os ninhos que esvaziou. O Dragão de Ferro, livre, pousa ao lado dele e fica.'],
+    ['O caminho de volta', 'Os dragões descem a serra a noite inteira, cada um com um ovo e com o seu companheiro nas costas. O Dragão de Ferro vai na frente, abrindo o caminho. Quando o sol nasce, não sobra um só ninho vazio.'],
     ['A serra respira', 'Os ovos que você salvou cresceram e voam ao lado dela. A Rainha olha para você, guardião, e baixa a cabeça.'],
   ],
 };

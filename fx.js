@@ -32,7 +32,7 @@ const FX = (() => {
   }
   const r = s => (Math.random() - .5) * 2 * s;
   function breath(type, from, dir, range, spread, n) {
-    const T = { fire: [0xffe27a, 0xd8260a, 1], ice: [0xffffff, 0x4fb4ee, .6], poison: [0xe4ff7a, 0x3f7a12, .1] }[type];
+    const T = { fire: [0xffe27a, 0xd8260a, 1], ice: [0xffffff, 0x4fb4ee, .6], poison: [0xe4ff7a, 0x3f7a12, .1], tide: [0xe8fffc, 0x1f9ab0, .3] }[type];
     for (let i = 0; i < n; i++) {
       const sp = range / .5 * (.75 + Math.random() * .35), a = r(spread), c = Math.cos(a), s = Math.sin(a);
       emit(from, { x: (dir.x * c - dir.z * s) * sp, y: dir.y * sp + r(.8), z: (dir.x * s + dir.z * c) * sp }, .5 + Math.random() * .12, .22, .75 + range * .09, T[0], T[1], T[2], type === 'fire' ? 2.5 : -1);
