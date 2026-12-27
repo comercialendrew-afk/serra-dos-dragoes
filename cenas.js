@@ -121,7 +121,7 @@ const TALES = {
 };
 const FALL_AT = 1.5, FLY_IN = 2.3, FLY_T = 2.2;
 S.tale = null;
-function clearTale() { const c = S.tale; if (!c) return; S.tale = null; delete document.body.dataset.tale; scene.remove(c.M.root); if (c.slot) c.slot.busy = false; for (const m of [c.D, ...c.kids.map(k => k.m)]) dropModel(m.root); if (c.iron) dropModel(c.iron.root); }
+function clearTale() { const c = S.tale; if (!c) return; S.tale = null; delete document.body.dataset.tale; if (c instanceof Quadro) return c.end(); scene.remove(c.M.root); if (c.slot) c.slot.busy = false; for (const m of [c.D, ...c.kids.map(k => k.m)]) dropModel(m.root); if (c.iron) dropModel(c.iron.root); }
 function tale(key) {
   const T = TALES[key], f = PHASES[T.i]; UI.menuMap = { ...phaseMap(f), pts: [[-27, -5], [-19, -3], [-12, 2], [-5, 4.4], [2, 4.6], [6.2, 3], [6, -.6]] }; loadWorld(UI.menuMap); /* estrada própria: passa pela frente do ninho, onde o chefe cai */ S.screen = 'menu'; S.view = 'story'; S.show = null; S.kidsOn = false; document.body.className = 'menu'; document.body.dataset.tale = key; for (const p of world.perches) p.ring.visible = false; if (world.queen) { world.queen.root.visible = world.chains.visible = false; }
   const n = world.nest, M = enemyModel(T.boss, 2), big = Math.max(1, 4 / M.height), h = M.height * big, flip = T.boss === 'salalord' || T.boss === 'hunter' ? -1 : 1, yaw = flip * (Math.PI / 2 + .12), /* flip: cai com o escudo para trás */ x = n.x - (T.boss === 'devourer' ? 6.8 : 3.4), z = n.z + 4.3, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -136,6 +136,7 @@ function tale(key) {
   if (calm) c.t = 9; resize(); tickTale(0);
 }
 function tickTale(dt) {
+  if (S.tale instanceof Quadro) return S.tale.tick(dt);
   const c = S.tale, { M, D, T, h, st, k } = c; if (!calm) c.t += dt; const t = c.t, now = performance.now() / 1000, g = M.g, was = c.beat, hit = n => { if (c.beat < n && !calm) { c.beat = n; return true; } };
   // o chefe cambaleia, desaba e fica no chão
   const q = smooth(FALL_AT - .1, FALL_AT + .62, t), down = q * q, bounce = Math.max(0, Math.sin((t - FALL_AT - .62) * 9)) * Math.max(0, .1 - (t - FALL_AT - .62) * .2);
@@ -160,6 +161,7 @@ function tickTale(dt) {
   c.shake = Math.max(0, (c.shake || 0) - dt * .5);
 }
 function taleCamera() { // enquadra o chefe e o dragão acima do texto, com um movimento lento
+  if (S.tale instanceof Quadro) return S.tale.look();
   const c = S.tale, tall = camera.aspect < .95, t = c.t, D = (8.6 + c.h * .9) * (tall ? 1.55 : 1) * (1.16 - .16 * smooth(0, 6, t)), a = .1 + Math.sin(t * .16) * .2, X = c.x + (tall ? -.5 : .3), y = c.c.y, up = c.iron ? .7 : c.st.t === 'queen' ? .8 : 0;
   camera.position.set(X + Math.sin(a) * D, y + .8 + D * .46, c.z + Math.cos(a) * D); camera.lookAt(X, y + (tall ? -.3 : .75) + up - (canvas.clientHeight < 480 ? 2.1 : 0), c.z - 1.6);
   if (c.shake && !calm) { camera.position.x += FX.r(c.shake * .5); camera.position.y += FX.r(c.shake * .5); }

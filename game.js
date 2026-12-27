@@ -45,7 +45,6 @@ function clearUnits() {
   for (const d of S.dragons) { dropModel(d.model.root); if (d.cage) scene.remove(d.cage); }
   for (const k of S.kids) dropModel(k.m.root); S.kids = []; if (S.egg) { scene.remove(S.egg.m); S.egg = null; }
   for (const c of S.coins) scene.remove(c.m); S.coins = [];
-  for (const s of S.shots) scene.remove(s.mesh);
   for (const p of S.pools) scene.remove(p.mesh);
   if (hero) { dropModel(hero.root); hero = null; }
   clearFx(); clearDead(); clearTale(); clearFest(); setQueen(null); clearSpikes(); clearHero(); clearMates();
@@ -117,7 +116,7 @@ function tickFlight(d, dt) {
   const f = d.fly, m = d.model.root; f.t += dt; const k = Math.min(1, f.t / f.T), e = k * k * (3 - 2 * k), up = Math.min(1, f.leg ? 1 : k * 5, f.next ? 1 : (1 - k) * 4.5);
   m.position.lerpVectors(f.a, f.b, e); m.position.y += Math.sin(Math.PI * Math.pow(k, .85)) * f.h + Math.sin(d.t * 10) * .1 * up;
   const turn = wrap((k > .8 ? f.end : Math.atan2(f.b.x - f.a.x, f.b.z - f.a.z)) - d.yaw); d.yaw += turn * Math.min(1, dt * 6);
-  m.rotation.set((k < .5 ? -.3 : .22) * up * Math.abs(1 - 2 * k), d.yaw, -Math.max(-.5, Math.min(.5, turn * .6)) * up, 'YXZ');
+  const lean = Math.abs(turn) > 2.6 ? 0 : -Math.max(-.5, Math.min(.5, turn * .6)) * up; /* meia-volta: sem inclinar, para não dar tranco */ f.roll = (f.roll || 0) + (lean - (f.roll || 0)) * Math.min(1, dt * 8); m.rotation.set((k < .5 ? -.3 : .22) * up * Math.abs(1 - 2 * k), d.yaw, f.roll, 'YXZ');
   d.model.animate(d.t, 0, 0, up); wingBeat(d, m.position, 1);
   if (d.egg) d.egg.position.set(m.position.x + Math.sin(d.yaw) * .25, m.position.y - .12, m.position.z + Math.cos(d.yaw) * .25);
   if (k < 1) return; if (f.next) return f.next(); d.fly = null; d.cd = .5; m.rotation.set(0, d.yaw, 0); m.position.copy(f.b); dust(f.b); Snd.play('land', d.perch, { rate: 1.3 - .25 * d.size }); if (S.sel === d.perch) UI.dock();
@@ -167,7 +166,7 @@ function tickDragon(d, dt) {
     d.pitch += (Math.min(1, 3.2 / (1 + Math.hypot(e.x - p.x, e.z - p.z))) - d.pitch) * Math.min(1, dt * 6);
     if (d.cd <= 0 && Math.abs(k) < .35 && !d.breath) {
       const E = DRAGONS[d.type].elems; if (E.length > 1) { d.hd = 1 - d.hd; if (e.imm.includes(E[d.hd]) && !e.imm.includes(E[1 - d.hd])) d.hd = 1 - d.hd; } d.el = E[d.hd] || E[0];
-      d.cd = s.rate; d.breath = { poison: .28, thunder: .4, night: .55, wind: .8, steel: .85, crystal: .6, aurora: .6 }[d.el] || .5; d.fired = false; if (NOVO[d.el]) callNew(d); else
+      d.cd = s.rate; d.breath = { poison: Math.min(.62, s.rate * .8 / (d.fury > 0 ? 3 : 1)), thunder: .4, night: .55, wind: .8, steel: .95, crystal: .6, aurora: .6 }[d.el] || .5; d.fired = false; if (NOVO[d.el]) callNew(d); else
       Snd.play({ thunder: 'charge', night: 'charge', tide: 'splat' }[d.el] || d.el, p, { rate: 1.22 - .22 * d.size, vol: .75 + .25 * d.size });
     }
   }
@@ -178,10 +177,11 @@ function tickDragon(d, dt) {
       d.aim = Math.atan2(e.x - p.x, e.z - p.z);
       dirV.set(e.x - mouthPos.x, 0, e.z - mouthPos.z).normalize(); dirV.y = -(mouthPos.y - e.y - .4) / (e.air ? Math.max(2, Math.hypot(e.x - p.x, e.z - p.z)) : s.range);
       FX.breath(el, mouthPos, dirV, s.range * .88, s.area * .8, 2 + d.up[1] + (d.up[2] >> 1));
-    } else if (el !== 'poison' && !d.fired) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.3, r = .7; FX.emit({ x: mouthPos.x + Math.cos(a) * r, y: mouthPos.y + FX.r(.5), z: mouthPos.z + Math.sin(a) * r }, { x: -Math.cos(a) * 3, y: 0, z: -Math.sin(a) * 3 }, .22, .1, .34, 0xffffff, ELEM[el].color, 1.4); } // energia se juntando na boca
-    if (!d.fired && d.breath < ({ poison: .15, thunder: .16, night: .2 }[el] || .3)) {
+    } else if (el === 'poison') { if (!d.fired) { d.fired = true; spit(d, e); } if (d.jet) gush(mouthPos, d.jet, dt, d.up[1]); }
+    else if (!d.fired) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.3, r = .7; FX.emit({ x: mouthPos.x + Math.cos(a) * r, y: mouthPos.y + FX.r(.5), z: mouthPos.z + Math.sin(a) * r }, { x: -Math.cos(a) * 3, y: 0, z: -Math.sin(a) * 3 }, .22, .1, .34, 0xffffff, ELEM[el].color, 1.4); } // energia se juntando na boca
+    if (!d.fired && d.breath < ({ thunder: .16, night: .2 }[el] || .3)) {
       d.fired = true;
-      if (el === 'poison') spit(d, e, mouthPos); else if (el === 'thunder') chain(d, e, mouthPos); else if (el === 'night') plasma(d, e, mouthPos);
+      if (el === 'thunder') chain(d, e, mouthPos); else if (el === 'night') plasma(d, e, mouthPos);
       else {
         const hit = S.foes.map(f => { const x = f.x - p.x, z = f.z - p.z, r = Math.hypot(x, z); return { f, r, ok: r < s.range + .3 && (f === e || Math.abs(wrap(Math.atan2(x, z) - d.aim)) < s.area) }; })
           .filter(h => h.ok).sort((a, b) => (b.f === e) - (a.f === e) || a.r - b.r).slice(0, s.targets);
@@ -201,7 +201,7 @@ function tickDragon(d, dt) {
   // Parado e sem alvo: de vez em quando rosna ou abre e bate as asas
   d.idle = (d.idle ?? 4 + Math.random() * 9) - dt; if (d.idle < 0) { d.idle = 9 + Math.random() * 12; if (!e && Math.random() < .65) d.stretch = 1.9; else if (!d.breath) Snd.play('growl', p, { rate: 1.3 - .3 * d.size }); }
   if (d.stretch > 0) d.stretch -= dt; const st = d.stretch > 0 ? Math.sin(d.stretch / 1.9 * Math.PI) * .6 : 0; if (st > .15) wingBeat(d, p, .55);
-  if (d.type === 'steel' && !d.breath) { m.root.position.set(p.x, p.y, p.z); m.root.rotation.x = 0; m.swipe = 0; }
+  if (d.type === 'steel' && !d.breath) { m.root.position.set(p.x, p.y, p.z); m.root.rotation.x = 0; m.swipe = m.bite = m.lunge = m.shake = 0; }
   m.animate(d.type === 'wind' && d.breath ? d.t * 1.25 : d.t, d.breath && d.el !== 'wind' && d.el !== 'steel' ? 1 : 0, d.type === 'wind' && d.breath ? .1 : d.pitch, d.type === 'wind' && d.breath ? Math.min(1, d.breath * 5, (.8 - d.breath) * 6) : st, d.fury > 0 ? -1 : d.hd);
 }
 const POOLM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { opacity: { value: .6 }, uN: { value: NOISE }, uT: U.time }, vertexShader: 'varying vec2 u,w;void main(){u=uv-.5;w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -209,26 +209,29 @@ const POOLM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, u
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }` });
-const blobG = new THREE.IcosahedronGeometry(.2, 1), blobM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb6f23a).multiplyScalar(2) }), poolG = new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2);
-function spit(d, e, from) {
-  const T = .55, q = world.at(e.d + (e.freezeT > 0 ? 0 : e.v * e.dir * T)), mesh = new THREE.Mesh(blobG, blobM);
-  mesh.scale.setScalar(1 + d.up[1] * .2); scene.add(mesh);
-  S.shots.push({ d, mesh, a: from.clone(), b: V(q.x, .2, q.z), t: 0, T });
+const poolG = new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2);
+function spit(d, e) {
+  const T = .55, q = world.at(e.d + (e.freezeT > 0 ? 0 : e.v * e.dir * T));
+  d.jet = V(q.x, .2, q.z); S.shots.push({ d, b: d.jet, t: 0, T });
+}
+// Jorro contínuo de veneno: um jato grosso que sai da boca em arco e espirra onde cai
+function gush(a, b, dt, lv) {
+  const T = .56, G = -21, vx = (b.x - a.x) / T, vz = (b.z - a.z) / T, vy = (b.y - a.y) / T - G * T / 2, k = 1 + lv * .1, puls = .8 + .2 * Math.sin(performance.now() * .05);
+  for (let n = dt * 620; n > 0; n--) if (Math.random() < n) { const u = Math.random() * dt, q = Math.random(), core = q < .5, w = core ? .3 : q < .85 ? .85 : 1.7; FX.emit({ x: a.x + vx * u, y: a.y + vy * u, z: a.z + vz * u }, { x: vx + FX.r(w), y: vy + FX.r(w), z: vz + FX.r(w) }, T * (.92 + Math.random() * .2), (core ? .26 : .13) * k * puls, (core ? .42 : .17) * k, core ? 0xc4ee3c : q < .7 ? 0xf0ffa0 : 0x6fb81e, core ? 0x55a012 : 0x2f7a10, core ? .12 : .3, G); }
+  FX.emit(a, { x: FX.r(.4), y: -.6, z: FX.r(.4) }, .5, .14, .06, 0xd8ff6a, 0x4f8a1a, .1, -8);
 }
 function tickShots(dt) {
   for (let i = S.shots.length; i--;) {
     const s = S.shots[i]; s.t += dt; const k = Math.min(1, s.t / s.T);
-    s.mesh.position.lerpVectors(s.a, s.b, k); s.mesh.position.y += Math.sin(k * Math.PI) * 1.6;
-    FX.emit(s.mesh.position, { x: 0, y: 0, z: 0 }, .3, .3, .05, 0xd8ff6a, 0x4f8a1a, 0);
     if (k < 1) continue;
-    scene.remove(s.mesh); S.shots.splice(i, 1); Snd.play('splat', s.b, { rate: 1.12 - s.d.up[1] * .06 }); FX.burst(s.b, 0xd8ff6a, 0x4f8a1a, 14, 3);
+    S.shots.splice(i, 1); Snd.play('splat', s.b, { rate: 1.12 - s.d.up[1] * .06 }); FX.burst(s.b, 0xd8ff6a, 0x4f8a1a, 14, 3);
     const m = new THREE.Mesh(poolG, POOLM.clone());
     m.position.set(s.b.x, .24 + Math.random() * .03, s.b.z); m.renderOrder = 1; scene.add(m);
     S.pools.push({ d: s.d, mesh: m, x: s.b.x, z: s.b.z, r: s.d.st.area, t: bondOf('poison') >= 5 ? 4.5 : 3, hit: new Set() });
   }
   for (let i = S.pools.length; i--;) {
     const p = S.pools[i]; p.t -= dt; p.age = (p.age || 0) + dt; p.mesh.scale.setScalar(p.r * Math.min(1, p.age * 5 + .2)); p.mesh.material.uniforms.opacity.value = Math.max(0, Math.min(.6, p.t * .8));
-    if (Math.random() < dt * 14) { const a = Math.random() * 6.3, r = Math.random() * p.r; FX.emit({ x: p.x + Math.cos(a) * r, y: .3, z: p.z + Math.sin(a) * r }, { x: 0, y: .9, z: 0 }, .8, .12, .4, 0xd2ff5a, 0x5c8f2a, 0); }
+    if (p.age < .5) for (let n = dt * 90; n > 0; n--) if (Math.random() < n) FX.emit({ x: p.x + FX.r(.25), y: .3, z: p.z + FX.r(.25) }, { x: FX.r(2.4), y: 1.6 + Math.random() * 2, z: FX.r(2.4) }, .5, .2, .07, 0xe4ff7a, 0x4f9a1a, .3, -10); /* o jato espirra ao cair */ if (Math.random() < dt * 14) { const a = Math.random() * 6.3, r = Math.random() * p.r; FX.emit({ x: p.x + Math.cos(a) * r, y: .3, z: p.z + Math.sin(a) * r }, { x: 0, y: .9, z: 0 }, .8, .12, .4, 0xd2ff5a, 0x5c8f2a, 0); }
     for (const e of S.foes) if (!e.air && Math.hypot(e.x - p.x, e.z - p.z) < p.r + .25 && (p.hit.has(e) || p.hit.size < p.d.st.targets)) {
       const imm = e.imm.includes('poison');
       if (!p.hit.has(e)) { p.hit.add(e); if (imm) say(e, 'Imune', 'poison'); }
@@ -392,7 +395,7 @@ const canRescue = () => S.screen === 'game' && !S.running && !S.over && !S.rescu
 function rescue(o) {
   if (!canRescue() || !S.ground.includes(o)) return false; const d = S.dragons.filter(d => !d.fly && !d.dive).sort((a, b) => Math.hypot(a.perch.x - o.x, a.perch.z - o.z) - Math.hypot(b.perch.x - o.x, b.perch.z - o.z))[0];
   const P0 = d.perch, home = V(P0.x, P0.y, P0.z), at = V(o.x, .75, o.z), nest = V(world.nest.x, 1.5, world.nest.z), m = o.m, halo = o.halo; if (d.cage) unstun(d); S.rescued = true; S.ground.splice(S.ground.indexOf(o), 1); S.nest++; S.fetch = 1; d.egg = null; d.got = m; d.halo = halo; d.target = null; d.breath = 0; syncEggs();
-  const leg = (a, b, n, next) => { const L = Math.hypot(b.x - a.x, b.z - a.z); d.fly = { a, b, t: 0, T: .75 + L / 10, h: 1.6 + L * .1, end: next ? Math.atan2(b.x - a.x, b.z - a.z) : pathYaw(P0), leg: n, next }; };
+  const leg = (a, b, n, next) => { const L = Math.hypot(b.x - a.x, b.z - a.z); d.fly = { a, b, t: 0, roll: d.fly ? d.fly.roll : 0, T: .75 + L / 10, h: 1.6 + L * .1, end: next ? Math.atan2(b.x - a.x, b.z - a.z) : pathYaw(P0), leg: n, next }; };
   leg(home, at, 0, () => { scene.remove(halo); d.halo = null; m.rotation.set(0, 0, 0); d.egg = m; Snd.play('flap', o, { vol: 1.2 }); FX.burst(at, 0xffffff, 0xffd98a, 14, 2.4, 1, .3);
     leg(at, nest, 1, () => { endFetch(d); UI.float(nest.x, 2.2, nest.z, 'Ovo salvo!', '#5ff5da'); Snd.play('save'); leg(nest, home, 2, null); }); });
   dust(home); roar(d, .7); return true;

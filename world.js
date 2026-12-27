@@ -50,6 +50,7 @@ function buildWorld(map) {
     const e = Math.max(smooth(20, 34, -x), smooth(12.5, 24, -z)), low = Math.max(smooth(22, 40, x), smooth(15, 32, z));
     h += smooth(2, 7, d) * (e * (4 + 13 * Math.abs(fbm(x * .11 + 9, z * .11 + seed) - .25) * 1.6) + low * 1.5);
     for (const p of pools) { const q = Math.hypot(x - p.x, z - p.z); h += (.05 - h) * (1 - smooth(p.r * .75, p.r * 1.5, q)); }
+    if (map.flat) h = .08 + (h - .08) * smooth(8, 14, Math.hypot((x - nest.x) * .8, z - nest.z - 3)); // cenas da história: chão plano em volta do ninho
     return h;
   };
 
@@ -181,7 +182,7 @@ function buildWorld(map) {
     for (let t = 0; t < count * 12 && k < count; t++) {
       const x = R() * 72 - 38, z = R() * 50 - 28, y = height(x, z);
       if (s1 > .8 && x > nest.x - 6.5 && x < nest.x + 9 && z > nest.z - 2.5 && z < nest.z + 15) continue; // deixa o ninho à vista
-      if (y > 7.5 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < (s1 > .8 ? 2.5 : 1.9) || (s1 > .8 && Math.abs(p.x - x) < 1.9 && z > p.z && z - p.z < 4.6)) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
+      if (y > 7.5 || map.flat && s1 > .8 && Math.hypot((x - nest.x) * .75, z - nest.z - 4) < 10 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < (s1 > .8 ? 2.5 : 1.9) || (s1 > .8 && Math.abs(p.x - x) < 1.9 && z > p.z && z - p.z < 4.6)) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
       const s = s0 + R() * (s1 - s0); q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, y - .05, z), q, V(s, s * (.85 + R() * .4), s)));
     }
     im.count = k; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im);

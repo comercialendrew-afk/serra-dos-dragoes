@@ -337,14 +337,14 @@ for (let i = 0; i < 6; i++) { const z = .42 - i * .2, h = 1 - Math.abs(i - 2) * 
   body.position.y = B.H;
   const rest = B.rest, trest = B.tr, low = type === 'night', snake = type === 'poison' ? 1.4 : low ? 1.5 : 1, op = heads.map(() => 0); let any = 0;
   const R = {
-    swipe: 0, side: 1, root, wings, heads, mouths: heads.map(h => h.mouth), mouth: heads[0].mouth,
+    swipe: 0, side: 1, bite: 0, lunge: 0, shake: 0, /* mordida: boca aberta, pescoço esticado, sacudida */ root, wings, heads, mouths: heads.map(h => h.mouth), mouth: heads[0].mouth,
     // breath 0..1 = boca aberta; pitch = quanto a cabeça abaixa; fly 0..1 = voando; hd = qual cabeça sopra (-1 = todas)
     animate(time, breath, pitch, fly = 0, hd = -1) {
       any += (breath - any) * .25; const f = Math.sin(time * 1.7); body.position.y = B.H + f * .015;
       heads.forEach((H, n) => {
         const on = hd < 0 || hd === n; op[n] += ((on ? breath : 0) - op[n]) * .25; const o = op[n], T = time + n * 1.9;
-        H.neck.forEach((g, i) => { g.rotation.x = rest[i] * (1 - fly * .72) + Math.sin(T * 1.7) * .03 + (i > 2 ? pitch * .4 : 0) + o * [.25, .15, 0, -.1, -.1][i]; g.rotation.y = Math.sin(T * .9 + i * .5) * .05 * snake * (1 - o) + H.side * [.5, .2, -.08, -.22, -.2][i] * (1 - o * .35); });
-        H.hd.rotation.x = .1 + pitch * .3 - o * .15; H.jaw.rotation.x = .05 + o * .6 + (n ? .04 * Math.max(0, Math.sin(T * .7)) : 0);
+        H.neck.forEach((g, i) => { g.rotation.x = rest[i] * (1 - fly * .72) + Math.sin(T * 1.7) * .03 + (i > 2 ? pitch * .4 : 0) + o * [.25, .15, 0, -.1, -.1][i] + R.lunge * [.6, .32, .04, -.22, -.34][i]; g.rotation.y = Math.sin(T * .9 + i * .5) * .05 * snake * (1 - o) + R.shake * .17 + H.side * [.5, .2, -.08, -.22, -.2][i] * (1 - o * .35); });
+        H.hd.rotation.x = .1 + pitch * .3 - o * .15; H.jaw.rotation.x = .05 + o * .6 + R.bite * .95 + (n ? .04 * Math.max(0, Math.sin(T * .7)) : 0);
       });
       tail.forEach((g, i) => { g.rotation.y = Math.sin(time * 1.3 - i * .5) * .14 * snake + .05; g.rotation.x = trest[i] * (1 - fly * .8); });
       for (const p of paws) { const q = p.s === R.side ? R.swipe : R.swipe * .35; p.g.rotation.set(-q * 1.7, 0, p.s * Math.max(0, q) * .25); }

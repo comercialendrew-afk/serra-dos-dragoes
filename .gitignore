@@ -7,3 +7,4 @@ ferramentas/som/*_sfx/
 ferramentas/som/game-sound-effects/
 *.png
 *.f32
+!ui/*.png

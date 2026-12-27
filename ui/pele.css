@@ -1,0 +1,35 @@
+/* Botões de pedra rúnica (escolha do dono). As imagens saem de ferramentas/ui/pele.js. --ti pinta a pedra com a cor do elemento. */
+:root{--bw:12px;--gold:#ffc45a}
+:root:root button:not(.nd){background:linear-gradient(var(--ti,#0000),var(--ti,#0000)) padding-box,url(laje-n.png) 0 0/170px 85px padding-box;border:var(--bw) solid #0000;border-image:url(borda-n.png) 40/var(--bw) stretch;border-radius:0;box-shadow:none;color:#f4f7fb;text-shadow:0 1px 0 #10141c,0 2px 4px #10141c;padding:0 5px 1px}
+:root:root button:active:not(:disabled):not(.nd):not(#paused){transform:translateY(2px);filter:brightness(.85)}
+:root:root button.main,:root:root button[aria-pressed=true]:not(.nd),:root:root button#go,:root:root button#pause.on,:root:root button#royal,:root:root #resc button{background:url(laje-m.png) 0 0/170px 85px padding-box;border-image-source:url(borda-m.png);color:#ffe3a4;text-shadow:0 0 10px #ff9a1e99,0 1px 2px #1a0c02}
+:root:root button.main,:root:root #homebar button b,:root:root .tabs button,:root:root button#go,:root:root button#paused{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;font-size:21px;letter-spacing:.2px}
+:root:root button.main small,:root:root #homebar .main small{font-family:"Alegreya Sans",system-ui,sans-serif;color:#ffe3a4;text-shadow:0 1px 2px #1a0c02;letter-spacing:0}
+:root:root button.big b{font-size:25px}
+:root:root button:is(.danger,.red):not(.nd){background-image:linear-gradient(var(--ti,#0000),var(--ti,#0000)),url(laje-d.png);border-image-source:url(borda-d.png);color:#ffe0d6}
+:root:root button.ib:not(.nd){--bw:10px;padding:0}
+:root:root button small{color:#c6d0de}
+.bi{stroke-width:2.7;stroke-linecap:square;stroke-linejoin:miter;filter:drop-shadow(0 1px 0 #10141c)}
+/* cor do elemento sobre a pedra */
+button.fire{--ti:#a52c12a6}button.poison{--ti:#4f7a14a6}button.ice{--ti:#1c6a9cb0}button.thunder{--ti:#957008a6}button.twin{--ti:#7a3a5aa6}button.night{--ti:#45309cb0}button.wind{--ti:#5f8a70a6}button.tide{--ti:#0a7c86b0}button.steel{--ti:#7c4c30a6}button.crystal{--ti:#4350b8b0}button.aurora{--ti:#b0307cb0}
+:root:root .card{padding:0 4px 2px}
+:root:root :is(.card,.pw):is(button){color:#fff}
+:root:root .bc[aria-pressed=true],:root:root .tg [aria-pressed=true],:root:root #maps button[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-3px}
+:root:root .bc[aria-pressed=true],:root:root .tg [aria-pressed=true]{background:linear-gradient(var(--ti,#0000),var(--ti,#0000)) padding-box,url(laje-n.png) 0 0/170px 85px padding-box;color:#fff;text-shadow:0 1px 0 #10141c,0 2px 4px #10141c}
+:root:root #maps button{padding:0}
+:root:root button.pw:not(:disabled){filter:drop-shadow(0 0 5px #ffe3a48c)}:root:root button.pw::after{background:var(--gold)}
+:root:root #herob.free{border-image-source:url(borda-m.png)}
+:root:root :is(#diffs,.sg,.tabs) button{margin-left:-3px!important}:root:root :is(#diffs,.sg,.tabs) button:first-child{margin-left:0!important}
+.pk em{color:var(--gold)}
+/* mapa: discos de pedra */
+:root:root .nd{border-color:#aeb9c8;background-color:#39414f;box-shadow:inset 0 2px 0 #ffffff40,inset 0 -5px 8px #0007,0 3px 0 #161a22;background-image:url(laje-n.png);background-size:120px 60px}
+:root:root .nd.won{border-color:#e2c27a;background-image:linear-gradient(#8a5a10a0,#8a5a10a0),url(laje-m.png)}
+:root:root .nd.now{color:#3a1c02;border-color:#fff0c4;background-image:linear-gradient(#ffc04ad9,#ff9a1ed9),url(laje-m.png)}
+:root:root .nd.lock{border-color:#7c8694;color:#c4ccd6;background-image:linear-gradient(#20242cb0,#20242cb0),url(laje-n.png)}
+:root:root .nd.boss{border-radius:16px 9px 18px 10px}
+@media(max-width:640px),(max-height:480px){:root{--bw:9px}:root:root button:not(.nd){padding:0 3px 1px}:root:root button.main,:root:root .tabs button,:root:root button#go{font-size:18px}:root:root #homebar button b{font-size:17px}:root:root button.ib:not(.nd){--bw:8px}}
+:root:root button em{color:var(--gold)}
+/* celular em pé: três ações numa linha só e preço que quebra em vez de vazar */
+@media(max-width:640px){:root:root .six .card .c{white-space:normal;line-height:1.1}:root:root #dock header:has([data-sell]) button:not(.x){font-size:14px;padding:0}#dock header:has([data-sell]) button:not(.x) .bi{display:none}}
+/* celular deitado: o mapa continua visível e o cabeçalho do dragão cabe em uma linha */
+@media(max-height:480px) and (min-width:641px){#camp>header{padding-block:4px;flex-wrap:nowrap}.menu #camp .cd{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:4px 18px;max-height:52%;overflow-y:auto;padding-block:7px 9px;font-size:14px}.menu #camp .go{grid-column:auto;grid-template-columns:minmax(0,1fr);gap:5px;position:sticky;top:0}.menu #camp .cd h3{font-size:22px}#dock header:has([data-sell]) p{display:none}#dock header{flex-wrap:nowrap}}

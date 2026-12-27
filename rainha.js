@@ -47,6 +47,9 @@ function royalButton() {
 royalEl.onclick = () => { if (callQueen()) royalButton(); };
 
 // ---------- a festa do final ----------
+// Amigos e família do dono do jogo: [nome, apelido]. Sem apelido, deixe ''
+const FRIENDS = [['Daniel', 'ontr0x'], ['Gabriel', 'GGoulart'], ['Rafael', '']], FAMILY = [['J', 'Matriarca'], ['J&amp;L', 'Herança']];
+const people = L => `<ul class="ppl">${L.map(([n, a]) => `<li><b>${n}</b>${a ? `<span>${a}</span>` : ''}</li>`).join('')}</ul>`;
 S.fest = null;
 function clearFest() { const F = S.fest; if (!F) return; S.fest = null; for (const f of F.fly) dropModel(f.m.root); }
 function thanks() {
@@ -59,7 +62,8 @@ function thanks() {
   el.innerHTML = `<h2>Obrigado por chegar até aqui</h2>
     <p>Você venceu as ${PHASES.length} fases, libertou a Rainha e trouxe os ovos de volta para a serra. Não foi fácil, e era para não ser.</p>
     <ul><li><b>${Camp.saved()}</b> de ${PHASES.length * 10} ovos salvos</li><li><b>${stars}</b> de ${PHASES.length * 3} estrelas</li></ul>
-    <h3>Aos amigos</h3><p>Que jogaram primeiro, deram ideias e pediram mais fases. Esta história cresceu por causa de vocês.</p>
+    <h3>Aos amigos</h3><p>Que jogaram primeiro, deram ideias e pediram mais fases. Esta história cresceu por causa de vocês.</p>${people(FRIENDS)}
+    <h3>À família</h3><p>Que é o ninho para onde a gente sempre volta.</p>${people(FAMILY)}
     <h3>A quem fez os sons e os personagens</h3><p>Quaternius, que modelou as pessoas; Cici Fyre, que emprestou a voz; Kenney, Wyzowl, Frank Wen e os autores do OpenGameArt e do Freesound, que deixam seu trabalho livre para outras pessoas criarem.</p>
     <h3>Aos onze dragões e seus companheiros</h3><p>Tyra, Yrsa, Ivar, Harald, Ulf e Rolf, Sigrid, Leif, Helga, Torsten, Bjorn e Freya, que passaram ${PHASES.length} fases ao lado de um dragão sem reclamar.</p>
     <h3>E a você, guardião</h3><p>Obrigado por cuidar de cada ovo. Quando quiser voltar, a Rainha vai estar no ninho, esperando.</p>
