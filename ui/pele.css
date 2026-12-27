@@ -1,37 +1,63 @@
-/* Botões de pedra rúnica (escolha do dono). As imagens saem de ferramentas/ui/pele.js. --ti pinta a pedra com a cor do elemento. */
-:root{--bw:12px;--gold:#ffc45a}
-:root:root button:not(.nd){background:linear-gradient(var(--ti,#0000),var(--ti,#0000)) padding-box,url(laje-n.png) 0 0/170px 85px padding-box;border:var(--bw) solid #0000;border-image:url(borda-n.png) 40/var(--bw) stretch;border-radius:0;box-shadow:none;color:#f4f7fb;text-shadow:0 1px 0 #10141c,0 2px 4px #10141c;padding:0 5px 1px}
-:root:root button:active:not(:disabled):not(.nd):not(#paused){transform:translateY(2px);filter:brightness(.85)}
-:root:root button.main,:root:root button[aria-pressed=true]:not(.nd),:root:root button#go,:root:root button#pause.on,:root:root button#royal,:root:root #resc button{background:url(laje-m.png) 0 0/170px 85px padding-box;border-image-source:url(borda-m.png);color:#ffe3a4;text-shadow:0 0 10px #ff9a1e99,0 1px 2px #1a0c02}
-:root:root button.main,:root:root #homebar button b,:root:root .tabs button,:root:root button#go,:root:root button#paused{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;font-size:21px;letter-spacing:.2px}
-:root:root button.main small,:root:root #homebar .main small{font-family:"Alegreya Sans",system-ui,sans-serif;color:#ffe3a4;text-shadow:0 1px 2px #1a0c02;letter-spacing:0}
-:root:root button.big b{font-size:25px}
-:root:root button:is(.danger,.red):not(.nd){background-image:linear-gradient(var(--ti,#0000),var(--ti,#0000)),url(laje-d.png);border-image-source:url(borda-d.png);color:#ffe0d6}
-:root:root button.ib:not(.nd){--bw:10px;padding:0}
-:root:root button small{color:#c6d0de}
-.bi{stroke-width:2.7;stroke-linecap:square;stroke-linejoin:miter;filter:drop-shadow(0 1px 0 #10141c)}
-/* cor do elemento sobre a pedra */
-button.fire{--ti:#a52c12a6}button.poison{--ti:#4f7a14a6}button.ice{--ti:#1c6a9cb0}button.thunder{--ti:#957008a6}button.twin{--ti:#7a3a5aa6}button.night{--ti:#45309cb0}button.wind{--ti:#5f8a70a6}button.tide{--ti:#0a7c86b0}button.steel{--ti:#7c4c30a6}button.crystal{--ti:#4350b8b0}button.aurora{--ti:#b0307cb0}
-:root:root .card{padding:0 4px 2px}
-:root:root :is(.card,.pw):is(button){color:#fff}
-:root:root .bc[aria-pressed=true],:root:root .tg [aria-pressed=true],:root:root #maps button[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-3px}
-:root:root .bc[aria-pressed=true],:root:root .tg [aria-pressed=true]{background:linear-gradient(var(--ti,#0000),var(--ti,#0000)) padding-box,url(laje-n.png) 0 0/170px 85px padding-box;color:#fff;text-shadow:0 1px 0 #10141c,0 2px 4px #10141c}
-:root:root #maps button{padding:0}
-:root:root button.pw:not(:disabled){filter:drop-shadow(0 0 5px #ffe3a48c)}:root:root button.pw::after{background:var(--gold)}
-:root:root #herob.free{border-image-source:url(borda-m.png)}
-:root:root :is(#diffs,.sg,.tabs) button{margin-left:-3px!important}:root:root :is(#diffs,.sg,.tabs) button:first-child{margin-left:0!important}
-.pk em{color:var(--gold)}
-/* mapa: discos de pedra */
-:root:root .nd{border-color:#aeb9c8;background-color:#39414f;box-shadow:inset 0 2px 0 #ffffff40,inset 0 -5px 8px #0007,0 3px 0 #161a22;background-image:url(laje-n.png);background-size:120px 60px}
-:root:root .nd.won{border-color:#e2c27a;background-image:linear-gradient(#8a5a10a0,#8a5a10a0),url(laje-m.png)}
-:root:root .nd.now{color:#3a1c02;border-color:#fff0c4;background-image:linear-gradient(#ffc04ad9,#ff9a1ed9),url(laje-m.png)}
-:root:root .nd.lock{border-color:#7c8694;color:#c4ccd6;background-image:linear-gradient(#20242cb0,#20242cb0),url(laje-n.png)}
-:root:root .nd.boss{border-radius:16px 9px 18px 10px}
-@media(max-width:640px),(max-height:480px){:root{--bw:9px}:root:root button:not(.nd){padding:0 3px 1px}:root:root button.main,:root:root .tabs button,:root:root button#go{font-size:18px}:root:root #homebar button b{font-size:17px}:root:root button.ib:not(.nd){--bw:8px}}
-:root:root button em{color:var(--gold)}
-/* celular em pé: três ações numa linha só e preço que quebra em vez de vazar */
-@media(max-width:640px){:root:root .six .card .c{white-space:normal;line-height:1.1}:root:root #dock header:has([data-sell]) button:not(.x){font-size:14px;padding:0}#dock header:has([data-sell]) button:not(.x) .bi{display:none}}
-/* celular deitado: o mapa continua visível e o cabeçalho do dragão cabe em uma linha */
-@media(max-height:480px) and (min-width:641px){#camp>header{padding-block:4px;flex-wrap:nowrap}.menu #camp .cd{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:4px 18px;max-height:52%;overflow-y:auto;padding-block:7px 9px;font-size:14px}.menu #camp .go{grid-column:auto;grid-template-columns:minmax(0,1fr);gap:5px;position:sticky;top:0}.menu #camp .cd h3{font-size:22px}#dock header:has([data-sell]) p{display:none}#dock header{flex-wrap:nowrap}}
-/* força do Santuário */
-.fr{display:flex;gap:8px;align-items:center;margin-top:8px;color:#c6d0de}.fr .bi{width:20px;height:20px}.fr b{color:#fff}.fr.low,#sanct .fz.low{color:var(--gold)}.fr.low b{color:#ffe3a4}#sanct .fz .bi{width:22px;height:22px}#weak{width:min(520px,94vw)}#weakbox h2{font-size:36px;margin-bottom:10px}#weakbox p{font-size:18px}.ws{margin:12px 0 0;display:grid;gap:7px}.ws li{padding-left:18px;position:relative}.ws li::before{content:"";position:absolute;left:2px;top:.5em;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+/* Visual "Estandarte viking" (escolha do dono): faixa vermelha no botão principal, linho nos outros, painéis verde-floresta soltos sobre o cenário. */
+:root:root{--p:#1d3a2f;--p2:#28503f;--ln:#4c7a62;--tx:#fbf3df;--tx2:#b9d0bd;--hi:#ffc766;--linen:#f4e6c6;--wood:#3b1a12;--red:#c93226;--gold:#f2b84b;--pb:3px solid #0f221b;--pr:10px;--ps:inset 0 0 0 2px #e9d7a955,0 10px 24px #0007;--bg:var(--p);--bg2:var(--p2);--line:var(--ln);--ink:var(--tx);--dim:var(--tx2);--f1:"Skranji",Georgia,serif}
+body{position:relative}h1,h2,h3,#mapname{letter-spacing:.2px}
+/* botões */
+:root:root button:not(.nd):not(.lnk){background:var(--linen);border:3px solid var(--wood);border-radius:8px;color:var(--wood);font-weight:700;box-shadow:inset 0 -4px 0 #d8c08e,0 3px 0 #0005;text-shadow:none;padding:5px 14px 8px}
+:root:root button:active:not(:disabled):not(.nd):not(#paused){transform:translateY(3px);box-shadow:inset 0 -2px 0 #d8c08e}
+:root:root button:is([aria-pressed=true],.on):not(.nd):not(.lnk){background:var(--red);color:#fff6e2;box-shadow:inset 0 0 0 2px var(--gold),inset 0 -6px 0 #8f1d18,0 3px 0 #0005}
+:root:root button:is(.red,.danger):not(.nd):not(.lnk){color:#ffe9dc;background:#6d1713;box-shadow:inset 0 -4px 0 #4a0d0b,0 3px 0 #0005}
+:root:root button:is(.main,#go,#paused):not(.nd):not(.danger):not(.lnk){background:var(--red);color:#fff6e2;border:0;border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);padding:7px 34px;box-shadow:inset 0 4px 0 var(--gold),inset 0 -4px 0 var(--gold);font-family:var(--f1);font-size:21px;letter-spacing:.2px}
+:root:root button:is(.main,#go,#paused):not(.danger):focus-visible{outline:0;box-shadow:inset 0 5px 0 #fff,inset 0 -5px 0 #fff}
+:root:root button.main small{font-family:"Fira Sans",system-ui,sans-serif;letter-spacing:0}
+:root:root button small,#homebar .main small{color:inherit!important}:root:root button em{color:inherit;text-decoration:underline;text-underline-offset:3px}
+:root:root button.ib:not(.nd):not(.lnk){padding:0 0 3px}:root:root button.it:not(.nd):not(.lnk):not(.main){padding-block:7px 10px}:root:root .it.main{justify-content:flex-start}
+:root:root :is(.sg,.tabs,#diffs) button{border-radius:0;margin-left:-3px!important}:root:root :is(.sg,.tabs,#diffs) button:first-child{border-radius:8px 0 0 8px;margin-left:0!important}:root:root :is(.sg,.tabs,#diffs) button:last-child{border-radius:0 8px 8px 0}
+:root:root :is(button.crew,.gt button):not([aria-pressed=true]):not(.lnk){background:var(--p2);color:var(--tx);box-shadow:inset 0 -4px 0 #1b382c,0 3px 0 #0005}.crew em{color:var(--hi)!important}
+:root:root .tabs button{font-family:var(--f1);font-size:18px}.tabs small{font-family:"Fira Sans",sans-serif}
+button .pips i{background:#3b1a1230}button .pips .on{background:var(--red)}
+.pk em{color:inherit!important;text-decoration:none!important}
+/* cores dos elementos */
+:root:root button.fire:not(.nd):not(.lnk):not(.x){background:#d1401f;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#d1401f 70%,#000),0 3px 0 #0005}:root:root button.poison:not(.nd):not(.lnk):not(.x){background:#4b8a1a;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#4b8a1a 70%,#000),0 3px 0 #0005}:root:root button.ice:not(.nd):not(.lnk):not(.x){background:#1a78b3;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#1a78b3 70%,#000),0 3px 0 #0005}:root:root button.thunder:not(.nd):not(.lnk):not(.x){background:#9a6d05;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#9a6d05 70%,#000),0 3px 0 #0005}:root:root button.twin:not(.nd):not(.lnk):not(.x){background:#a83f74;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#a83f74 70%,#000),0 3px 0 #0005}:root:root button.night:not(.nd):not(.lnk):not(.x){background:#5a42b8;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#5a42b8 70%,#000),0 3px 0 #0005}:root:root button.wind:not(.nd):not(.lnk):not(.x){background:#457d61;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#457d61 70%,#000),0 3px 0 #0005}:root:root button.tide:not(.nd):not(.lnk):not(.x){background:#0b7a83;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#0b7a83 70%,#000),0 3px 0 #0005}:root:root button.steel:not(.nd):not(.lnk):not(.x){background:#8a5a3c;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#8a5a3c 70%,#000),0 3px 0 #0005}:root:root button.crystal:not(.nd):not(.lnk):not(.x){background:#4a5ccc;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#4a5ccc 70%,#000),0 3px 0 #0005}:root:root button.aurora:not(.nd):not(.lnk):not(.x){background:#c03a87;border-color:var(--wood);box-shadow:inset 0 -4px 0 color-mix(in srgb,#c03a87 70%,#000),0 3px 0 #0005}
+:root:root button:is(.card,.bc,.pw):not(.nd):not(.lnk):not(.x){color:#fff;text-shadow:0 1px 2px #0009}.card .c,.pw small{color:#fff!important}.cb,.up{color:#d6ffb0}
+:root:root button.card:not(.nd):not(.lnk){padding:7px 12px 10px}:root:root button.bc:not(.nd):not(.lnk){padding:4px 9px 7px}:root:root button.pw:not(.nd):not(.lnk){padding:4px 13px 9px 9px}.pw::after{background:#fff}
+:root:root :is(.bc,.tg button)[aria-pressed=true]{outline:3px solid #fff;outline-offset:-1px}
+:root:root #maps button{padding:0!important;overflow:hidden}:root:root #maps button[aria-pressed=true]{outline:4px solid var(--gold);outline-offset:0}
+:root:root #royal{background:#fff6e2;color:var(--wood);box-shadow:inset 0 0 0 2px var(--gold),0 0 26px #ffe08a99}
+:root:root #resc button{background:var(--gold);color:var(--wood)}
+/* mapa */
+:root:root .nd{font-family:var(--f1);border:4px solid var(--linen);background:var(--p2);color:#fff6e2;box-shadow:0 5px 0 #0006}:root:root .nd.won{background:#2a7046}:root:root .nd.now{background:var(--red)}:root:root .nd.lock{background:#64707c;border-color:#c5ccd6;color:#fff}.nd .stars{background:#0009}
+.menu[data-v=camp]{background:#173026}.menu[data-v=camp] #camp{position:relative;background:#0000}
+#camp>header h2{font-size:36px}#camp>header .s{background:var(--linen);color:var(--wood);border:3px solid var(--wood);border-radius:8px;padding:0 13px 0 9px;min-height:44px}#camp>header .s small{color:inherit}
+#cmap{scrollbar-width:none}#cmap::-webkit-scrollbar{display:none}
+#camp .cd{position:relative;z-index:2;margin:-26px 16px 14px;background:var(--p);border:var(--pb);border-radius:var(--pr);box-shadow:var(--ps);padding:16px 22px 18px}.cd .bs{color:var(--hi)}
+@media(min-width:641px) and (min-height:481px){#camp>header{position:absolute;inset:10px 16px auto;z-index:3;padding:0!important;gap:10px!important}#camp>header h2{text-shadow:0 2px 0 #0008,0 3px 10px #000a}}
+/* painéis soltos */
+dialog,#toast{background:var(--p);border:var(--pb);border-radius:var(--pr);color:var(--tx);box-shadow:var(--ps)}
+:is(#sanct,#gal,#pick){border-top:3px solid #0f221b;box-shadow:inset 0 2px 0 #e9d7a955}
+.menu[data-v=home] #homebar{position:absolute;inset:auto 0 0;background:none;z-index:2;flex-direction:column;align-items:flex-start;padding-bottom:24px}
+#homebar button b{font-family:var(--f1);font-size:20px}#homebar .big b{font-size:27px}
+#title h1{color:#fff6e2;-webkit-text-stroke:9px #7c1a14;paint-order:stroke fill;text-shadow:0 6px 0 var(--wood);line-height:.98}
+.full .game #hud{background:none;gap:8px;align-items:center;padding:12px 14px}
+.full .game #hud .s{background:var(--linen);color:var(--wood);text-shadow:none;border:3px solid var(--wood);border-radius:8px;padding:0 13px 0 9px;min-height:44px}.full .game #hud .s small:not(#stolen){display:inline;color:inherit}#hud #stolen:empty{display:none}#hud #stolen{color:var(--red)!important}
+.full .game #dock{inset:auto 14px 14px;background:var(--p);border:var(--pb);border-radius:var(--pr);box-shadow:var(--ps)}
+.full.idle .game #dock{inset:auto auto 14px 14px;background:#1d3a2fe6;border:var(--pb);border-radius:var(--pr);max-width:min(560px,56vw)}.full.idle .game #dock .wv{grid-template-columns:minmax(0,1fr);gap:4px}
+.full.idle .game #dock .mini{display:block}.mini li{padding:2px 0;font-size:15px}
+.full.idle.run .game #dock:has(.foes li){display:block!important;inset:68px auto auto 14px;padding:6px 8px;max-width:min(330px,48vw);background:#1d3a2fd9}.full.idle.run .game #dock :is(.mini,p){display:none}.full.idle.run .game #dock .foes{margin:0;gap:4px 5px}.full.idle.run .game #dock .foes li{padding:2px 8px;font-size:14px}
+.full:not(.idle) .game :is(#go,#herob,#royal){bottom:calc(var(--dk,190px) + 24px)}.full:not(.idle) .game #powers{bottom:calc(var(--dk,190px) + 24px)}.full .game #toast{top:66px}
+/* detalhes */
+.fr{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--tx2)}.fr .bi{width:20px;height:20px}.fr b{color:var(--tx)}.fr.low,.fr.low b,#sanct .fz.low,.gain{color:var(--hi)}#sanct .fz .bi{width:22px;height:22px}
+#weak{width:min(520px,94vw)}#weakbox h2{font-size:34px;margin-bottom:10px}#weakbox p{font-size:18px}.ws{margin:12px 0 0;display:grid;gap:7px}.ws li{padding-left:18px;position:relative}.ws li::before{content:"";position:absolute;left:2px;top:.5em;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+#mix input{accent-color:var(--gold)}#thanks li b{color:var(--hi)}#coach{background:#fff6e2;color:var(--wood);border-color:var(--wood);border-radius:10px}.born{color:var(--hi)}
+/* celular em pé */
+@media(max-width:640px){:root:root button.main:not(.nd),:root:root button#go{font-size:18px;padding-inline:26px}:root:root #homebar button{padding:4px 10px 7px}#homebar button b{font-size:17px}#homebar .big b{font-size:21px}:root:root #homebar .big{padding-inline:28px}.menu[data-v=home] #homebar{align-items:stretch;padding-bottom:16px}
+#camp>header .s{min-height:36px;font-size:17px;padding:0 9px 0 6px}#camp>header h2{font-size:26px}#camp>header{background:var(--p)}#camp .cd{margin:-10px 6px 6px;padding:10px 13px 12px}.go{bottom:-13px}
+.full .game #hud{padding:7px 8px;gap:5px}.full .game #hud .s{padding:0 8px 0 5px;min-height:40px;font-size:16px}.full .game #hud .s small:not(#stolen){display:none}.full .game #hud .s:has(#wave)::before{content:"Onda";font-size:12px}
+.full .game #dock{inset:auto 6px 6px;padding:8px 9px 10px}.full.idle .game #dock{inset:auto auto 76px 8px;max-width:calc(100vw - 16px)}.full.idle .game #dock .mini{display:none}.full.idle.run .game #dock:has(.foes li){inset:58px auto auto 8px;max-width:60vw}.full.idle.run .game #dock .foes li{font-size:12.5px;padding:1px 6px}
+:root:root .six button.card:not(.nd):not(.lnk){padding:4px 6px 7px}:root:root .six .card .c{white-space:normal;line-height:1.1}:root:root #dock header:has([data-sell]) button:not(.x){font-size:14px;padding:2px 4px 5px}#dock header:has([data-sell]) button:not(.x) .bi{display:none}:root:root .tabs button{font-size:15px;padding-inline:4px}.gs button{padding-inline:2px!important}}
+/* celular deitado */
+@media(max-height:480px) and (min-width:641px){:root:root button.main:not(.nd),:root:root button#go{font-size:17px;padding-inline:26px}#homebar button b{font-size:16px}#homebar .big b{font-size:20px}.menu[data-v=home] #homebar{padding-bottom:10px}
+#camp>header{padding-block:4px;flex-wrap:nowrap;background:var(--p)}#camp>header h2{font-size:24px}#camp>header .s{min-height:38px;font-size:16px}.menu #camp .cd{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:4px 18px;max-height:54%;overflow-y:auto;margin:-10px 8px 6px;padding:8px 13px 9px;font-size:14px}.menu #camp .go{grid-column:auto;grid-template-columns:minmax(0,1fr);gap:5px;position:sticky;top:0}.menu #camp .cd h3{font-size:20px}
+#dock header:has([data-sell]) p{display:none}#dock header{flex-wrap:nowrap}.full .game #hud{padding:6px 10px}.full .game #hud .s{min-height:40px;font-size:17px}.full .game #dock{inset:auto 8px 8px}.full.idle .game #dock{inset:auto auto 8px 8px}.full.idle .game #dock .mini{display:none}.full.idle.run .game #dock:has(.foes li){inset:56px auto auto 10px;max-width:40vw}}
+/* ajustes finos do celular */
+@media(max-width:640px){.menu[data-v=home] #homebar{position:relative;background:var(--p);border-top:3px solid #0f221b;box-shadow:inset 0 2px 0 #e9d7a955;padding:12px 12px 14px;gap:8px}.hr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hr button:last-child:nth-child(odd){grid-column:1/-1}#homebar .hr small{font-size:12.5px}#camp>header .s small,#camp nav .bi{display:none}#camp nav button{font-size:15px}:root:root .tabs button{font-size:14px}.tabs small{font-size:11.5px}.six .t{flex-wrap:nowrap;white-space:nowrap}.six .t .ic{width:1em}:root:root .six .card .t{font-size:14.5px;gap:4px}}
+@media(max-height:480px) and (min-width:641px){#homebar .hr small{display:none}#homebar button b,#camp>header h2,#camp nav button,#dock header button{white-space:nowrap}#homebar .hr button{min-height:44px}#camp>header .s small{display:none}#camp nav button{font-size:15px}.six .t{flex-wrap:nowrap;white-space:nowrap}:root:root .six .card .t{font-size:15px;gap:4px}#dock header h2 small{display:none}}

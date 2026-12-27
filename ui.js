@@ -39,13 +39,13 @@ const UI = {
   },
   lay() { const idle = !S.sel && !S.moving, k = idle + '|' + S.running; if (k === this.lk) return; this.lk = k; ROOT.classList.toggle('idle', idle); ROOT.classList.toggle('run', S.running); },
   uncover() { // na tela cheia o painel flutua: sobe a câmera se ele cobrir a pedra escolhida
-    if (!store.full || S.screen !== 'game') return; this.lay(); const h = $('dock').offsetHeight; ROOT.style.setProperty('--dk', h + 'px'); const p = S.sel; if (!p) return;
+    if (S.screen !== 'game') return; this.lay(); const h = $('dock').offsetHeight; ROOT.style.setProperty('--dk', h + 'px'); const p = S.sel; if (!p) return;
     for (let i = 0; i < 14; i++) { lookGame(); camera.updateMatrixWorld(); if (project(p.x, p.y, p.z).y < canvas.clientHeight - h - 24) return; cam.z += .8; }
   },
   // Botão sobre cada ovo caído, entre as ondas
   rescues() {
     const el = $('resc'), L = canRescue() && !S.cine && !S.moving ? S.ground : []; if (el.children.length !== L.length) el.innerHTML = L.map((_, i) => `<button data-e="${i}">${IC.nest}Resgatar</button>`).join('');
-    L.forEach((o, i) => { const p = project(o.x, 1.1, o.z), w = canvas.clientWidth, h = canvas.clientHeight; el.children[i].style.transform = `translate(${Math.max(62, Math.min(w - 62, p.x))}px,${Math.max(store.full ? 104 : 48, Math.min(h - 6, p.y))}px) translate(-50%,-100%)`; });
+    L.forEach((o, i) => { const p = project(o.x, 1.1, o.z), w = canvas.clientWidth, h = canvas.clientHeight; el.children[i].style.transform = `translate(${Math.max(62, Math.min(w - 62, p.x))}px,${Math.max(104, Math.min(h - 6, p.y))}px) translate(-50%,-100%)`; });
   },
   // Botões de poder: um por dragão Ancião ou Lendário, com a recarga no próprio botão
   powers() {
@@ -134,12 +134,12 @@ $('pback').onclick = () => go('home');
 // Tela cheia: painéis flutuantes em qualquer aparelho e, onde o navegador deixa, sem as barras dele
 const ROOT = document.documentElement;
 function setFull(on, native = true) {
-  store.full = on; persist(); ROOT.classList.toggle('full', on); UI.ctl(); UI.lay();
+  store.full = on; persist(); UI.ctl(); UI.lay();
   if (native) try { if (on && !document.fullscreenElement) ROOT.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen()?.catch(() => {}); } catch (e) {}
   requestAnimationFrame(() => { resize(); if (S.screen === 'game') { resetCamera(); UI.dock(); } });
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && store.full) setFull(false, false); });
-ROOT.classList.toggle('full', !!store.full); $('full').onclick = () => setFull(!store.full);
+ROOT.classList.add('full'); store.full = false; $('full').hidden = !ROOT.requestFullscreen && !ROOT.webkitRequestFullscreen; /* os painéis flutuam sempre; o botão só esconde as barras do navegador */ $('full').onclick = () => setFull(!store.full);
 $('go').onclick = startWave;
 $('resc').onclick = e => { const b = e.target.closest('[data-e]'); if (b && rescue(S.ground[b.dataset.e])) { UI.save(); if (!S.sel || S.sel.dragon) UI.dock(); } };
 $('speed').onclick = () => { S.speed = S.speed % 3 + 1; UI.ctl(); };
@@ -153,7 +153,7 @@ function options(ask) {
   const inG = S.screen === 'game', place = S.phase ? S.phase.name : S.map.name;
   $('optbox').innerHTML = ask === 'restart' ? `<h2>Reiniciar a partida?</h2><p>${place} volta para a primeira onda. Os dragões e o ouro desta partida se perdem.</p><p>Sua campanha, as escamas e o Santuário continuam como estão.</p><div class="acts end"><button data-o="back">Continuar jogando</button><button class="main danger" data-o="restart!">${IC.restart}Reiniciar partida</button></div>`
     : ask === 'wipe' ? `<h2>Começar tudo do zero?</h2><p>Isto apaga a campanha, ${Camp.saved()} ovos salvos, os dragões chocados, as escamas, o Santuário e as estrelas do modo livre. Não dá para desfazer.</p><p>Se quiser guardar uma cópia, copie antes o código de progresso no Guia. Som e gráfico não mudam.</p><div class="acts end"><button data-o="back">Manter meu progresso</button><button class="main danger" data-o="wipe!">${IC.trash}Apagar e recomeçar</button></div>`
-    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('full', store.full ? 'unfull' : 'full', 'Tela cheia', store.full ? 'Ligada. Toque para voltar ao normal' : 'Mostra mais o jogo e menos os painéis')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${camera.aspect < .95 && !calm ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + (Camp.data.seen.end ? item('thanks', 'nest', 'Agradecimentos', 'Rever a festa do final') : '') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
+    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('full', store.full ? 'unfull' : 'full', 'Tela cheia', store.full ? 'Ligada. Toque para voltar ao normal' : 'Esconde as barras do navegador')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${camera.aspect < .95 && !calm ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + (Camp.data.seen.end ? item('thanks', 'nest', 'Agradecimentos', 'Rever a festa do final') : '') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
 }
 $('optbox').onclick = e => {
   const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; const focus = () => $('optbox').querySelector('button').focus();
