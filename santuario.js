@@ -26,7 +26,7 @@ const canSpend = () => TYPES.some(t => Camp.has(t) && bondCost(t) !== null && bo
 function sanct() {
   const D = Camp.data, g = D.eggs[0], n = Camp.saved(), tab = S.tab || 'ninho', tb = (k, t, open, need) => `<button data-tab="${k}" aria-pressed="${tab === k}" ${open ? '' : 'disabled'}>${open ? '' : LOCK}<span>${t}${open ? '' : `<small>Vença a fase ${need}</small>`}</span></button>`;
   $('sanct').dataset.tab = tab;
-  $('sanct').innerHTML = `<header><h2>Santuário</h2><div class="tabs" role="group" aria-label="Partes do Santuário">${tb('ninho', 'Ninho', true)}${tb('lacos', 'Laços', lacosOpen(), LACOS_AT + 1)}${tb('rainha', 'Ninhos da Rainha', rainhaOpen(), RAINHA_AT + 1)}</div><span class="s">${SCALE}${D.esc} <small>escamas</small></span><button data-c="back">${IC.back}Voltar</button></header>
+  $('sanct').innerHTML = `<header><h2>Santuário</h2><div class="tabs" role="group" aria-label="Partes do Santuário">${tb('ninho', 'Ninho', true)}${tb('lacos', 'Laços', lacosOpen(), LACOS_AT + 1)}${tb('rainha', 'Ninhos da Rainha', rainhaOpen(), RAINHA_AT + 1)}</div><span class="s">${SCALE}${D.esc} <small>escamas</small></span>${forceFor(Camp.next()) ? `<span class="s fz ${forca() < forceFor(Camp.next()) ? 'low' : ''}">${IC.nest}${forca()} <small>de força${Camp.won(PHASES.length - 1) ? '' : `, ${forceFor(Camp.next())} recomendada na fase ${Camp.next() + 1}`}</small></span>` : ''}<button data-c="back">${IC.back}Voltar</button></header>
   ${g ? `<div class="hatch ${g}"><p><b>Um ovo diferente está pronto.</b> Ele veio ${EGG_FROM[g]}.</p><button class="main" data-c="hatch">Chocar o ovo</button></div>` : ''}${{ ninho: sanctNest, lacos: sanctBonds, rainha: sanctQueen }[tab](g, n)}`;
 }
 const EGG_FROM = { thunder: 'do trono do Rei Goblin e solta faíscas', twin: 'da toca do Gigante e tem duas cores', night: 'da cripta do Lich e brilha no escuro', wind: 'do alto da Forja, onde o Senhor Salamandra o deixou por ser leve demais, e balança sozinho', tide: 'do poço da Torre do Carcereiro e está sempre molhado', steel: 'do Cume, deixado pelo dragão que você libertou, e pesa como uma bigorna', crystal: 'do peito do Colosso e reflete o seu rosto', aurora: 'do último ninho do Covil e acende em rosa quando alguém chega perto' };
@@ -52,6 +52,19 @@ $('sanct').onclick = e => {
   else if (q.ch) { S.chap = S.chap === +q.ch ? -1 : +q.ch; again(`[data-ch="${q.ch}"]`); }
   else if (q.c === 'hatch' && !S.egg) { if (S.tab !== 'ninho') openTab('ninho'); hatch(D.eggs[0]); }
 };
+
+// ---------- força do Santuário ----------
+// Só avisa e recomenda: nenhuma fase fica trancada por causa da força (decisão do dono).
+const weak = i => !Camp.won(i) && Camp.open(i) && forca() < forceFor(i);
+const forceRow = i => { const n = forceFor(i), f = forca(); return n ? `<p class="fr ${f < n ? 'low' : ''}">${IC.nest}<span>Força recomendada <b>${n}</b>. A sua é <b>${f}</b>.${f < n && !Camp.won(i) ? ' Vai ser difícil: melhore no Santuário.' : ''}</span></p>` : ''; };
+function whereScales() { // onde ainda há escamas para ganhar
+  const D = Camp.data, L = []; let mis = 0, st = 0; PHASES.forEach((f, i) => { const p = D.ph[i]; if (p) { mis += (p.m || []).filter(x => !x).length + (2 - Math.min(2, (p.m || []).length)); st += 3 - p.s; } });
+  if (D.esc >= 5) L.push(`Você tem <b>${D.esc}</b> escamas guardadas. Gaste no Santuário.`); if (mis) L.push(`<b>${mis}</b> ${mis > 1 ? 'missões' : 'missão'} por cumprir nas fases vencidas: 8 escamas cada.`); if (st) L.push(`<b>${st}</b> ${st > 1 ? 'estrelas' : 'estrela'} para buscar: 5 escamas cada.`); if (dayOpen() && !dayDone()) L.push('O desafio de hoje ainda não foi vencido.'); if (lacosOpen()) L.push('Só contam os laços dos dragões da sua equipe e do seu ajudante.'); return L;
+}
+function warnForce(i, go2) { // antes de uma fase nova com o Santuário fraco; uma vez por fase a cada visita
+  const box = $('weakbox'); (S.warned ??= new Set()).add(i); box.innerHTML = `<h2>Vai ser difícil</h2><p>Para a fase ${i + 1}, a força recomendada é <b>${forceFor(i)}</b>, e a do seu Santuário é <b>${forca()}</b>. Melhore antes de subir.</p><ul class="ws">${whereScales().map(t => `<li>${t}</li>`).join('')}</ul><div class="acts end"><button data-w="go">Jogar assim mesmo</button><button class="main" data-w="up">${IC.nest}Ir ao Santuário</button></div>`;
+  box.onclick = e => { const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return; $('weak').close(); if (w === 'go') go2(); else { S.from = 'camp'; go('sanct'); } }; $('weak').showModal(); box.querySelector('.main').focus();
+}
 
 // ---------- equipe e herói ----------
 const HEROL = Object.keys(HEROES), crewOn = () => TYPES.filter(Camp.has).length > 6 || HEROL.some(heroOk);

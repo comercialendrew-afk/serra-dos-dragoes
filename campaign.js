@@ -74,7 +74,7 @@ const PHASES = [
   { r: 7, name: 'Última Vigília', n: 13, hp: 1.12, grow: 1.2, mob: ['soldier', 'yeti', 'wraith'], hv: 'golem', sh: 2, mis: [['touch'], ['power', 6]], pts: [[-27, 0], [-19, 0], [-15, 7], [-6, 9], [-3, 2], [-9, -4], [-2, -10], [7, -8], [6, 1], [12, 8], [19, 4]], text: 'A guarda do Devorador inteira, numa noite só.' },
   { r: 7, name: 'O Devorador', n: 15, hp: 0.825, grow: 1.18, last: 6, queen: 'devourer', mob: ['skeleton', 'wraith', 'salaman'], hv: 'golem', sh: 2, boss: 'devourer', mis: [['kinds', 6], ['power', 8]], text: 'O fim da estrada. Vença o Devorador e traga os ovos para casa.' },
 ];
-const HARD = { mate: { 4: .9, 5: 1.1, 6: 1.02, 7: 1.15, 8: 1.15, 9: 1.15, 10: 1.1, 11: 1.15, 12: 1.15, 13: 1.15, 14: 1.05, 15: .82, 16: 1.15, 17: 1.04, 18: 1.32, 19: 1.22, 20: .74, 21: 1.2, 22: 1.2, 23: 1.12, 24: 1.18 }, // mate: aumento por causa dos laços e dos heróis
+const HARD = { mate: { 4: .9, 5: 1.1, 6: 1.02, 7: 1.15, 8: 1.15, 9: 1.61, 10: 1.65, 11: 1.47, 12: 1.12, 13: 1.29, 14: .93, 15: 1.12, 16: 1.38, 17: .93, 18: 1.78, 19: 1.25, 20: .76, 21: 1.44, 22: 1.27, 23: 1.34, 24: 1.14 }, // mate: aumento por causa dos laços, dos heróis e do Santuário (medido com a força recomendada)
   base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12, 1.1, 1.1], grow: 1.15, fall: { 10: .8, 11: .95, 12: .82, 13: .79, 14: .87, 15: .86, 16: .79, 17: .93 } }; // fall: alívio por causa do ovo que fica na estrada. // dureza por região e quanto a vida dos invasores cresce a cada onda
 PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r] * (HARD.fall[i] || 1) * (HARD.mate[i] || 1); });
 const phaseMap = f => { const b = mapById(REGIONS[f.r].map); return { ...b, pts: f.pts || b.pts, name: f.name, text: f.text }; };
@@ -100,6 +100,10 @@ const PERKS = [
   { id: 'thief', name: 'Guardiã do ninho', max: 4, v: .08, text: n => `Ladrões com ovo andam ${n * 8}% mais devagar` },
   { id: 'born', name: 'Linhagem forte', max: 1, v: 1, cost: [60], text: n => n ? 'Dragões já nascem com 1 melhoria' : 'Dragões nascem sem melhorias' },
 ];
+// Força do Santuário: tudo o que foi investido e vale na batalha, dividido por 10. Dos laços contam só os da equipe e o do ajudante.
+const sumTo = (L, n) => L.slice(0, n).reduce((a, b) => a + b, 0);
+const forca = () => { const D = Camp.data, T = new Set([...Camp.team(), heroPick()].filter(Boolean)); return Math.round((PERKS.reduce((s, p) => s + sumTo(p.cost || PERK_COST, D.up[p.id] || 0), 0) + NESTS.reduce((s, q) => s + sumTo(NEST_COST, D.nests[q.id] || 0), 0) + [...T].reduce((s, t) => s + sumTo(BOND_COST, bondOf(t)), 0)) / 10); };
+const FORCE_FROM = 6, forceFor = i => i < FORCE_FROM ? 0 : Math.round(i * 2.6); // recomendada: o que um jogador comum já ganhou até ali
 const LEGEND_PAY = 15; // prêmio da primeira vitória de cada fase na Lenda
 const PERK_COST = [8, 14, 22, 32, 45];
 // bond: laços; nests: ninhos da Rainha; team: equipe escolhida; hero: herói escolhido; day: desafio do dia

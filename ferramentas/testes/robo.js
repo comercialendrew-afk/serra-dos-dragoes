@@ -3,7 +3,7 @@
 // Opções: so: 'fire' (um elemento só), equipe: [...], antigos: true (só os seis primeiros), semHeroi, semRainha, porFase (escamas ganhas por fase)
 // Não grava o progresso, mas troca Camp.data na memória: recarregue a página depois.
 window.robo = (id, diff = 1, o = {}) => {
-  Storage.prototype.setItem = () => {}; window.requestAnimationFrame = () => 0; FX.breath = FX.burst = FX.emit = () => {}; S.diff = diff; const f = PHASES[id];
+  Storage.prototype.setItem = () => {}; window.requestAnimationFrame = () => 0; FX.breath = FX.burst = FX.emit = () => {}; S.diff = diff; const f = o.duro ? { ...PHASES[id], hp: PHASES[id].hp * o.duro } : PHASES[id];
   Camp.data = newCamp(); for (let i = 0; i < id; i++) Camp.data.ph[i] = { s: 2, m: [], d: 1 }; REGIONS.forEach((r, k) => { if (r.gift && nestDone(k)) Camp.data.sp[r.gift] = true; });
   let own = TYPES.filter(Camp.has); if (o.antigos) own = own.filter(t => TYPES.indexOf(t) < 6); if (o.so) own = [o.so].flat(); if (o.so) own.forEach(t => Camp.data.sp[t] = true);
   const V = {}; for (const t of TYPES) V[t] = 0;
@@ -12,7 +12,7 @@ window.robo = (id, diff = 1, o = {}) => {
   for (let w = 1; w <= f.n; w++) { const q = val(w); for (const t of TYPES) V[t] += q[t]; } let T = o.equipe || own.slice().sort((a, b) => (b === 'aurora' ? 1e9 : V[b] * pow(b, [1, 1, 1]) / DRAGONS[b].cost) - (a === 'aurora' ? 1e9 : V[a] * pow(a, [1, 1, 1]) / DRAGONS[a].cost)).slice(0, 6); Camp.data.team = T.slice();
   // escamas que o jogador já teria gasto, sempre na melhoria mais barata
   let e = id * (o.porFase ?? 32); for (let k = 0; k < 200; k++) { const L = PERKS.filter(p => Camp.cost(p) !== null).map(p => [Camp.cost(p), () => Camp.data.up[p.id] = (Camp.data.up[p.id] || 0) + 1]); if (lacosOpen()) for (const t of T) if (bondCost(t) !== null) L.push([bondCost(t) * 1.01, () => Camp.data.bond[t] = bondOf(t) + 1, bondCost(t)]); if (rainhaOpen()) NESTS.forEach((q, k) => { if (nestDone(k) && nestCost(q) !== null) L.push([nestCost(q) * 1.02, () => Camp.data.nests[q.id] = (Camp.data.nests[q.id] || 0) + 1, nestCost(q)]); }); L.sort((a, b) => a[0] - b[0]); if (!L.length || (L[0][2] ?? L[0][0]) > e) break; e -= L[0][2] ?? L[0][0]; L[0][1](); }
-  const H = ['ice', 'thunder', 'tide', 'steel', 'poison', 'night'].filter(t => own.includes(t) && heroOk(t)); if (o.semHeroi) Camp.data.hero = 'none'; else if (H.length) { const t = o.heroi || (f.boss && H.includes('steel') ? 'steel' : H.includes('thunder') ? 'thunder' : H[0]); if (lacosOpen()) Camp.data.bond[t] = Math.max(2, bondOf(t)); Camp.data.hero = t; }
+  const H = ['ice', 'thunder', 'tide', 'steel', 'poison', 'night'].filter(t => own.includes(t) && heroOk(t)); if (o.semHeroi) Camp.data.hero = 'none'; else if (H.length) { const t = o.heroi || (f.boss && H.includes('steel') ? 'steel' : H.includes('thunder') ? 'thunder' : H[0]); if (lacosOpen() && o.porFase !== 0) Camp.data.bond[t] = Math.max(2, bondOf(t)); Camp.data.hero = t; }
   UI.play(phaseMap(f), null, f); document.querySelectorAll('dialog[open]').forEach(d => d.close()); S.paused = false; const P = world.perches.slice().sort((a, b) => b.cover - a.cover), log = [];
   const near = p => world.perches.filter(q => q !== p && q.dragon && q.dragon.type !== 'aurora' && Math.hypot(q.x - p.x, q.z - p.z) < DRAGONS.aurora.range + .6).map(q => q.dragon), C = p => p.cover / 20;
   const spend = () => { for (let g = 0; g < 40; g++) {
@@ -29,3 +29,7 @@ window.robo = (id, diff = 1, o = {}) => {
   }
   document.getElementById('end').close(); return `${id + 1} ${['Aprendiz', 'Guerreiro', 'Lenda'][diff]}: ${S.lost < 10 && S.wave >= f.n ? 'VENCE' : 'PERDE onda ' + S.wave + '/' + f.n}, perdidos ${S.lost} [${log}] ${S.dragons.map(d => d.type.slice(0, 2) + d.stage)} herói ${Camp.data.hero}`;
 };
+
+// Limiar: até que dureza (multiplicador da vida) o robô ainda vence, sem melhorias e com elas. medir([9, 10], [0, 32]); depois ver()
+window.medir = (ids, por = [0, 32], duros = [.7, .8, .9, 1, 1.12, 1.25, 1.4, 1.6], n = 1) => { window.LIM = {}; const Q = []; for (const i of ids) for (const p of por) for (const d of duros) for (let k = 0; k < n; k++) Q.push([i, p, d]); window.falta = Q.length; const go = () => { const j = Q.shift(); if (!j) return; const [i, p, d] = j; let v; try { v = /VENCE/.test(robo(i, 1, { porFase: p, duro: d })) ? 1 : 0; } catch (e) { v = 'E' + e.message; } ((LIM[i + 1] ??= {})[p] ??= []).push(v); falta = Q.length; const c = new MessageChannel(); c.port1.onmessage = go; c.port2.postMessage(0); }; go(); };
+window.ver = () => falta + ' faltam\n' + Object.entries(LIM).map(([i, o]) => i + ': ' + Object.entries(o).map(([p, L]) => p + '=' + L.join('')).join('  ')).join('\n');
