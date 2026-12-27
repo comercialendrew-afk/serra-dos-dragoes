@@ -25,15 +25,15 @@ const VB = (() => {
 
   // o = { b: construções da vila (como em v.b), dr: dragões da vila (os de guarda defendem), time: [{ sp, lv }], pe: { goblin, gking }, peLv, semente }
   function nova(o) {
-    const s = { sorte: { n: o.semente | 0 }, robo: { n: (o.semente | 0) + 77 }, tick: 0, resta: TEMPO, fim: false, ev: [], ordens: [], fila: [], comecou: false }; let R = 0;
+    const s = { sorte: { n: o.semente | 0 }, robo: { n: (o.semente | 0) + 77 }, tick: 0, resta: TEMPO, fim: false, forca: o.forca || 1, ev: [], ordens: [], fila: [], comecou: false }; let R = 0;
     s.b = o.b.filter(b => b.lv > 0).map(b => { const g = b.d && (o.dr || []).find(d => d.id === b.d), lv = b.t === 'muro' || b.t === 'espinho' ? VR.ninho(o).lv : b.lv; let hp = sobe(B[b.t].hp * F.base, lv, F.hp); if (g) hp += up(D[g.sp].hp * (g.sp === 'steel' ? 1.5 : .8), g.lv); R = Math.max(R, Math.sqrt(b.x * b.x + b.z * b.z)); return { id: b.id, t: b.t, lv, x: b.x, z: b.z, r: VR.B[b.t].r, d: g ? { sp: g.sp, lv: g.lv } : null, hp, max: hp, up: true, cd: .5, gelo: 0, atraso: 0, alvo: null, novo: true }; });
     s.borda = R + 5.5;
-    s.time = o.time.map((q, i) => { const hp = up(D[q.sp].hp, q.lv); return { i, sp: q.sp, lv: q.lv, hp, max: hp, x: 0, z: 0, on: false, up: true, vai: null, alvo: null, cd: 0, pw: CARGA.primeira, furia: 0, lento: 0, some: D[q.sp].some || 0, espera: 0, forte: 0, preso: 0 }; });
+    s.time = o.time.map((q, i) => { const hp = up(D[q.sp].hp, q.lv) * s.forca; return { i, sp: q.sp, lv: q.lv, hp, max: hp, x: 0, z: 0, on: false, up: true, vai: null, alvo: null, cd: 0, pw: CARGA.primeira, furia: 0, lento: 0, some: D[q.sp].some || 0, espera: 0, forte: 0, preso: 0 }; });
     s.pe = []; s.reforco = { goblin: (o.pe && o.pe.goblin) || 0, gking: (o.pe && o.pe.gking) || 0 }; s.peLv = o.peLv || 1; s.total = s.b.filter(b => conta(b.t)).reduce((a, b) => a + b.max, 0); return s;
   }
   const acha = (s, id) => s.b.find(b => b.id === id && b.up), vivas = s => s.b.filter(b => b.up && conta(b.t)), perto = (L, p, max = 1e9) => { let o = null, m = max; for (const q of L) { const d = dist(q, p) - (q.r || 0); if (d < m) { m = d; o = q; } } return o; };
   function fere(s, b, n, sp) { // dano em construção
-    if (!b.up) return; if (b.t === 'ninho' && s.b.some(q => q.t === 'totem' && q.up)) n *= sp === 'poison' ? .75 : .3; else if (b.t === 'totem' && sp === 'poison') n *= D.poison.escudo; if (sp === 'steel' && (b.t === 'muro' || b.t === 'torre' || b.t === 'balista')) n *= D.steel.duro;
+    if (!b.up) return; n *= s.forca; if (b.t === 'ninho' && s.b.some(q => q.t === 'totem' && q.up)) n *= sp === 'poison' ? .75 : .3; else if (b.t === 'totem' && sp === 'poison') n *= D.poison.escudo; if (sp === 'steel' && (b.t === 'muro' || b.t === 'torre' || b.t === 'balista')) n *= D.steel.duro;
     if (b.t !== 'ninho' && s.b.some(q => q.up && q !== b && q.d && q.d.sp === 'aurora' && dist(q, b) < 5.5)) n *= .7; // Aurora de guarda protege os vizinhos
     b.hp -= n; if (b.hp <= 0) { b.hp = 0; b.up = false; s.ev.push({ k: 'cai', id: b.id }); }
   }
@@ -140,6 +140,13 @@ const VB = (() => {
   // Prêmio: horas de Tesouro do ninho de quem ataca. Uma estrela paga 60%, duas 80%, três tudo; rival bem mais fraco paga menos. dia: número do dia de hoje
   const premio = (v, n, est, dia) => { const A = RITMO.ataque, k = VR.ninho(v).lv, hoje = v.atq && v.atq.dia === dia ? v.atq.n : 0, cheio = hoje < A.cheios; return est ? { ouro: Math.round(A.rende * RITMO.hora[k - 1] * [0, .6, .8, 1][est] * (n < k - 1 ? .5 : 1) * (cheio ? 1 : A.depois) / 5) * 5, cheio } : { ouro: 0, cheio }; };
   function ganha(v, r, est, dia) { const p = premio(v, r.n, est, dia); if (!v.atq || v.atq.dia !== dia) v.atq = { dia, n: 0 }; if (!est) return p; v.atq.n++; v.ouro += p.ouro; v.est = v.est || {}; p.recorde = est > (v.est[r.id] || 0); if (p.recorde) v.est[r.id] = est; return p; }
-  return { DT, TEMPO, F, B, D, PE, PODER, CARGA, conta, nova, ordem, passo, desiste, placar, robo, repete, up, dist, acha, vilaRobo, RIVAIS, rival, livres, aliados, premio, ganha };
+  // Defesa: um rival de treino ataca a vila do jogador. grau 0 mais fraco, 1 parecido, 2 mais forte. Não mexe no ouro nem nas construções
+  const GRAU = [['Ataque leve', -3, 0, .5, .35, .85], ['Ataque parecido', -1, 1, 1, .42, 1], ['Ataque pesado', 1, 1, 1.5, .55, 1.05]];
+  function invasor(v, grau, semente) { const n = VR.ninho(v).lv, r = { n: semente | 0 }, L = Object.keys(D).slice(0, Math.min(11, 3 + n)), lv = Math.max(1, RITMO.dragNivel[n - 1] + GRAU[grau][1] - (n < 2 ? 1 : 0)), time = []; while (time.length < (n < 2 && grau < 2 ? 2 : 3)) time.push({ sp: L.splice(Math.floor(sorte(r) * L.length), 1)[0], lv }); return { time, pe: { goblin: n < 2 ? 0 : 1 + grau + Math.ceil(n / 2), gking: grau > 1 && n > 2 ? 1 : 0 }, peLv: Math.max(1, n + grau - 1), semente: semente | 0, forca: Math.round((GRAU[grau][4] + (GRAU[grau][5] - GRAU[grau][4]) * (n - 1) / 9) * 100) / 100, jeito: GRAU[grau][2] }; }
+  // Pontos do ranking de treino: melhor resultado contra cada rival e melhor defesa. Só soma, nunca diminui
+  const pontosDef = (v, grau, est) => Math.round((3 - est) * VR.ninho(v).lv * 10 * GRAU[grau][3]), pontos = v => RIVAIS.reduce((a, r) => a + ((v.est || {})[r.id] || 0) * r.n * 10, 0) + (v.def || 0);
+  function defende(v, grau, est) { const p = pontosDef(v, grau, est), novo = p > (v.def || 0); if (novo || v.def == null) v.def = Math.max(p, v.def || 0); return { pontos: p, recorde: novo }; }
+  const ranking = v => [...RIVAIS.map(r => ({ nome: r.nome, n: r.n, pts: r.n * r.n * 12 + r.n * 55 - 7 })), { nome: 'Sua vila', n: VR.ninho(v).lv, pts: pontos(v), eu: true }].sort((a, b) => b.pts - a.pts || (a.eu ? 1 : -1));
+  return { GRAU, invasor, defende, pontos, ranking, DT, TEMPO, F, B, D, PE, PODER, CARGA, conta, nova, ordem, passo, desiste, placar, robo, repete, up, dist, acha, vilaRobo, RIVAIS, rival, livres, aliados, premio, ganha };
 })();
 if (typeof module !== 'undefined') module.exports = VB;

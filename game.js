@@ -603,5 +603,5 @@ function frame(t) {
   const rr = sel && (S.moving ? S.moving.st.range : sel.dragon ? !sel.dragon.fly && sel.dragon.st.range : UI.hoverRange); rangeRing.visible = rangeFill.visible = !!rr;
   if (rr) for (const m of [rangeRing, rangeFill]) { m.position.set(sel.x, .6, sel.z); m.scale.setScalar(rr); }
   if (S.screen === 'vila') Vila.frame(real, now);
-  U.time.value = now; sky.position.copy(camera.position); UI.frame(real); Tut.tick(real); Snd.frame(real); if (Gfx.level && !S.paused) drift(real); if (S.view !== 'camp' || S.screen !== 'menu') draw();
+  U.time.value = now; sky.position.copy(camera.position); UI.frame(real); Tut.tick(real); Snd.frame(real); if (Gfx.level && !S.paused) drift(real); if (S.view !== 'camp' || S.screen !== 'menu') { draw(); if (Filma.on) Filma.quadro(); }
 }

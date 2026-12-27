@@ -50,7 +50,7 @@ const Vila = (() => {
   // o próximo passo, para quem nunca viu a vila
   function meta() {
     const q = t => v.b.some(b => b.t === t && b.lv), f = t => v.b.some(b => b.t === t && b.fim), n = VR.ninho(v), falta = VR.pedidas(n.lv) - v.feitas;
-    if (v.feitas < 1 && !VR.obras(v)) return ['Construa mais uma torre', 'loja']; if (!v.est && VB.livres(v).length) return ['Faça o seu primeiro ataque', 'rivais']; if (!q('incub')) return [f('incub') ? 'A Incubadora está em obra' : 'Construa a Incubadora', 'loja']; if (v.dr.length < 4) return [v.ovo ? 'Seu ovo está chocando' : 'Choque um dragão novo', 'drags'];
+    if (v.feitas < 1 && !VR.obras(v)) return ['Construa mais uma torre', 'loja']; if (!v.est && VB.livres(v).length) return ['Faça o seu primeiro ataque', 'rivais']; if (v.est && v.def == null) return ['Teste a defesa da sua vila', 'defesas']; if (!q('incub')) return [f('incub') ? 'A Incubadora está em obra' : 'Construa a Incubadora', 'loja']; if (v.dr.length < 4) return [v.ovo ? 'Seu ovo está chocando' : 'Choque um dragão novo', 'drags'];
     if (n.fim) return ['O ninho está em obra', 'ninho']; if (n.lv > 9) return ['Ninho no nível máximo', 'ninho']; if (falta > 0 && !v.tudo) return [`${falta} ${falta > 1 ? 'obras' : 'obra'} para melhorar o ninho`, 'loja']; const m = VR.naoMelhora(v, n, C); return [m && !/Faltam|equipes/.test(m) ? m : `Melhore o ninho para o nível ${n.lv + 1}`, 'ninho'];
   }
   function ui() {
@@ -67,7 +67,8 @@ const Vila = (() => {
     const p = T('vpan'), n = VR.ninho(v); let h = '', tit = '';
     if (novo) { /* a cena fica livre para escolher o lugar */ }
     else if (aba === 'loja') { tit = 'Construir'; h = `${abas()}<div class="lj">${['torre', 'incub', 'acamp', 'guarda', 'balista', 'totem', 'tesouro', 'mina', 'muro', 'espinho'].map(t => carta(t)).join('')}</div>`; }
-    else if (aba === 'rivais') { tit = 'Atacar'; h = Ataque.lista(); }
+    else if (aba === 'rivais') { tit = 'Batalhas'; h = Ataque.lista(); }
+    else if (aba === 'defesas' || aba === 'ranque') { tit = 'Batalhas'; h = Ataque[aba](); }
     else if (aba === 'enf') { tit = 'Construir'; h = `${abas()}<p class="pq">Ficam prontos na hora e são só visuais. ${VR.conta(v, 'enfeite')} de ${VR.limite(v, 'enfeite')} na vila.</p><div class="lj">${Object.keys(VR.DECO).map(k => carta('enfeite', k)).join('')}</div>`; }
     else if (aba === 'drags') { const q = v.ovo, inc = v.b.some(b => b.t === 'incub' && b.lv); tit = 'Dragões da vila';
       h = `<ul class="dv">${v.dr.map(d => { const g = VR.guarda(v, d.id), m = VR.naoTreina(v, d), on = v.treino && v.treino.id === d.id; return `<li>${icon(d.sp)}<span><b>${ELEM[d.sp].name}, nível ${d.lv}</b><small>${STAGES[VR.forma(d.lv)]}, ${g ? 'de guarda' : 'livre'}</small></span>${on ? `<b class="cr" data-fim="${v.treino.fim}"></b>` : `<button data-v="treina" data-d="${d.id}" ${SE(m)} title="${m}">Treinar<small>${d.lv > 14 ? 'Máximo' : /ninho/.test(m) ? 'Pede ninho maior' : SCALE + n0(VR.treinoPreco(d))}</small></button>`}</li>`; }).join('')}</ul><p class="pq">Quem está de guarda não sai para atacar. Um dragão treina por vez.</p>
@@ -140,7 +141,7 @@ const Vila = (() => {
   function solo(e) { const r = canvas.getBoundingClientRect(); p2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); raio.setFromCamera(p2, camera); return raio.ray.intersectPlane(chao, V(0, 0, 0)); }
   function embaixo(e) { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let o = null, m = 1; for (const b of v.b) { const h = b.t === 'muro' ? .7 : VM.alto[b.t] * .35, c = project(b.x, h, b.z), q = project(b.x + B[b.t].r, h, b.z), w = Math.max(b.t === 'muro' ? 11 : 20, Math.abs(q.x - c.x) * 1.1), d = Math.hypot(c.x - x, c.y - y) / w; if (d < m) { m = d; o = b; } } return o; }
   function tap(e) {
-    if (meu) return Ataque.tap(e);
+    if (meu) return Ataque.tap(e); if (document.documentElement.classList.contains('limpo')) return;
     if (novo) { const g = solo(e); if (!g) return; const muro = novo.b.t === 'muro' && !novo.velho; leva(g.x, g.z); if (muro) poe(); return; }
     const b = embaixo(e); aba = null; sel = b; if (b) { if (VR.rende(b) && !b.fim && (b.s || 0) >= VR.cabeMax(b) * .15) pega(b); Snd.play('boot', b, { vol: .5 }); foca(b); } ui();
   }
@@ -148,7 +149,8 @@ const Vila = (() => {
   function drag(e) { if (!novo || !arrasta) { alvo = null; return false; } const g = solo(e); if (g) leva(g.x, g.z); return true; }
 
   const FAZ = {
-    rivais() { aba = aba === 'rivais' ? null : 'rivais'; sel = null; },
+    rivais2() { aba = 'rivais'; }, defesas() { aba = 'defesas'; sel = null; }, ranque() { aba = 'ranque'; },
+    rivais() { aba = /rivais|defesas|ranque/.test(aba) ? null : 'rivais'; sel = null; },
     loja() { aba = aba === 'loja' || aba === 'enf' ? null : 'loja'; sel = null; }, loja2() { aba = 'loja'; }, enf() { aba = 'enf'; sel = null; }, drags() { aba = aba === 'drags' ? null : 'drags'; sel = null; }, mais() { girou = 0; aba = aba === 'mais' ? null : 'mais'; sel = null; }, ninho() { aba = null; sel = VR.ninho(v); foca(sel); }, fecha() { aba = sel = null; },
     novo(q) { comeca({ t: q.t, k: q.k, lv: 1, x: 0, z: 0 }); return 1; }, poe() { poe(); return 1; }, chega() { const o = novo && novo.velho; tiraNovo(); if (o) mostra(o, true); muros.k = ''; monta(); }, move() { comeca(sel, sel); return 1; },
     pega(q) { const b = q.b ? v.b.find(b => b.id === +q.b) : sel; pega(b); }, melhora() { if (VR.melhora(v, sel, now(), C)) { Snd.play('axe'); salva(); monta(); } }, tira() { VR.retira(v, sel); sel = null; salva(); monta(); },
