@@ -11,6 +11,7 @@ const RITMO = {
   varia: [.5, .75, 1, 1.25, 1.5], // as obras vão da metade a uma vez e meia da média
   construtores: 2,
   deposito: 8,                    // horas até encher
+  acelera: 2,                     // terminar uma obra, um ovo ou um treino na hora: escamas de quantas horas de Mina por hora que falta
   terreno: { comeco: 15.5, cresce: 1.3 }, // raio do terreno no ninho 1 e quanto aumenta a cada nível do ninho
   ataque: { rende: 2, cheios: 10, depois: .3, saque: .6, valor: { ninho: 2, tesouro: 3, mina: 2 } }, // saque: parte do prêmio que vem do que foi destruído (valor = peso de cada construção; o resto vem das estrelas). Cada vitória rende 2 horas de Tesouro; atacar é livre, e depois de 10 no dia o prêmio cai para 30%
   missao: { porDia: 3, guarda: 2, rende: 3 },   // três por dia, guardadas por até 2 dias; cada uma rende 3 horas de Tesouro

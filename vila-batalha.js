@@ -5,7 +5,7 @@ if (typeof module !== 'undefined') Object.assign(globalThis, { VR: require('./vi
 const VB = (() => {
   const DT = 1 / 20, TEMPO = 180, sobe = (n, lv, k) => { for (let i = 1; i < lv; i++) n *= k; return n; }, up = (n, lv) => sobe(n, lv, 1.1);
   // quanto as construções crescem por nível (os dragões crescem 10% e ganham mais níveis por ninho); guarda: força do dragão que defende
-  const F = { hp: 1.14, dmg: 1.15, base: 1.45, tiro: 1.7, guarda: 1.1 };
+  const F = { hp: 1.14, dmg: 1.15, base: 1.45, tiro: 1.7, guarda: .25 };
   // vida no nível 1; dano por tiro; a cada quantos segundos. muro, espinho e enfeite não contam na destruição
   const B = {
     ninho: { hp: 6400 }, tesouro: { hp: 2300 }, mina: { hp: 2100 }, incub: { hp: 2100 }, totem: { hp: 1900 }, acamp: { hp: 1700 }, guarda: { hp: 900 },
@@ -28,7 +28,7 @@ const VB = (() => {
   // o = { b: construções da vila (como em v.b), dr: dragões da vila (os de guarda defendem), time: [{ sp, lv }], pe: { goblin, gking }, peLv, semente }
   function nova(o) {
     const s = { sorte: { n: o.semente | 0 }, robo: { n: (o.semente | 0) + 77 }, tick: 0, resta: TEMPO, fim: false, forca: o.forca || 1, ev: [], ordens: [], fila: [], comecou: false }; let R = 0;
-    s.b = o.b.filter(b => b.lv > 0).map(b => { const g = b.d && (o.dr || []).find(d => d.id === b.d), lv = b.t === 'muro' || b.t === 'espinho' ? VR.ninho(o).lv : b.lv; let hp = sobe(B[b.t].hp * F.base, lv, F.hp); if (g) hp += up(D[g.sp].hp * (g.sp === 'steel' ? 1.5 : .8), g.lv); R = Math.max(R, Math.sqrt(b.x * b.x + b.z * b.z)); return { id: b.id, t: b.t, lv, x: b.x, z: b.z, r: VR.B[b.t].r, d: g ? { sp: g.sp, lv: g.lv } : null, hp, max: hp, up: true, cd: .5, gelo: 0, atraso: 0, alvo: null, novo: true }; });
+    s.b = o.b.filter(b => b.lv > 0).map(b => { const g = b.d && (o.dr || []).find(d => d.id === b.d), lv = b.t === 'muro' || b.t === 'espinho' ? VR.ninho(o).lv : b.lv; let hp = sobe(B[b.t].hp * F.base, lv, F.hp); if (g) hp += up(D[g.sp].hp * (g.sp === 'steel' ? 1.5 : .8), g.lv); R = Math.max(R, Math.sqrt(b.x * b.x + b.z * b.z)); return { id: b.id, t: b.t, lv, x: b.x, z: b.z, r: VR.B[b.t].r, d: g ? { sp: g.sp, lv: g.lv } : null, hp, max: hp, up: true, cd: .5, gelo: 0, atraso: 0, alvo: null, novo: true, ...(g ? { px: b.x, pz: b.z } : {}) }; }); // px, pz: onde está o dragão de guarda, que sai voando do rochedo
     s.borda = R + 5.5;
     s.time = o.time.map((q, i) => { const hp = up(D[q.sp].hp, q.lv) * s.forca; return { i, sp: q.sp, lv: q.lv, hp, max: hp, x: 0, z: 0, on: false, up: true, vai: null, alvo: null, cd: 0, pw: CARGA.primeira, furia: 0, lento: 0, some: D[q.sp].some || 0, espera: 0, forte: 0, preso: 0 }; });
     s.pe = []; s.reforco = { goblin: (o.pe && o.pe.goblin) || 0, gking: (o.pe && o.pe.gking) || 0 }; s.peLv = o.peLv || 1; s.total = s.b.filter(b => conta(b.t)).reduce((a, b) => a + b.max, 0); return s;
@@ -94,14 +94,22 @@ const VB = (() => {
     const w = perto(s.b.filter(b => b.up && b.t === 'muro'), a, .4); if (w && dist(w, t) < dist(a, t) + .2) t = w; // muralha no caminho: derruba primeiro
     if (!anda(a, t, K.vel * (a.lento > 0 ? .55 : 1), t.r + .45)) return; if (a.cd > 0) return; a.cd = K.cad; s.ev.push({ k: 'corta', a: a.i, id: t.id }); fere(s, t, up(K.dmg, s.peLv), 'pe');
   }
+  // O dragão de guarda voa até quem entrou no território dele, luta de perto e volta ao rochedo quando não há mais ninguém
+  function vigia(s, b, K) {
+    const p = { x: b.px, z: b.pz }, alc = VR.B.guarda.alcance, L = s.time.filter(a => a.on && a.up && a.some <= 0 && dist(a, b) < alc); for (const a of s.pe) if (a.up && dist(a, b) < alc) L.push(a);
+    const t = perto(L, p); if (t && !b.alvo) s.ev.push({ k: 'alerta', id: b.id }); b.alvo = t ? { pe: !!t.pe, i: t.i } : null; const chegou = anda(p, t || b, K.vel * .9, t ? K.alc : .05); b.px = p.x; b.pz = p.z; return t && chegou ? { t, L: L.filter(q => q !== t && dist(q, p) < K.alc + 2.5) } : null;
+  }
   function defesa(s, b) {
     if (!b.up) return; const Q = B[b.t], g = b.d ? D[b.d.sp] : null; if (b.gelo > 0) { b.gelo -= DT; return; } if (!Q.dmg && !g || b.t === 'espinho') return; b.atraso -= DT; b.cd -= DT * (b.atraso > 0 ? .5 : 1);
-    const alc = g ? VR.B.guarda.alcance + (b.d.sp === 'thunder' ? 1 : 0) : VR.B[b.t].alcance, L = s.time.filter(a => a.on && a.up && a.some <= 0 && dist(a, b) < alc); if (!Q.ar) for (const a of s.pe) if (a.up && dist(a, b) < alc) L.push(a);
+    if (g) { const q = vigia(s, b, g); if (q && b.cd <= 0) morde(s, b, g, q.t, q.L); return; }
+    const alc = VR.B[b.t].alcance, L = s.time.filter(a => a.on && a.up && a.some <= 0 && dist(a, b) < alc); if (!Q.ar) for (const a of s.pe) if (a.up && dist(a, b) < alc) L.push(a);
     const t = perto(L, b); b.alvo = t ? { pe: !!t.pe, i: t.i } : null; if (!t || b.cd > 0) return;
-    if (!g) { b.cd = Q.cad; s.ev.push({ k: 'tiro', id: b.id, a: t.i, pe: !!t.pe }); bate(s, t, sobe(Q.dmg * F.tiro, b.lv, F.dmg)); return; }
+    b.cd = Q.cad; s.ev.push({ k: 'tiro', id: b.id, a: t.i, pe: !!t.pe }); bate(s, t, sobe(Q.dmg * F.tiro, b.lv, F.dmg));
+  }
+  function morde(s, b, g, t, L) { // golpe do dragão de guarda em t; L: outros por perto
     const sp = b.d.sp; b.cd = g.cad; let n = up(g.dmg, b.d.lv) * F.guarda; if (sp === 'thunder' && !t.pe) n *= 1.45; if (sp === 'night' && b.novo) n *= 2; b.novo = false; s.ev.push({ k: 'guarda', id: b.id, a: t.i, pe: !!t.pe }); bate(s, t, n);
-    if (sp === 'ice') t.lento = 1.6; if (sp === 'tide' && t.pe) t.lento = 3; if (sp === 'crystal' && !(t.solto > s.tick)) { t.preso = 1.4; t.solto = s.tick + 160; } if (sp === 'wind') { const d = dist(t, b) || 1, f = t.pe ? 1.6 : .9; t.x += (t.x - b.x) / d * f; t.z += (t.z - b.z) / d * f; }
-    const mais = { twin: 1, thunder: 1, fire: 3, poison: 3, tide: 3 }[sp] || 0; for (const q of L.filter(q => q !== t).slice(0, mais)) { bate(s, q, n * .6); s.ev.push({ k: 'guarda', id: b.id, a: q.i, pe: !!q.pe, n: 1 }); }
+    if (sp === 'ice') t.lento = 1.6; if (sp === 'tide' && t.pe) t.lento = 3; if (sp === 'crystal' && !(t.solto > s.tick)) { t.preso = 1.4; t.solto = s.tick + 160; } if (sp === 'wind') { const p = { x: b.px, z: b.pz }, d = dist(t, p) || 1, f = t.pe ? 1.6 : .9; t.x += (t.x - p.x) / d * f; t.z += (t.z - p.z) / d * f; }
+    const mais = { twin: 1, thunder: 1, fire: 3, poison: 3, tide: 3 }[sp] || 0; for (const q of L.slice(0, mais)) { bate(s, q, n * .6); s.ev.push({ k: 'guarda', id: b.id, a: q.i, pe: !!q.pe, n: 1 }); }
   }
   function passo(s) {
     if (s.fim) return; s.tick++; if (s.comecou) s.resta -= DT;

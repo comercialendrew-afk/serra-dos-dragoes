@@ -10,7 +10,7 @@ const VR = (() => {
     incub: { nome: 'Incubadora', r: 1.5, txt: 'Choca dragões novos para a vila.' },
     acamp: { nome: 'Acampamento', r: 1.5, txt: 'Casa dos aliados que lutam com os seus dragões.' },
     torre: { nome: 'Torre', r: .95, alcance: 6.2, txt: 'Atira em quem voa e em quem vem a pé.' },
-    guarda: { nome: 'Rochedo de guarda', r: 1.25, alcance: 7, txt: 'Um dragão fica aqui e defende a vila.' },
+    guarda: { nome: 'Rochedo de guarda', r: 1.25, alcance: 18, txt: 'Um dragão fica aqui e sai voando para enfrentar quem entrar no círculo.' },
     totem: { nome: 'Runa do escudo', r: 1, txt: 'Enquanto estiver de pé, o ninho recebe só 30% do dano.' },
     balista: { nome: 'Balista', r: .95, alcance: 9.5, txt: 'Alcança longe e fere muito, mas só acerta quem voa.' },
     espinho: { nome: 'Espinhos', r: .7, pronto: true, txt: 'Armadilha que fere quem passa a pé.' },
@@ -85,6 +85,9 @@ const VR = (() => {
   function poe(v, b, id) { if (b.t !== 'guarda' || !b.lv) return false; const a = guarda(v, id); if (a === b) { b.d = null; return true; } if (a) a.d = null; b.d = id; return true; } // tocar de novo tira
   function choca(v, sp, t, C) { if (naoChoca(v, sp, C)) return false; v.esc -= ovoPreco(v); v.ovo = { sp, ini: t, fim: t + ovoTempo() * 1000 }; return true; }
   function treina(v, d, t) { if (naoTreina(v, d)) return false; v.esc -= treinoPreco(d); v.treino = { id: d.id, ini: t, fim: t + treinoTempo(d) * 1000 }; return true; }
-  return { B, DECO, CENA, LADO, raio, hora, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
+  // Terminar na hora com escamas. q: construção em obra, v.ovo ou v.treino. O fim passa a ser agora, e avanca() entrega o resultado
+  const aceleraPreco = (v, q, t) => Math.max(1, Math.ceil(RITMO.acelera * RITMO.escHora[ninho(v).lv - 1] * Math.max(0, q.fim - t) / hora()));
+  function acelera(v, q, t) { if (!q || !q.fim) return false; const p = aceleraPreco(v, q, t); if (v.esc < p) return false; v.esc -= p; q.fim = t; return true; }
+  return { aceleraPreco, acelera, B, DECO, CENA, LADO, raio, hora, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
 })();
 if (typeof module !== 'undefined') module.exports = VR;
