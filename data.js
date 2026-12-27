@@ -14,10 +14,14 @@ const ELEM = {
   aurora: { name: 'Aurora', color: 0xff7ab8, css: '#ff9fce' },
   root: { name: 'Raiz', color: 0x3fae5a, css: '#86dc98' },
   sand: { name: 'Areia', color: 0xe0b45a, css: '#f2d49a' },
+  echo: { name: 'Eco', color: 0xb8c8e0, css: '#dbe6f6' },
+  magma: { name: 'Magma', color: 0xff5a1e, css: '#ffa884' },
 };
 const ICON = {
   root: '<path d="M11 22v-6c-4 0-7-2-8-6 3-1 6 0 8 2.5C11 7 13 3 20 2c1 7-2 11-7 12v8zM5 22c1-2 2.5-3 4-3.5V22zM15 22v-3.5c1.5.5 3 1.5 4 3.5z"/>',
   sand: '<path d="M3 4h18l-1.5 2.5h-15zM5.5 8.5h13L17 11H7zM8 13h8.5L15 15.5H9.5zM10 17.5h5L12 22z"/>',
+  echo: '<path d="M3 9h3l5-4v14l-5-4H3zM13.5 8.2l1.4-1.4a7.4 7.4 0 0 1 0 10.4l-1.4-1.4a5.4 5.4 0 0 0 0-7.6zM17 4.7l1.4-1.4a12.3 12.3 0 0 1 0 17.4L17 19.3a10.3 10.3 0 0 0 0-14.6z"/>',
+  magma: '<path d="M9 8h6l6 14H3zM10.5 10l-3 7 2.5-1 .5 4 2-5 2 3-.5-8z" fill-rule="evenodd"/><path d="M11 6c-2-2 1-3 0-5 3 1 4 3 2 5zM5 7c0-1.500 1-2 1.500-3 1 1.500 1 3 0 4zM18 8c-1-1.500 0-3 1-4 .5 1.500 1 3-.2 4.300z"/>',
   wind: '<path d="M3 8h10a3 3 0 1 0-3-3H7.5a5.5 5.5 0 1 1 5.5 5.5H3zM3 12.5h14.5a4 4 0 1 1-4 4H16a1.5 1.5 0 1 0 1.5-1.5H3z"/>',
   tide: '<path d="M2 17c3-9 8-13 14-12 3 .5 5 3 5 5.5-1.5-1.5-4-1.8-5.5-.3-1.8 2-.3 5 3 5 1.5 0 2.5-.4 3.5-1v5H2z"/>',
   steel: '<path d="M5 3c1 5 1.5 9 .5 17C2.5 15 2 8 5 3zM11 2c1.5 6 2 12 .5 20C8 16 7.5 8 11 2zM17.5 3c2 5 2.5 10 1 17-3.5-5-4.5-12-1-17z"/>',
@@ -98,6 +102,16 @@ const DRAGONS = {
     text: 'Solta um redemoinho que sobe a estrada contra a tropa e cega. Chefe cego não usa habilidade.', tag: 'Cega',
     tracks: ['Redemoinho', 'Alcance', 'Multidão'],
   },
+  echo: {
+    name: 'Dragão do Eco', cost: 185, dmg: 21, rate: 2.2, range: 6.4, area: 1.5,
+    text: 'Solta um grito que atravessa armaduras. Pouco depois o eco volta e atinge todo mundo outra vez.', tag: 'Grito em dobro',
+    tracks: ['Grito', 'Alcance', 'Multidão'],
+  },
+  magma: {
+    name: 'Dragão do Magma', cost: 195, dmg: 30, rate: 3.1, range: 6, area: 1.35, burn: 9,
+    text: 'Cospe lava na estrada. A poça queima quem está no chão e, quando esfria, vira crosta e prende os pés.', tag: 'Poça de lava',
+    tracks: ['Calor', 'Alcance', 'Multidão'],
+  },
 };
 // Combinações: golpe direto de um elemento em quem já sofre o outro. k = dano extra; near = respingo em até 4 vizinhos
 const COMBO_CD = 2.5, COMBOS = {
@@ -111,6 +125,8 @@ const COMBO_CD = 2.5, COMBOS = {
   fogareu: { of: ['fire', 'wind'], name: 'Fogaréu', k: .8, area: 2, near: .5, color: 0xffb04a, css: '#ffc88a', snd: [['ignite', 1, .8], ['boom', .5, 1.3]], text: 'Vento em quem está queimando espalha as chamas pelos vizinhos.' },
 };
 Object.assign(COMBOS, {
+  sino: { of: ['echo', 'ice'], name: 'Sino de gelo', k: .9, area: 1.7, near: .3, color: 0xe8f6ff, css: '#e8f6ff', snd: [['shatter', 1.2, 1.2]], text: 'O grito em quem está congelado estilhaça o gelo e fere os vizinhos.' },
+  obsidiana: { of: ['magma', 'tide'], name: 'Obsidiana', k: .8, area: 1.6, near: .25, color: 0xb89aff, css: '#d4c4ff', snd: [['shatter', .8, 1.2], ['ignite', .7, .8]], text: 'Lava em quem está encharcado vira pedra preta e corta 80% mais fundo.' },
   coivara: { of: ['root', 'fire'], name: 'Coivara', k: .8, area: 1.8, near: .3, color: 0xffa040, css: '#ffc07a', snd: [['ignite', 1, .9]], text: 'Fogo em quem está agarrado pelas raízes queima a moita inteira e atinge os vizinhos.' },
   vidro: { of: ['sand', 'fire'], name: 'Vidro', k: .7, area: 1.6, near: .25, color: 0xfff0c0, css: '#fff0c8', snd: [['shatter', 1, 1.1], ['ignite', .6, 1.2]], text: 'Fogo em quem está cego de areia vira vidro e fere 70% a mais.' },
 });
@@ -145,6 +161,8 @@ const POWERS = {
   crystal: { name: 'Jardim de cristal', text: 'Pontas brotam sob a tropa toda e prendem quem está no chão.' },
   root: { name: 'Floresta viva', text: 'Raízes tomam a estrada inteira e agarram todos que estão no chão.' },
   sand: { name: 'Tempestade de areia', text: 'Cega e fere a tropa toda, no chão e no ar. Os chefes também.' },
+  echo: { name: 'Grito da montanha', text: 'Três ondas de som atravessam o mapa e ferem todos, sem ligar para armadura.' },
+  magma: { name: 'Erupção', text: 'Lava jorra em vários pontos da estrada e queima por um bom tempo.' },
   aurora: { name: 'Céu aceso', text: 'Solta todos os dragões e aumenta muito a força deles por 9 segundos.' },
 };
 const MODES = ['primeiro', 'mais forte', 'mais perto'];

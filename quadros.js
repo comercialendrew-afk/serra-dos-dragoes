@@ -125,6 +125,40 @@ const QUADROS = {
       q.cam = { at: [0, 2.3, -.4], D: 13, el: .16, a: 0, tall: 1.5 };
     } },
   ],
+  r13: [
+    { map: () => ({ ...MAPS[0], ...DUSK }), m: ['fire'], set(q) { // a Rainha chama os filhotes, e falta um
+      q.dragon('queen', 4, 0, -2.2, .15, { k: 1.45, f: roars(2, 6, .7) }); [['fire', -2.6, 1.5, .6], ['ice', 2.6, 1.6, -.6], ['poison', -1.1, 2.5, .2], ['sand', 1.3, 2.7, -.3]].forEach(([t, x, z, y]) => q.dragon(t, 0, x, z, y, { k: .74 })); q.mate('fire', 4.3, .9, -.9, { play: 'idle' });
+      const E = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(CRYG, CRYM()); m.rotation.y = -Math.PI / 2; return q.add(m, 0, 0, 0); }); q.cam = { at: [0, 2.1, -.4], D: 11.4, el: .2, a: -.1 }; q.fx = (dt, t) => E.forEach((m, i) => { const k = ((t * .28 + i / 4) % 1); m.position.set(q.n.x + 1 + k * 9, 3 + k * 3, q.n.z - 2.2 - k * 3); m.rotation.set(0, 0, 0); m.scale.setScalar(.4 + k * 3); m.material.uniforms.k.value = (1 - k) * .5 * (i === 3 ? .15 : 1); });
+    } },
+    { map: () => ({ ...CAP3.mapas[0], ...DAWN }), m: ['sand', 'root'], hide: true, set(q) { // na beira do mapa
+      q.dragon('queen', 4, 3, -1.5, -.7, { k: 1.4, f: (t, now, m) => m.animate(now, 0, .25 + Math.sin(now * .7) * .08, .15) }); q.mate('sand', -1.7, 1.4, 1.8, { play: 'talk', bare: true }); q.mate('root', -3, .8, 1.5, { play: 'idle' }); q.dragon('sand', 3, -5, -1.7, .9, { k: 1.15, f: roars(4, 9, .5) }); q.cam = { at: [-.4, 1.9, 0], D: 10.8, el: .14, a: .06, tall: 1.6 };
+      q.fx = dt => { if (Math.random() < dt * 12) FX.emit({ x: q.n.x - 8, y: .4 + Math.random() * 2.5, z: q.n.z + FX.r(6) }, { x: 4, y: .1, z: 0 }, 3, .1, .25, 0xffe0c0, 0xc88a60, 0); };
+    } },
+  ],
+  r14: [null, { map: () => ({ ...CAP3.mapas[0] }), m: ['echo', 'sand'], hide: true, set(q) { // Eyvind, a trompa e o ovo que repete
+    q.mate('echo', .5, 1.4, -.3, { play: 'talk', k: 1.25 }); q.egg(1.8, 1.9, 1.7); q.mate('sand', -1.9, 1.5, 1.2, { play: 'idle', bare: true }); q.dragon('echo', 1, 3.7, -1.1, -.7, { k: 1.3, f: roars(2.5, 6, .5) }); q.dragon('thunder', 3, -4.4, -1.8, .8, { k: 1.15 });
+    const E = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .03, 6, 40).rotateX(Math.PI / 2), CRYM()); return q.add(m, 1.8, 1.9, 0); }); q.cam = { at: [-.1, 1.6, .2], D: 9.4, el: .16, a: .05, tall: 1.55 }; q.fx = (dt, t) => E.forEach((m, i) => { const k = (t * .5 + i / 3) % 1; m.scale.setScalar(.4 + k * 2); m.position.y = q.gy(m.position.x, m.position.z) + .5 + k * .5; m.material.uniforms.k.value = (1 - k) * .6; });
+  } }],
+  r15: [null, { map: () => ({ ...CAP3.mapas[1] }), m: ['magma', 'steel'], hide: true, set(q) { // Gudrun tira o ovo da fornalha
+    q.mate('magma', .5, 1.4, -.3, { play: 'talk', k: 1.25 }); q.egg(1.9, 1.9, 1.7); q.mate('steel', -2, 1.4, 1.2, { play: 'idle' }); q.dragon('magma', 1, 3.8, -1.1, -.7, { k: 1.3 }); q.dragon('tide', 3, -4.6, -1.8, .8, { k: 1.15, f: roars(4, 9, .6) });
+    q.add(mesh(merge([turn([[.95, 0], [.9, .5], [.62, 1.1], [.36, 1.5], [.34, 2.1]], 1, 0x4a3a3e, .05), P(G_.ball2, 0xff8a24, V(0, .42, .74), V(.36, .34, .2), null, 2), P(new THREE.TorusGeometry(.38, .09, 8, 22), 0x2a2026, V(0, .42, .82))])), 2.1, -.2, -.3);
+    q.cam = { at: [0, 1.6, .2], D: 9.6, el: .16, a: -.05, tall: 1.55 }; q.fx = dt => { if (Math.random() < dt * 24) FX.emit({ ...nearQ(q, 2, .6, .6), y: .6 }, { x: FX.r(.6), y: 1.8, z: .3 }, 1.6, .1, .03, 0xffd07a, 0xff4a10, 1.5); };
+  } }],
+  r17: [null, { map: () => ({ ...CAP3.mapas[4], ...NIGHT }), hide: true, set(q) { // lembrança: o primeiro dragão, sozinho com um ninho vazio
+    q.foe('first', 2, .6, -1.6, -.3, { k: .95, f: (t, now, M) => { M.air = 0; M.walk(0, 0, 0, 0, now * .35); } }); q.cam = { at: [.2, 2.4, -.6], D: 12.5, el: .16, a: -.12, tall: 1.5 };
+    q.fx = dt => { if (Math.random() < dt * 16) FX.emit({ ...nearQ(q, 0, -1, 7), y: 5 + Math.random() * 2 }, { x: FX.r(.15), y: -.5, z: 0 }, 5, .1, .04, 0xffffff, 0xffe09a, 1.4); };
+  } }],
+  end3: [null,
+    { map: () => ({ ...CAP3.mapas[4] }), m: ['echo'], hide: true, set(q) { // o Eco repete o nome
+      q.foe('first', 2, 2.9, -1.5, -.85, { k: .95, f: (t, now, M) => { M.air = 0; M.down = .35 * (1 - smooth(5, 8, t)); M.walk(0, 0, 0, 0, now * .5); } }); q.dragon('echo', 3, -2.5, .5, 1.2, { k: 1.2, f: roars(2.2, 9, .55) }); q.mate('echo', -4, 1.4, 1.2, { play: 'idle' });
+      const E = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(CRYG, CRYM()); return q.add(m, 0, 0, 0); }); q.cam = { at: [0, 2.2, -.4], D: 11.8, el: .15, a: 0, tall: 1.5 }; q.fx = (dt, t) => { E.forEach((m, i) => { const k = Math.min(1, Math.max(0, (t - 2.5 - i * .4) * .4)); m.position.set(q.n.x - 1.8 + k * 3.6, 1.9 + k * .8, q.n.z + .3 - k * 1.4); m.rotation.set(0, 1.15, 0); m.scale.setScalar(.3 + k * 1.1); m.material.uniforms.k.value = Math.sin(k * Math.PI) * .9; }); if (t > 5 && Math.random() < dt * 40) FX.emit({ ...nearQ(q, 2.9, -1.5, 1.6), y: .6 }, { x: FX.r(.4), y: 1.6, z: 0 }, 3, .14, .04, 0xffffff, 0xffd890, 1.5); };
+    } },
+    { map: () => ({ ...MAPS[0], ...DUSK }), m: ['echo', 'magma', 'fire', 'steel'], set(q) { // todos em casa, e um a mais
+      q.foe('first', 2, -2.6, -3.4, .35, { k: .95, f: (t, now, M) => { M.air = 0; M.walk(0, 0, 0, 0, now * .5); } }); q.dragon('queen', 4, 3, -2.6, -.3, { k: 1.4, f: roars(3, 9, .7) });
+      [['echo', -2.8, 1.5], ['magma', 2.7, 1.7], ['fire', -1.3, 2.5], ['ice', 1.2, 2.8], ['root', 4, .5], ['sand', -4.1, .4], ['night', .1, 1.6]].forEach(([t, x, z], i) => q.dragon(t, 0, x, z, 0, { k: .74, f: (T, now, m, a) => { const u = now * (4 + i % 3) + i * 2; m.root.position.y = a.y + Math.abs(Math.sin(u)) * .34; m.root.rotation.y = Math.sin(now * .9 + i * 1.7) * 1.6; m.animate(now + a.w, 0, 0, .5); } }));
+      q.mate('echo', -5.2, 1.2, .6, { play: 'dance' }); q.mate('magma', 5.4, 1.2, -.6, { play: 'dance' }); q.cam = { at: [0, 2.3, -.4], D: 13, el: .16, a: 0, tall: 1.5 };
+    } },
+  ],
 };
 
 function quadro(key, i) { // monta a página; os amigos da próxima já começam a carregar

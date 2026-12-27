@@ -10,7 +10,9 @@ SET = {
     'oiTide': w(3, -3, 'healed3', 'healed1'), 'lutaTide': w(3, -3, 'attack3', 'attack2', 'damaged1'), 'oiAurora': w(2, 1, 'healed2', 'healed3'), 'oiTwin': w(1, -3, 'jump1', 'jump3'), 'oiWind': w(1, -2, 'attack2', 'jump2'),
     'oiIce': h(0, '1yell10', '3yell12'), 'lutaIce': h(0, '3grunt3', '3grunt4', '3grunt5'), 'oiThunder': h(-3, '2yell2', '2yell8'), 'lutaThunder': h(-3, '3grunt1', '3grunt2', '1yell8'), 'oiSteel': h(-5, '2yell9', 'yell7'), 'lutaSteel': h(-5, '3grunt5', '1yell6', '3grunt2'), 'oiCrystal': h(-2, '1yell2', '1yell14'),
     'oiRoot': w(1, -1, 'healed2', 'healed3'), 'lutaRoot': w(1, -1, 'attack1', 'attack3', 'damaged1'), 'oiSand': h(-1, '3yell12', '2yell2'), 'lutaSand': h(-1, '1yell8', '3grunt4', '3grunt1'),
+    'oiEcho': h(1, '3yell5', '1yell12'), 'lutaEcho': h(1, '3grunt6', '3yell2', '3grunt3'), 'oiMagma': w(3, -2, 'healed2', 'jump2'), 'lutaMagma': w(3, -2, 'attack1', 'attack3', 'attack2'),
 }
+if len(sys.argv) > 3: SET = {k: v for k, v in SET.items() if k in sys.argv[3].split(',')} # só estas
 def one(job):
     name, i, (f, st, *cut) = job; p = os.path.join(SRC, f if f.endswith('.mp3') else f + '.wav')
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-af', 'highpass=f=75', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)

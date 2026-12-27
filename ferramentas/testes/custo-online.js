@@ -1,0 +1,5 @@
+// Quanto tempo de processador custa repetir uma batalha (o que o servidor faria para conferir trapaça) e quantos bytes ela ocupa: node ferramentas/testes/custo-online.js
+const VB = require('../../vila-batalha.js'), sp = Object.keys(VB.D);
+for (const n of [1, 5, 10]) { const T = [], B = [], V = []; for (let i = 0; i < 12; i++) { const v = VB.vilaRobo(100 + i, n, 'serra'), o = { b: v.b, dr: v.dr, time: [0, 1, 2].map(k => ({ sp: sp[(i + k) % sp.length], lv: RITMO.dragNivel[n - 1] })), pe: { goblin: 3 + n }, peLv: n, semente: i + 1 }; const s = VB.nova(o); while (!s.fim) { VB.robo(s, 1); VB.passo(s); s.ev.length = 0; }
+  const t = process.cpuUsage(); for (let k = 0; k < 5; k++) VB.repete(o, s.ordens); const c = process.cpuUsage(t); T.push((c.user + c.system) / 5000); B.push(JSON.stringify(s.ordens).length); V.push(JSON.stringify({ b: v.b, dr: v.dr }).length); }
+  const md = L => L.reduce((a, b) => a + b) / L.length; console.log(`ninho ${n}: média ${md(T.slice(2)).toFixed(1)} ms, pior ${Math.max(...T.slice(2)).toFixed(1)} ms; ordens ${Math.round(md(B))} bytes, vila ${Math.round(md(V))} bytes`); }

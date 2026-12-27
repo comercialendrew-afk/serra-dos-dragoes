@@ -55,6 +55,14 @@ const MATES = {
     'Hakon cruzou o deserto com uma bússola quebrada, um camelo mal-humorado e muita certeza. Só o camelo sabia para onde ia.',
     'O Dragão da Areia o encontrou andando em círculos pela décima primeira vez. Desenhou uma seta no chão com a cauda. Hakon achou que era arte.',
     'Hoje ele guia caravanas. O segredo é simples: quando não sabe o caminho, para, espera o vento passar e olha para onde o dragão está olhando.'] },
+  echo: { name: 'Eyvind', role: 'o tocador de trompa', gift: 'Segunda voz: o eco volta quase tão forte quanto o grito.', ch: [
+    'Eyvind toca trompa desde os cinco anos e nunca acertou o final de uma música. O vale sempre repetia o erro, só para ter certeza de que ele tinha ouvido.',
+    'O Dragão do Eco guarda cada som que escuta. Um dia repetiu a voz do avô de Eyvind contando uma piada. Era ruim. Eyvind pediu para ouvir de novo umas quarenta vezes.',
+    'Agora ele compõe para dois. A música tem pausas longas, onde parece que nada acontece. É ali que o dragão entra. O final, enfim, ficou certo.'] },
+  magma: { name: 'Gudrun', role: 'a ferreira das mãos quentes', gift: 'Crosta grossa: a lava que esfria prende os pés por mais tempo.', ch: [
+    'Gudrun mede a temperatura do ferro com o cotovelo. Diz que o truque é não ter medo. O outro truque é ter um cotovelo sobrando.',
+    'O filhote de Magma dormia dentro da fornalha e reclamava quando ela apagava. A conta de lenha acabou. A de cortinas triplicou.',
+    'Ela forjou um sino com o metal que o dragão derreteu. Quando ele toca, todo mundo na serra sabe que o jantar está pronto, e provavelmente queimado.'] },
 };
 const mateBond = t => `${MATES[t].name}, ${MATES[t].role}`;
 
@@ -76,6 +84,8 @@ const HEROES = {
   steel: { does: 'Golpe pesado, muito forte contra chefes', call: 'Este eu conheço bem.', range: 1.9, every: 1.05, dmg: 21 },
   root: { does: 'Lança sementes que viram moita e agarram a tropa', call: 'Cresçam, meninas!', range: 7, far: true, every: 2.6, dmg: 9 },
   sand: { does: 'Luta com duas lâminas e cega quem acerta', call: 'Por aqui! Acho.', range: 1.6, every: .46, dmg: 9, speed: 7.5 },
+  echo: { does: 'Toca a trompa e atordoa o grupo inteiro', call: 'Mais alto? Dá para mais alto!', range: 6.5, far: true, every: 2.8, dmg: 9 },
+  magma: { does: 'Martela a armadura até ela rachar', call: 'Hora de bater ferro!', range: 1.8, every: .95, dmg: 17 },
 };
 const HERO_T = 12, HERO_CD = 45, HERO_FROM = 0; // liberado depois da primeira fase
 const heroOk = t => !!HEROES[t] && Camp.has(t) && Camp.won(HERO_FROM), heroPick = () => Camp.data.hero === 'none' ? null : heroOk(Camp.data.hero) ? Camp.data.hero : Object.keys(HEROES).find(heroOk) || null, heroEl = document.getElementById('herob');
@@ -100,7 +110,8 @@ function heroHit(h, H, e) {
   else if (h.t === 'poison') throwOrb(from, at, .55, 0xa8ff3a, .13, p => { Snd.play('splat', p); FX.burst(p, 0xe0ff9a, 0x5a9a1a, 20, 3, .4, .4); for (const f of around(p.x, p.z, 1.9, 6)) { damage(f, k * .5, 'hero'); f.slow = Math.max(f.slowT > 0 ? f.slow : 0, .4); f.slowT = 2.6; if (!f.imm.includes('poison')) f.poison.set('hero', { t: 3, dps: k * .5 }); } }, 2.2);
   else if (h.t === 'tide') throwOrb(from, at, .5, 0xd8c8a0, .16, p => { Snd.play('splat', p, { rate: .8 }); for (const f of around(p.x, p.z, 2, 5)) { damage(f, k, 'hero'); netOn(f, 1.9); } }, 2.4);
   else if (h.t === 'root') throwOrb(from, at, .5, 0x9ad05a, .12, () => plant(e.d + e.v * e.dir * .2, { dmg: k, hold: 1.3, cap: 4, by: 'hero' }), 2);
-  else { const big = h.t === 'steel', L = h.t === 'thunder' ? around(e.x, e.z, 1.2, 3, e) : [e]; Snd.play(big ? 'clang' : 'axe', e, { rate: big ? .8 : 1.1, vol: big ? 1.4 : 1 }); for (const f of L) { damage(f, k * (big && f.def.boss ? 3.2 : h.t === 'night' && f.carry ? 2.6 : 1), 'hero'); FX.burst(chest(f), 0xffffff, 0xffd98a, 6, 2.4, 1, .22); if (h.t === 'sand') f.blindT = Math.max(f.blindT || 0, 1.6); } if (big) { shockwave(e.x, .3, e.z, 1.6, 0xffb070); S.shake = Math.min(.3, S.shake + .08); } }
+  else if (h.t === 'echo') { Snd.play('horn', h, { rate: 1.5, vol: .8 }); arco(from, at, { r: 2, c: 0xffe0a0 }); S.later.push({ t: from.distanceTo(at) / 15, f: () => { for (const f of around(e.x, e.z, 2.1, 6)) { damage(f, k, 'hero'); if (f.def.boss) { f.slowT = 1; f.slow = Math.max(f.slow || 0, .3); } else f.held = Math.max(f.held || 0, .9); } } }); }
+  else { const big = h.t === 'steel' || h.t === 'magma', L = h.t === 'thunder' ? around(e.x, e.z, 1.2, 3, e) : [e]; Snd.play(big ? 'clang' : 'axe', e, { rate: big ? .8 : 1.1, vol: big ? 1.4 : 1 }); for (const f of L) { damage(f, k * (h.t === 'steel' && f.def.boss ? 3.2 : h.t === 'night' && f.carry ? 2.6 : 1), 'hero'); FX.burst(chest(f), 0xffffff, 0xffd98a, 6, 2.4, 1, .22); if (h.t === 'magma' && f.armor > 0) { f.armor = Math.max(0, f.armor - 2); f.hot = false; } if (h.t === 'sand') f.blindT = Math.max(f.blindT || 0, 1.6); } if (big) { shockwave(e.x, .3, e.z, 1.6, 0xffb070); S.shake = Math.min(.3, S.shake + .08); } }
 }
 const ARROWG = merge([rod(V(0, 0, -.35), V(0, 0, .3), .014, .014, 0xb98a50), blade(CRYSTAL, V(0, 0, .28), V(0, 0, .46), .034, .034, 0xbfe8ff, V(0, 1, 0), 2), blade(LEAF, V(0, 0, -.36), V(0, 0, -.18), .05, .01, 0xffffff, V(0, 1, 0), 0)]);
 function arrow(a, b) { const m = mesh(ARROWG); m.scale.setScalar(1.35); m.position.copy(a); m.lookAt(b); scene.add(m); return m; }

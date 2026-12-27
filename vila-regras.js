@@ -19,13 +19,14 @@ const VR = (() => {
   };
   // região que precisa estar vencida (0 a 7); -1 = livre. fase: basta vencer aquela fase
   const DECO = { bandeira: ['Estandarte', -1], lanterna: ['Lanterna', -1], drakkar: ['Drakkar', -1], fogueira: ['Fogueira', -1], banquete: ['Mesa do banquete', -1], barris: ['Barris de hidromel', -1], armas: ['Lanças e escudos', -1], bigorna: ['Bigorna do ferreiro', -1], poco: ['Poço', -1], flores: ['Canteiro de flores', -1], arvore: ['Árvore sagrada', -1], trofeu: ['Troféu do Rei Goblin', 0], gelo: ['Cristal de gelo', 1], cogumelo: ['Cogumelo gigante', 2], braseiro: ['Braseiro de lava', 3], rainha: ['Estátua da Rainha', 4], runa: ['Pedra rúnica', 5], geodo: ['Geodo', 6], costela: ['Ossada antiga', 7] };
-  const CENA = ['serra', 'pico', 'pantano', 'cratera', 'fortaleza', 'cume', 'gruta', 'covil', 'floresta', 'costa', 'dunas', 'ruinas', 'salao']; // a região k libera o cenário k; a serra é a do começo
+  const CENA = ['serra', 'pico', 'pantano', 'cratera', 'fortaleza', 'cume', 'gruta', 'covil', 'floresta', 'costa', 'dunas', 'ruinas', 'salao', 'canion', 'vulcao', 'banquisa', 'fundo', 'origem']; // a região k libera o cenário k; a serra é a do começo
   const LADO = { // o mesmo dragão age diferente no ataque e na defesa
     fire: ['Queima o alvo e o que estiver colado nele.', 'Chamas em quem chega perto.'], poison: ['Corrói escudos.', 'Fere vários de uma vez.'], ice: ['Congela as defesas por instantes.', 'Deixa os atacantes lentos.'],
     thunder: ['O raio salta entre construções.', 'Dano maior contra quem voa.'], twin: ['Ataca dois alvos ao mesmo tempo.', 'Cobre dois lados da vila.'], night: ['Invisível nos primeiros segundos.', 'Emboscada: o primeiro golpe vale por dois.'],
     wind: ['A rajada atrasa os tiros das torres.', 'Empurra os atacantes para longe.'], tide: ['A onda atinge tudo o que estiver em linha.', 'Encharca e atrasa quem vem a pé.'], steel: ['Arrebenta muralhas e torres de perto.', 'Aguenta muito mais dano.'],
     crystal: ['Prende uma defesa em cristais.', 'Prende um atacante por instantes.'], aurora: ['Fortalece e cura os dragões ao lado.', 'Protege as construções em volta.'],
     root: ['Raízes seguram uma defesa por instantes.', 'Agarra quem vem a pé.'], sand: ['Cega a defesa, que atira mais devagar.', 'Fere vários de uma vez.'],
+    echo: ['O grito fere tudo em volta do alvo.', 'O eco atrasa quem ataca.'], magma: ['Corrói escudos e pega o que estiver colado.', 'Fere vários de uma vez.'],
   };
   const raio = v => 14.2 + (ninho(v).lv - 1) * .85, teste = () => RITMO.modo === 'teste', hora = () => (teste() ? RITMO.teste.hora : 3600) * 1000; // uma hora da vila, em ms
   const ninho = v => v.b.find(b => b.t === 'ninho'), conta = (v, t) => v.b.filter(b => b.t === t).length, limite = (v, t) => RITMO.limite[t][ninho(v).lv - 1], obras = v => v.b.filter(b => b.fim).length;

@@ -14,7 +14,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let world, hero;
 const S = { screen: 'menu', map: MAPS[0], wave: 0, gold: 0, nest: 10, lost: 0, running: false, endless: false, speed: 1, paused: false, time: 0, queue: [], foes: [], dragons: [], shots: [], pools: [], sel: null, over: false, ground: [], fetch: 0, rescued: false };
 S.diff = 1; S.purse = 0; S.coins = []; S.kids = []; S.egg = null; S.spotted = []; S.phase = null; S.track = { max: 0, types: [], stage: 0, powers: 0, stolen: 0 };
-const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) * (1 - Camp.nest('cume')) / 5) * 5;
+const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) * (1 - Camp.nest('cume') - Camp.nest('vulcao')) / 5) * 5;
 // Qualidade: começa no alto e desce sozinha se o aparelho não acompanhar
 const Gfx = {
   level: 2, auto: true, t: 0, n: 0, names: ['leve', 'médio', 'alto'],
@@ -166,7 +166,7 @@ function tickDragon(d, dt) {
     d.pitch += (Math.min(1, 3.2 / (1 + Math.hypot(e.x - p.x, e.z - p.z))) - d.pitch) * Math.min(1, dt * 6);
     if (d.cd <= 0 && Math.abs(k) < .35 && !d.breath) {
       const E = DRAGONS[d.type].elems; if (E.length > 1) { d.hd = 1 - d.hd; if (e.imm.includes(E[d.hd]) && !e.imm.includes(E[1 - d.hd])) d.hd = 1 - d.hd; } d.el = E[d.hd] || E[0];
-      d.cd = s.rate; d.breath = { poison: Math.min(.62, s.rate * .8 / (d.fury > 0 ? 3 : 1)), thunder: .4, night: .55, wind: .8, steel: .95, crystal: .6, aurora: .6, root: .6, sand: .6 }[d.el] || .5; d.fired = false; if (NOVO[d.el]) callNew(d); else
+      d.cd = s.rate; d.breath = { poison: Math.min(.62, s.rate * .8 / (d.fury > 0 ? 3 : 1)), thunder: .4, night: .55, wind: .8, steel: .95, crystal: .6, aurora: .6, root: .6, sand: .6, echo: .7, magma: .62 }[d.el] || .5; d.fired = false; if (NOVO[d.el]) callNew(d); else
       Snd.play({ thunder: 'charge', night: 'charge', tide: 'splat' }[d.el] || d.el, p, { rate: 1.22 - .22 * d.size, vol: .75 + .25 * d.size });
     }
   }
@@ -352,7 +352,7 @@ function damage(e, n, elem, dot) {
   if (e.res.includes(elem)) n *= .5; if (e.def.weak && e.def.weak.includes(elem)) n *= 1.4;
   if (e.shell > 0) { n *= .2; if (!dot) say(e, 'Casca!', 'twin'); }
   if (elem === 'steel' && !dot && e.armor > 0) { e.armor = Math.max(0, e.armor - 2); say(e, 'Armadura quebrada', 'steel'); }
-  if (elem !== 'poison' && elem !== 'steel' && !dot) n = Math.max(n * .3, n - e.armor);
+  if (elem !== 'poison' && elem !== 'steel' && elem !== 'echo' && !dot) n = Math.max(n * .3, n - e.armor);
   e.hp -= n; e.last = elem; if (!dot) combo(e, elem, n); return true;
 }
 function earn(n) { S.purse += n * DIFFS[S.diff].gold * (S.phase ? 1.1 : 1); const k = Math.floor(S.purse); S.purse -= k; S.gold += k; return k; }
@@ -363,7 +363,7 @@ function dropCoins(e) {
 }
 function tickCoins(dt) { for (let i = S.coins.length; i--;) { const c = S.coins[i], p = c.m.position; c.t += dt; c.vy -= 11 * dt; p.x += c.vx * dt; p.y = Math.max(.35, p.y + c.vy * dt); p.z += c.vz * dt; c.m.rotation.y += dt * 9; c.m.scale.setScalar(Math.min(1, (1 - c.t) * 5)); if (c.t > .98) { FX.burst(p, 0xffffff, 0xffc83a, 3, .8, 1, .22); scene.remove(c.m); S.coins.splice(i, 1); } } }
 function kill(e) {
-  e.how = e.freezeT > 0 || e.last === 'crystal' ? 'ice' : e.last === 'aurora' ? 'queen' : ['wind', 'tide', 'steel', 'hero', 'root', 'sand'].includes(e.last) ? 'fall' : e.last; if (e.burnT > 0 && bondOf('fire') >= 5) spread(e); dropCoins(e); die(e);
+  e.how = e.freezeT > 0 || e.last === 'crystal' ? 'ice' : e.last === 'aurora' ? 'queen' : ['wind', 'tide', 'steel', 'hero', 'root', 'sand', 'echo'].includes(e.last) ? 'fall' : e.last === 'magma' ? 'fire' : e.last; if (e.burnT > 0 && bondOf('fire') >= 5) spread(e); dropCoins(e); die(e);
   FX.burst(V(e.x, e.y + .7, e.z), 0xfff2d0, 0x8a6a50, e.def.boss ? 60 : 9, e.def.boss ? 6 : 2.5, .2, e.def.boss ? .6 : .32);
   const n = e.carry; takeEggs(e.model); if (n && fallRule()) { for (let i = 0; i < n; i++) addGround(e.d + (i - (n - 1) / 2) * .8, e.lane, e.y + e.model.height * .5, true); UI.float(e.x, 2, e.z, n > 1 ? 'Os ovos caíram!' : 'O ovo caiu!', '#ffd15a'); Snd.play('egg', e, { rate: 1.3, vol: .7 }); }
   else if (n) { S.nest += e.carry; UI.float(e.x, 2, e.z, e.carry > 1 ? 'Ovos salvos!' : 'Ovo salvo!', '#5ff5da'); Snd.play('save'); syncEggs(); }
@@ -582,7 +582,7 @@ function tickKids(dt) { // passeiam aos pulinhos
   const g = S.egg; if (g) { g.t += dt; const a = Math.min(1, g.t / 2); g.m.rotation.z = Math.sin(g.t * (14 + a * 26)) * .16 * a; g.m.scale.setScalar(2.6 + a * .3); if (Math.random() < dt * 24 * a) FX.burst(g.m.position, 0xffffff, ELEM[g.type].color, 2, 2.4, 1.2, .3); if (g.t > 2.1) { const t = g.type; S.egg = null; scene.remove(g.m); g.done(t); } }
 }
 // Vida no ar de cada região: pólen, neve, fagulhas, vaga-lumes e cinza
-const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5], cume: [26, 0xf0e4ff, 0xa884ff, .7, .08, .35], gruta: [24, 0xe8ffff, 0x6ad8ff, 1.4, .09, .25], covil: [22, 0xff9a7a, 0x8a1a20, .9, .08, .5], floresta: [16, 0xd8ff8a, 0x5aca4a, 1.5, .1, .15], costa: [12, 0xffffff, 0xbfe4f0, .2, .09, .2], dunas: [46, 0xf4dca8, 0xc89a5a, .1, .1, .1], ruinas: [18, 0xffffff, 0xffe0a0, .7, .08, .3], salao: [34, 0xe8f4ff, 0x9ab8ff, .8, .08, -.4] };
+const AIR = { serra: [9, 0xfff6c0, 0xffe27a, .5, .07, .1], pico: [70, 0xffffff, 0xe4f4ff, .1, .11, -1.5], cratera: [22, 0xffc04a, 0xff4a12, 1.4, .1, .9], pantano: [10, 0xe8ff8a, 0x9ae04a, 1.5, .12, .12], fortaleza: [16, 0xd8ccd8, 0x8a7a8a, 0, .09, -.5], cume: [26, 0xf0e4ff, 0xa884ff, .7, .08, .35], gruta: [24, 0xe8ffff, 0x6ad8ff, 1.4, .09, .25], covil: [22, 0xff9a7a, 0x8a1a20, .9, .08, .5], floresta: [16, 0xd8ff8a, 0x5aca4a, 1.5, .1, .15], costa: [12, 0xffffff, 0xbfe4f0, .2, .09, .2], dunas: [46, 0xf4dca8, 0xc89a5a, .1, .1, .1], ruinas: [18, 0xffffff, 0xffe0a0, .7, .08, .3], salao: [34, 0xe8f4ff, 0x9ab8ff, .8, .08, -.4], canion: [20, 0xffe0b8, 0xe0a070, .2, .09, .1], vulcao: [30, 0xffc04a, 0xff4a12, 1.4, .1, .9], banquisa: [60, 0xffffff, 0xd8ecff, .15, .1, -1], fundo: [40, 0xb8fff0, 0x4ac8ff, 1.5, .1, .25], origem: [44, 0xffffff, 0xffd890, 1.5, .09, .3] };
 function drift(dt) {
   if (S.screen === 'game') for (const q of world.torches) if (Math.random() < dt * 16) FX.emit({ x: q.x + FX.r(.05), y: q.y, z: q.z + FX.r(.05) }, { x: FX.r(.12), y: 1.3, z: FX.r(.12) }, .55, .34, .04, 0xffd65a, 0xe0380a, 1);
   if (S.map.id === 'cume' && S.screen === 'game' && !calm && Math.random() < dt * .16) { const x = -30 + Math.random() * 50, z = -24 - Math.random() * 6; lightning(V(x + FX.r(3), 22, z), V(x, 6, z), .2, .16); Snd.play('zap', null, { vol: .25, rate: .5 }); } // raios ao longe

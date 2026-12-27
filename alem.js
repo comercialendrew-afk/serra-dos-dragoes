@@ -62,21 +62,21 @@ const Regra = (() => {
   const wv = () => S.running ? S.wave : S.wave + 1, noite = () => id === 'noite' && wv() % 2 === 0;
   const lit = d => S.dragons.some(q => LUZ.includes(q.type) && (q === d || Math.hypot(q.perch.x - d.perch.x, q.perch.z - d.perch.z) < 5.6));
   const cobertas = w => { const a = (S.phase ? S.phase.i : 0) * 1.7 + w * 2.4, L = world.perches.slice().sort((p, q) => q.x * Math.cos(a) * .6 + q.z * Math.sin(a) - p.x * Math.cos(a) * .6 - p.z * Math.sin(a)); return new Set(L.slice(0, Math.max(2, Math.round(L.length * .4)))); };
-  const sig = d => id === 'noite' ? noite() && !lit(d) ? 1 : 0 : id === 'areia' && o.set && o.set.has(d.perch) ? d.type === 'sand' ? 3 : 2 : 0;
+  const sig = d => id === 'noite' ? noite() && !lit(d) ? 1 : 0 : id === 'areia' && o.set && o.set.has(d.perch) ? d.type === 'sand' ? 3 : 2 : id === 'estrela' ? EXTRA.estrela.sig(d, wv()) : 0;
   const luz = k => { if (k === o.k) return; o.k = k; hemi.intensity = HEMI * (1 - .52 * k); sun.intensity = SUN * (1 - .66 * k); sun.color.set(S.map.sun).lerp(MOONL, k); const u = skyMat.uniforms; u.a.value.set(S.map.sky[0]).lerp(MOONA, k); u.b.value.set(S.map.sky[1]).lerp(C3(S.map.fog), .3).lerp(MOONB, k); scene.fog.color.copy(u.b.value); GLOWM.uniforms.k.value = k * .5; };
-  function limpa() { if (o.k) { hemi.intensity = HEMI; sun.intensity = SUN; } for (const m of o.m || []) { scene.remove(m); if (m.own) m.material.dispose(); } if (o.kid) dropModel(o.kid.m.root); for (const h of S.hedges) scene.remove(h.m); for (const w of S.whirls) scene.remove(w.m); S.hedges = []; S.whirls = []; id = null; R = null; o = { m: [] }; }
+  function limpa() { if (EXTRA[id] && EXTRA[id].limpa) EXTRA[id].limpa(o); for (const p of S.lava) scene.remove(p.m); for (const c of S.cries) scene.remove(c.m); S.lava = []; S.cries = []; if (o.k) { hemi.intensity = HEMI; sun.intensity = SUN; } for (const m of o.m || []) { scene.remove(m); if (m.own) m.material.dispose(); } if (o.kid) dropModel(o.kid.m.root); for (const h of S.hedges) scene.remove(h.m); for (const w of S.whirls) scene.remove(w.m); S.hedges = []; S.whirls = []; id = null; R = null; o = { m: [] }; }
   const add = m => { m.own = true; scene.add(m); o.m.push(m); return m; };
   function mar() { if (o.sea) return; o.sea = add(new THREE.Mesh(new THREE.PlaneGeometry(130, 90).rotateX(-Math.PI / 2), SEAM())); o.sea.renderOrder = 1; o.lv = 0; o.t = 0; o.up = 0; }
   function liga() {
     limpa(); const r = S.phase && REGIONS[S.phase.r].regra; if (!r) return; R = r; id = r.id;
     if (id === 'mare') mar();
     if (id === 'portal') { o.t = 0; o.on = 0; o.gate = [.3, .56].map(k => { const d = world.len * k, p = roadAt(d, 0), a = mesh(ARCHG), q = new THREE.Mesh(new THREE.CircleGeometry(1.3, 40), GATEM()); a.position.set(p.x, .1, p.z); a.rotation.y = p.yaw; q.position.y = 1.3; a.add(q); scene.add(a); o.m.push(a); return { d, a, q, x: p.x, z: p.z }; }); }
-    if (id === 'noite') o.halo = [];
+    if (id === 'noite') o.halo = []; if (EXTRA[id] && EXTRA[id].liga) EXTRA[id].liga(o, add);
     vento(); luz(noite() ? 1 : 0); for (const d of S.dragons) refreshDragon(d);
   }
   function vento() { if (id !== 'areia') return; o.w = wv(); o.set = cobertas(o.w); for (const m of o.veil || []) { scene.remove(m); m.material.dispose(); o.m.splice(o.m.indexOf(m), 1); } o.veil = [...o.set].map(p => { const m = add(new THREE.Mesh(TWISTG, TWISTM())); m.position.set(p.x, p.y - .5, p.z); m.scale.set(2.5, 1.3, 2.5); m.material.uniforms.k.value = .92; return m; }); }
   function sobe(t) { mar(); o.up = Math.max(o.up, t); Snd.play('ice', null, { rate: .45, vol: 1.4 }); Snd.play('splat', null, { rate: .5, vol: 1.6 }); UI.float(world.nest.x, 3, world.nest.z, 'A maré subiu!', '#7fe4ee'); }
-  function onda() { if (id === 'mare') { o.t = 0; o.up = 0; } if (id === 'portal') { o.t = 0; o.on = 0; } if (id === 'sonho') { fim(false); o.at = S.wave > 1 ? 9 + (S.wave * 7 % 5) : 1e9; } }
+  function onda() { if (EXTRA[id] && EXTRA[id].onda) EXTRA[id].onda(o); if (id === 'mare') { o.t = 0; o.up = 0; } if (id === 'portal') { o.t = 0; o.on = 0; } if (id === 'sonho') { fim(false); o.at = S.wave > 1 ? 9 + (S.wave * 7 % 5) : 1e9; } }
   function fim(ok) { const c = o.kid; if (!c) return; o.kid = null; const p = c.m.root.position; if (ok) { const k = earn(22 + S.wave * 3); UI.float(p.x, 2, p.z, 'Acordou! +' + k, '#ffd98a'); Snd.play('save', null, { vol: .7 }); FX.burst(V(p.x, .8, p.z), 0xffffff, 0xffe08a, 22, 3, 1.2, .3); } dropModel(c.m.root); }
   function filhote(dt) {
     if (!o.kid) { if (!S.running || S.waveT < o.at) return; o.at = 1e9; const T = Camp.team(), m = dragonModel(T[S.wave % T.length], 0); m.root.scale.setScalar(.62); scene.add(m.root); o.kid = { m, d: world.len - 2.6, t: 0 }; UI.toast('<b>Um filhote saiu dormindo</b>Não deixe ninguém chegar perto dele.', 2400); Snd.play('growl', world.at(world.len - 2.6), { rate: 2 }); return; }
@@ -86,8 +86,8 @@ const Regra = (() => {
     else if (c.t > 13 || !S.running) fim(true);
   }
   function tick(dt) {
-    tickHedges(dt); tickWhirls(dt);
-    for (const e of S.foes) { e.rootT = (e.rootT || 0) - dt; e.rootCd = (e.rootCd || 0) - dt; if (e.vine && e.vine.visible) { e.vineK = Math.min(1, e.vineK + dt * 6); const s = .6 + e.model.height * .3; e.vine.scale.set(s, s * e.vineK, s); if (e.rootT <= 0) e.vine.visible = false; }
+    tickHedges(dt); tickWhirls(dt); tickLava(dt); tickArcos(dt);
+    for (const e of S.foes) { e.rootT = (e.rootT || 0) - dt; e.rootCd = (e.rootCd || 0) - dt; if (e.lavaT > 0) e.lavaT -= dt; if (e.vine && e.vine.visible) { e.vineK = Math.min(1, e.vineK + dt * 6); const s = .6 + e.model.height * .3; e.vine.scale.set(s, s * e.vineK, s); if (e.rootT <= 0) e.vine.visible = false; }
       if (e.blindT > 0) { e.blindT -= dt; if (Math.random() < dt * 14) { const a = Math.random() * 6.3; FX.emit({ x: e.x + Math.cos(a) * .35, y: e.y + e.model.height * .85, z: e.z + Math.sin(a) * .35 }, { x: -Math.sin(a) * 1.6, y: .1, z: Math.cos(a) * 1.6 }, .5, .16, .26, 0xffe8b8, 0xb88a50, .05); } }
       if (e.type === 'worm') { const was = e.under > 0; if (was) e.under -= dt; const f = was ? -3.4 : .1; e.y += (f - e.y) * Math.min(1, dt * (was ? 4 : 7)); e.bar.visible = e.y > -.8; if (was && Math.random() < dt * 60) FX.emit({ x: e.x + FX.r(.8), y: .2, z: e.z + FX.r(.8) }, { x: FX.r(2), y: 2 + Math.random() * 2, z: FX.r(2) }, .6, .3, .8, 0xf0d8a0, 0xa87844, 0, -7); if (was && e.under <= 0) emerge(e); } }
     if (!id) { if (o.sea) agua(dt); return; }
@@ -97,15 +97,15 @@ const Regra = (() => {
     if (id === 'mare') { if (S.running) { o.t += dt; if (o.t > 15 && !o.warn) { o.warn = true; UI.toast('<b>A maré vai subir</b>O fogo se apaga e a tropa corre.', 1700); } if (o.t > 17) { o.t = 0; o.warn = false; sobe(7); } } agua(dt); }
     if (id === 'portal') { o.t += S.running ? dt : 0; const on = S.running && o.t % 16 > 9; if (on && !o.on) { Snd.play('charge', o.gate[0], { rate: .7, vol: 1.3 }); } o.on = on; for (const g of o.gate) { const u = g.q.material.uniforms.k; u.value += ((on ? 1 : o.t % 16 > 7.6 && S.running ? .28 : 0) - u.value) * Math.min(1, dt * 5); }
       if (on) for (const e of S.foes) if (e.out && e.dir > 0 && !e.def.boss && !e.gate && e.hp > 0 && Math.abs(e.d - o.gate[0].d) < .3) { e.gate = true; FX.burst(chest(e), 0xffffff, 0x5ab4ff, 14, 2.6, 1.2, .3); e.d = o.gate[1].d; e.push = 0; e.rootT = e.held = e.trapT = 0; placeFoe(e, dt); FX.burst(chest(e), 0xffffff, 0x5ab4ff, 14, 2.6, 1.2, .3); Snd.play('plasma', e, { rate: 1.4, vol: .6 }); } }
-    if (id === 'sonho') filhote(dt);
+    if (id === 'sonho') filhote(dt); if (EXTRA[id]) EXTRA[id].tick(dt, o);
   }
   function agua(dt) { if (o.up > 0) o.up -= dt; if (!S.running) o.up = 0; o.lv += ((o.up > 0 ? 1 : 0) - o.lv) * Math.min(1, dt * 1.6); o.sea.visible = o.lv > .02; o.sea.position.y = -.5 + o.lv * .92 + Math.sin(S.time * 1.3) * .025; o.sea.material.uniforms.k.value = Math.min(1, o.lv * 1.5); if (alta()) for (const e of S.foes) if (e.out && !e.air) { e.wetT = Math.max(e.wetT || 0, .5); e.burnT = Math.min(e.burnT, 0); } }
   const alta = () => o.sea && o.lv > .55;
   return { liga, limpa, onda, tick, sobe, get id() { return id; }, get o() { return o; },
-    passo: e => alta() && !e.air && !e.def.boss ? 1.28 : 1,
-    dragao(d) { const n = d.rs = sig(d), s = d.st; s.range *= 1 + Camp.nest('floresta'); s.dmg *= 1 + Camp.nest('salao'); if (n === 1) s.range *= .76; if (n === 2) { s.range *= .88; s.rate *= 1.35; } if (n === 3) s.rate *= .85; },
-    nota: d => ['', '. No escuro: enxerga menos. Ponha um dragão de luz por perto', '. Na tempestade: mais lento e enxerga menos', '. Na tempestade: ataca mais depressa'][d.rs || 0],
-    aviso(w) { if (!R) return null; const c = w === 1 ? `<b>${R.nome}.</b> ${R.text}` : null; if (id === 'noite') return w % 2 ? c : '<b>Noite fechada.</b> Nesta onda os dragões enxergam menos. Fogo, Trovão, Duas Cabeças e Aurora iluminam quem está perto.'; if (id === 'areia') return c || '<b>O vento mudou.</b> A tempestade cobriu outras pedras: mude de lugar quem ficou no meio dela.'; return c; } };
+    passo: e => (alta() && !e.air && !e.def.boss ? 1.28 : 1) * (EXTRA[id] && EXTRA[id].passo ? EXTRA[id].passo(e, o) : 1) * (e.carry ? 1 - Camp.nest('banquisa') : 1),
+    dragao(d) { const n = d.rs = sig(d), s = d.st; s.range *= 1 + Camp.nest('floresta'); s.dmg *= 1 + Camp.nest('salao') + Camp.nest('origem'); s.rate *= 1 - Camp.nest('canion'); if (n === 4) s.dmg *= 1.4, s.burn *= 1.4; if (n === 5) s.dmg *= .5, s.burn *= .5; if (n === 1) s.range *= .76; if (n === 2) { s.range *= .88; s.rate *= 1.35; } if (n === 3) s.rate *= .85; },
+    nota: d => ['', '. No escuro: enxerga menos. Ponha um dragão de luz por perto', '. Na tempestade: mais lento e enxerga menos', '. Na tempestade: ataca mais depressa', '. Brilha nesta onda: 40% mais forte', '. Apagado nesta onda: metade da força'][d.rs || 0],
+    aviso(w) { if (!R) return null; const c = w === 1 ? `<b>${R.nome}.</b> ${R.text}` : null; if (id === 'noite') return w % 2 ? c : '<b>Noite fechada.</b> Nesta onda os dragões enxergam menos. Fogo, Trovão, Duas Cabeças e Aurora iluminam quem está perto.'; if (id === 'areia') return c || '<b>O vento mudou.</b> A tempestade cobriu outras pedras: mude de lugar quem ficou no meio dela.'; if (id === 'estrela') return (c ? c + ' ' : '') + EXTRA.estrela.aviso(w); return c; } };
 })();
 
 // ---------- chefes ----------

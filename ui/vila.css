@@ -49,3 +49,4 @@
 .grava #vbar button{display:none!important}
 @media(min-width:641px) and (min-height:481px){.vnovo #vbar>.main{min-width:170px}}
 :root:root .vluta #vbar:empty{display:none}
+#vila .es button .ic,#vbar .gr button:not(.gp) .ic{filter:brightness(.62) saturate(1.7)} /* ícones claros continuam visíveis sobre o linho */
