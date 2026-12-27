@@ -1,0 +1,38 @@
+# Configuração da Cloudflare (ainda não publicado). Passo a passo em modo-vila/LIGAR-ONLINE.md. Não pôr segredos aqui: este arquivo é público.
+name = "serra-dos-dragoes"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ORIGEM = "https://comercialendrew-afk.github.io"
+MODO = "real"
+PEDACO = "150" # plano gratuito: 10 ms de cálculo por pedido, então a batalha é conferida em pedaços. No plano pago, apagar esta linha
+
+[placement]
+region = "aws:us-east-1" # o servidor roda perto do banco: sem isto, cada consulta sai do Brasil e a conferência fica três vezes mais lenta
+
+[triggers]
+crons = ["0 7 * * *"] # limpeza diária, às 4 h de Brasília
+
+# Só no plano pago:
+# [limits]
+# cpu_ms = 1500 # uma batalha custa até uns 130 ms; isto barra pedido malicioso sem atrapalhar ninguém
+
+[[d1_databases]]
+binding = "DB"
+database_name = "serra-dos-dragoes"
+database_id = "3d74410e-fc71-40e3-a1ae-3c1b47622468"
+
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+simple = { limit = 180, period = 60 }
+
+[[ratelimits]]
+name = "LIMITE_CONTA"
+namespace_id = "1002"
+simple = { limit = 6, period = 60 }
+
+[observability]
+enabled = true

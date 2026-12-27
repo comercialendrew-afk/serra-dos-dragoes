@@ -9,3 +9,5 @@ ferramentas/som/game-sound-effects/
 *.f32
 modo-vila/
 servidor/dados/
+
+.wrangler/

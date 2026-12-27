@@ -55,17 +55,22 @@ const VB = (() => {
     }
     if (ok) { s.comecou = true; s.ordens.push({ t: s.tick, ...o }); } return ok;
   }
+  // Passos entre a ordem e cada efeito do poder. A fila guarda só dados: assim a batalha pode ser gravada no meio e continuada depois (servidor)
+  const HORA = { fire: [14], poison: [6, 24, 42, 60, 78, 96], ice: [6], thunder: [4, 10, 16, 22, 28, 34, 40, 46, 52], night: [14], wind: [6, 20, 34, 48, 62], tide: [12], steel: [8], crystal: [10] };
   function poder(s, a) {
-    const L = vivas(s), t = acha(s, a.alvo) || perto(L, a); if (!t || dist(t, a) > 9 + t.r) return false; const m = up(1, a.lv), sp = a.sp, em = (d, f) => s.fila.push({ em: s.tick + d, f });
-    a.pw = CARGA.depois; s.ev.push({ k: 'poder', a: a.i, sp, x: t.x, z: t.z, id: t.id }); const area = (r, f, c = t) => { for (const b of s.b) if (b.up && dist(b, c) < r + b.r) f(b); };
-    if (sp === 'fire') em(14, () => area(3.2, b => fere(s, b, 1250 * m, sp))); else if (sp === 'poison') for (let i = 0; i < 6; i++) em(6 + i * 18, () => area(3.6, b => fere(s, b, 200 * m, sp)));
-    else if (sp === 'ice') em(6, () => { for (const b of s.b) if (b.up && dist(b, a) < 9) { b.gelo = Math.max(b.gelo, 6.5); if (conta(b.t)) fere(s, b, 240 * m, sp); } });
-    else if (sp === 'thunder') for (let i = 0; i < 9; i++) em(4 + i * 6, () => { const Q = vivas(s).filter(b => dist(b, a) < 9.5); if (!Q.length) return; const b = Q[Math.floor(sorte(s.sorte) * Q.length)]; s.ev.push({ k: 'raio', x: b.x, z: b.z }); fere(s, b, 370 * m, sp); });
-    else if (sp === 'twin') a.furia = 8; else if (sp === 'night') em(14, () => { s.ev.push({ k: 'golpe', x: t.x, z: t.z }); fere(s, t, 2500 * m, sp); });
-    else if (sp === 'wind') for (let i = 0; i < 5; i++) em(6 + i * 14, () => { for (const b of s.b) if (b.up && dist(b, t) < 5) { b.atraso = 6; fere(s, b, 190 * m, sp); } });
-    else if (sp === 'tide') em(12, () => area(5, b => { b.atraso = 4; fere(s, b, 700 * m, sp); })); else if (sp === 'steel') em(8, () => area(2.6, b => fere(s, b, 1500 * m, sp)));
-    else if (sp === 'crystal') em(10, () => area(4.5, b => { b.gelo = Math.max(b.gelo, 8); fere(s, b, 560 * m, sp); })); else for (const q of s.time) if (q.on && q.up) { q.hp = Math.min(q.max, q.hp + q.max * .35); q.forte = 8; s.ev.push({ k: 'cura', a: q.i }); }
+    const t = acha(s, a.alvo) || perto(vivas(s), a); if (!t || dist(t, a) > 9 + t.r) return false; const sp = a.sp; a.pw = CARGA.depois; s.ev.push({ k: 'poder', a: a.i, sp, x: t.x, z: t.z, id: t.id });
+    if (HORA[sp]) for (const d of HORA[sp]) s.fila.push({ em: s.tick + d, a: a.i, t: t.id }); else if (sp === 'twin') a.furia = 8; else for (const q of s.time) if (q.on && q.up) { q.hp = Math.min(q.max, q.hp + q.max * .35); q.forte = 8; s.ev.push({ k: 'cura', a: q.i }); }
     return true;
+  }
+  function efeito(s, e) {
+    const a = s.time[e.a], t = s.b.find(b => b.id === e.t), m = up(1, a.lv), sp = a.sp, area = (r, f) => { for (const b of s.b) if (b.up && dist(b, t) < r + b.r) f(b); };
+    if (sp === 'fire') area(3.2, b => fere(s, b, 1250 * m, sp)); else if (sp === 'poison') area(3.6, b => fere(s, b, 200 * m, sp));
+    else if (sp === 'ice') { for (const b of s.b) if (b.up && dist(b, a) < 9) { b.gelo = Math.max(b.gelo, 6.5); if (conta(b.t)) fere(s, b, 240 * m, sp); } }
+    else if (sp === 'thunder') { const Q = vivas(s).filter(b => dist(b, a) < 9.5); if (!Q.length) return; const b = Q[Math.floor(sorte(s.sorte) * Q.length)]; s.ev.push({ k: 'raio', x: b.x, z: b.z }); fere(s, b, 370 * m, sp); }
+    else if (sp === 'night') { s.ev.push({ k: 'golpe', x: t.x, z: t.z }); fere(s, t, 2500 * m, sp); }
+    else if (sp === 'wind') { for (const b of s.b) if (b.up && dist(b, t) < 5) { b.atraso = 6; fere(s, b, 190 * m, sp); } }
+    else if (sp === 'tide') area(5, b => { b.atraso = 4; fere(s, b, 700 * m, sp); }); else if (sp === 'steel') area(2.6, b => fere(s, b, 1500 * m, sp));
+    else if (sp === 'crystal') area(4.5, b => { b.gelo = Math.max(b.gelo, 8); fere(s, b, 560 * m, sp); });
   }
   function anda(a, p, v, para) { const d = dist(a, p); if (d <= para) return true; const q = Math.min(v * DT, d - para + .001); a.x += (p.x - a.x) / d * q; a.z += (p.z - a.z) / d * q; return false; }
 
@@ -100,7 +105,7 @@ const VB = (() => {
   }
   function passo(s) {
     if (s.fim) return; s.tick++; if (s.comecou) s.resta -= DT;
-    for (let i = 0; i < s.fila.length;) if (s.fila[i].em <= s.tick) s.fila.splice(i, 1)[0].f(); else i++;
+    for (let i = 0; i < s.fila.length;) if (s.fila[i].em <= s.tick) efeito(s, s.fila.splice(i, 1)[0]); else i++;
     for (const a of s.time) dragao(s, a); for (const a of s.pe) soldado(s, a); for (const b of s.b) defesa(s, b);
     const r = placar(s), tem = s.time.some(a => a.up) || s.pe.some(a => a.up) || s.reforco.goblin + s.reforco.gking > 0; if (s.resta <= 0 || !tem || r.pct >= 100) { s.fim = true; s.ev.push({ k: 'fim' }); }
   }

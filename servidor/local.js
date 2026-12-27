@@ -2,7 +2,7 @@
 // Os dados de teste ficam em servidor/dados/ (fora do GitHub). Outra porta: node servidor/local.js 8130. Ritmo de verdade: node servidor/local.js 8123 real
 const http = require('http'), fs = require('fs'), path = require('path'), { criaApi, RITMO } = require('./api.js'), RAIZ = path.resolve(__dirname, '..'), porta = +process.argv[2] || 8123; RITMO.modo = process.argv[3] === 'real' ? 'real' : 'teste';
 const TIPO = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', txt: 'text/plain', mp3: 'audio/mpeg', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2' };
-fs.mkdirSync(path.join(__dirname, 'dados'), { recursive: true }); const responde = criaApi({ db: require('./banco-local.js')(path.join(__dirname, 'dados', `${RITMO.modo}.db`)) });
+fs.mkdirSync(path.join(__dirname, 'dados'), { recursive: true }); const responde = criaApi({ pedaco: 90, db: require('./banco-local.js')(path.join(__dirname, 'dados', `${RITMO.modo}.db`)) });
 http.createServer((q, r) => {
   let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch (e) { r.writeHead(400); return r.end(); }
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(q.headers.host || '')) { r.writeHead(403); return r.end(); }

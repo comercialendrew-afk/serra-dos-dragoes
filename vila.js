@@ -70,6 +70,8 @@ const Vila = (() => {
     else if (aba === 'rede') { tit = on ? 'Conta on-line' : 'Jogar on-line'; h = Rede.painel(on); }
     else if (aba === 'rivais') { tit = 'Batalhas'; h = Ataque.lista(); }
     else if (aba === 'registro') { tit = 'Batalhas'; h = Ataque.registro(); }
+    else if (aba === 'semana') { tit = 'Batalhas'; h = Ataque.semana(); }
+    else if (aba === 'amigos') { tit = 'Batalhas'; h = Ataque.amigos(); }
     else if (aba === 'defesas' || aba === 'ranque') { tit = 'Batalhas'; h = Ataque[aba](); }
     else if (aba === 'enf') { tit = 'Construir'; h = `${abas()}<p class="pq">Ficam prontos na hora e são só visuais. ${VR.conta(v, 'enfeite')} de ${VR.limite(v, 'enfeite')} na vila.</p><div class="lj">${Object.keys(VR.DECO).map(k => carta('enfeite', k)).join('')}</div>`; }
     else if (aba === 'drags') { const q = v.ovo, inc = v.b.some(b => b.t === 'incub' && b.lv); tit = 'Dragões da vila';
@@ -151,8 +153,8 @@ const Vila = (() => {
   function drag(e) { if (!novo || !arrasta) { alvo = null; return false; } const g = solo(e); if (g) leva(g.x, g.z); return true; }
 
   const FAZ = {
-    rivais2() { aba = 'rivais'; }, defesas() { aba = 'defesas'; sel = null; }, registro() { aba = 'registro'; sel = null; }, rede() { aba = aba === 'rede' ? null : 'rede'; sel = null; }, ranque() { aba = 'ranque'; },
-    rivais() { aba = /rivais|defesas|ranque|registro/.test(aba) ? null : 'rivais'; sel = null; },
+    rivais2() { aba = 'rivais'; }, defesas() { aba = 'defesas'; sel = null; }, registro() { aba = 'registro'; sel = null; }, semana() { aba = 'semana'; sel = null; }, amigos() { aba = 'amigos'; sel = null; }, rede() { aba = aba === 'rede' ? null : 'rede'; sel = null; }, ranque() { aba = 'ranque'; },
+    rivais() { aba = /rivais|defesas|ranque|registro|semana|amigos/.test(aba) ? null : 'rivais'; sel = null; },
     loja() { aba = aba === 'loja' || aba === 'enf' ? null : 'loja'; sel = null; }, loja2() { aba = 'loja'; }, enf() { aba = 'enf'; sel = null; }, drags() { aba = aba === 'drags' ? null : 'drags'; sel = null; }, mais() { girou = 0; aba = aba === 'mais' ? null : 'mais'; sel = null; }, ninho() { aba = null; sel = VR.ninho(v); foca(sel); }, fecha() { aba = sel = null; },
     novo(q) { comeca({ t: q.t, k: q.k, lv: 1, x: 0, z: 0 }); return 1; }, poe() { poe(); return 1; }, chega() { const o = novo && novo.velho; tiraNovo(); if (o) mostra(o, true); muros.k = ''; monta(); }, move() { comeca(sel, sel); return 1; },
     pega(q) { const b = q.b ? v.b.find(b => b.id === +q.b) : sel; pega(b); }, melhora() { if (VR.melhora(v, sel, now(), C)) { manda('melhora', { b: sel.id }); Snd.play('axe'); salva(); monta(); } }, tira() { if (VR.retira(v, sel)) manda('retira', { b: sel.id }); sel = null; salva(); monta(); },
