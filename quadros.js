@@ -87,6 +87,44 @@ const QUADROS = {
       q.cam = { at: [0, 2.5, -.8], D: 13, el: .16, a: 0, tall: 1.5 };
     } },
   ],
+  r8: [
+    { map: () => ({ ...MAPS[0], ...DAWN }), set(q) { // os filhotes dormem em volta da Rainha, e nenhum acorda
+      q.dragon('queen', 4, 0, -2.2, .1, { k: 1.45, f: (t, now, m) => m.animate(now, 0, .62 + Math.sin(now * .6) * .06, .22) });
+      [['fire', -2.7, 1.4, .5], ['ice', 2.6, 1.6, -.5], ['poison', -1.1, 2.4, .2], ['thunder', 1.1, 2.7, -.3], ['tide', 3.9, .3, -.8]].forEach(([t, x, z, y], i) => q.dragon(t, 0, x, z, y, { k: .72, f: (T, now, m, a) => { m.root.position.y = a.y - .12; m.root.rotation.z = (i % 2 ? 1 : -1) * .5; m.animate(now * .25 + a.w, 0, .9, 0); } }));
+      q.cam = { at: [0, 2, -.4], D: 11, el: .2, a: -.12 }; q.fx = dt => { if (Math.random() < dt * 7) FX.emit({ ...nearQ(q, 0, 1.6, 3.6), y: .7 }, { x: .5, y: .9, z: -.2 }, 3.4, .13, .03, 0xffffff, 0x9ac0ff, 1.2); }; // os sonhos sobem e vão embora
+    } },
+    { map: () => ({ ...CAP2.mapas[0], ...DUSK }), m: ['fire', 'steel'], hide: true, set(q) { // na entrada da mata
+      q.dragon('queen', 4, 3.2, -1.4, -.75, { k: 1.4, f: (t, now, m) => m.animate(now, 0, .3 + Math.sin(now * .7) * .08, .12) }); q.mate('fire', -1.6, 1.3, 2, { play: 'talk' }); q.mate('steel', -2.9, .6, 1.6, { play: 'idle' });
+      q.dragon('fire', 3, -4.9, -1.6, 1, { k: 1.15, f: roars(4, 9, .6) }); q.cam = { at: [-.4, 1.9, 0], D: 10.6, el: .15, a: .06, tall: 1.6 };
+      q.fx = dt => { if (Math.random() < dt * 9) FX.emit({ ...nearQ(q, 0, -4, 8), y: .6 + Math.random() * 3 }, { x: FX.r(.4), y: .2, z: 0 }, 3, .1, .1, 0xf0ff9a, 0x9ad04a, 1.5); };
+    } },
+  ],
+  r9: [null, { map: () => ({ ...CAP2.mapas[0], ...DAWN }), m: ['root', 'fire'], hide: true, set(q) { // Embla e o ovo que sonha alto
+    q.mate('root', .5, 1.3, -.35, { play: 'talk', k: 1.25 }); q.egg(1.7, 1.9, 1.7); q.mate('fire', -1.9, 1.5, 1.2, { play: 'idle' }); q.dragon('root', 1, 3.6, -1.2, -.7, { k: 1.25 }); q.dragon('fire', 3, -4.2, -1.8, .8, { k: 1.2, f: roars(4, 10, .5) });
+    q.cam = { at: [-.2, 1.6, .2], D: 9.2, el: .15, a: .05, tall: 1.55 }; q.fx = dt => { if (Math.random() < dt * 10) FX.emit({ ...nearQ(q, 1.7, 1.9, .3), y: 1 }, { x: FX.r(.2), y: 1, z: 0 }, 2, .12, .03, 0xffffff, 0x9aff8a, 1.3); };
+  } }],
+  r11: [null, { map: () => ({ ...CAP2.mapas[2] }), m: ['sand', 'root'], hide: true, set(q) { // Hakon e o mapa cheio de riscos
+    q.mate('sand', .4, 1.4, -.3, { play: 'talk', k: 1.25, bare: true }); q.mate('root', -2.1, 1.4, 1.3, { play: 'idle' }); q.dragon('sand', 2, 3.4, -.9, -.6, { k: 1.2, f: roars(3.5, 9, .6) }); q.dragon('root', 3, -4.6, -1.8, .8, { k: 1.15 }); q.egg(1.9, 1.9, 1.4);
+    const J = mesh(merge([0, 1, 2, 3, 4].flatMap(i => { const x = -1 + i * .55, z = (i % 2) * .5; return [turn([[.1, 0], [.24, .16], [.27, .36], [.16, .55], [.11, .64], [.15, .7]], 1, [0xb8683c, 0xd08a50][i % 2], .02).rotateZ(i === 3 ? 1.35 : 0).translate(x, i === 3 ? .24 : -.03, z), P(new THREE.TorusGeometry(.2, .016, 6, 24).rotateX(Math.PI / 2), 0xe2b13c, V(x, .5, z), i === 3 ? .01 : 1)]; }))); q.add(J, -.6, 3, 0); // jarros vazios
+    q.cam = { at: [-.2, 1.6, .3], D: 9.6, el: .16, a: -.05, tall: 1.55 }; q.fx = dt => { if (Math.random() < dt * 22) FX.emit({ x: q.n.x - 8, y: .3 + Math.random() * 2.5, z: q.n.z + FX.r(6) }, { x: 5, y: .1, z: 0 }, 3, .12, .3, 0xffe8b8, 0xc89a5a, 0); };
+  } }],
+  r12: [null, { map: () => ({ ...CAP2.mapas[4] }), hide: true, set(q) { // lembrança: o rei vela o filhote que não acordou
+    q.foe('sleepless', 2, 1.9, -.6, -.85, { k: 1.05, f: (t, now, M) => { M.walk(0, 0, 0, 0, now); } }); q.dragon('ice', 0, -.6, 1.4, 1, { k: .85, f: (t, now, m, a) => { m.root.position.y = a.y - .12; m.root.rotation.z = .5; m.animate(0, 0, .95, 0); } });
+    q.add(mesh(merge(Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283, r = 2 + (i % 3) * .35, h = .3 + (i * 7 % 5) * .08; return [P(G_.cyl, 0xf4ecd8, V(Math.cos(a) * r, h / 2, Math.sin(a) * r), V(.07, h, .07)), P(G_.ball, 0xffc860, V(Math.cos(a) * r, h + .07, Math.sin(a) * r), V(.04, .085, .04), null, 2)]; }).flat())), -.4, 1.2);
+    q.cam = { at: [.3, 1.8, 0], D: 9.6, el: .2, a: -.1, tall: 1.55 }; q.fx = dt => { if (Math.random() < dt * 10) FX.emit({ ...nearQ(q, -.4, 1.2, 2.2), y: .6 }, { x: 0, y: .7, z: 0 }, 2, .07, .02, 0xfff0c0, 0xffa030, 1.3); };
+  } }],
+  end2: [null,
+    { map: () => ({ ...CAP2.mapas[4], sky: ['#2a3a7a', '#e8b8c8'], fog: 0x9a94c0 }), m: ['root', 'sand', 'aurora'], hide: true, set(q) { // os jarros quebram e os sonhos sobem
+      q.dragon('aurora', 4, 2.6, -1.4, -.6, { k: 1.3, f: roars(2.4, 8, .85) }); q.dragon('queen', 4, -3, -1.8, .7, { k: 1.35, f: roars(4.2, 9, .7) }); q.mate('root', -1, 1.6, .5, { play: 'dance' }); q.mate('sand', .4, 1.9, -.2, { play: 'talk', bare: true }); q.mate('aurora', 1.9, 1.5, -.5, { play: 'formal' });
+      q.cam = { at: [0, 2.6, -.4], D: 11.5, el: .1, a: 0, tall: 1.5 }; q.fx = dt => { for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) FX.emit({ ...nearQ(q, 0, -.6, 6), y: .4 }, { x: FX.r(.4), y: 1.8 + Math.random(), z: 0 }, 3.6, .16, .05, 0xffffff, [0xffd98a, 0x9ac8ff, 0xffa0d0][i + (Math.random() * 2 | 0)], 1.5); };
+    } },
+    { map: () => ({ ...MAPS[0], ...DAWN }), m: ['fire', 'root', 'sand', 'steel'], set(q) { // todos acordados, e ninguém dorme mais
+      q.dragon('queen', 4, 0, -2.3, 0, { k: 1.45, f: (t, now, m) => m.animate(now, 0, .3 + Math.max(0, Math.sin(now * 1.3)) * .25, .25) });
+      [['fire', -2.8, 1.5], ['ice', 2.7, 1.7], ['poison', -1.3, 2.5], ['thunder', 1.2, 2.8], ['tide', 4, .5], ['root', -4.1, .4], ['sand', .1, 1.6]].forEach(([t, x, z], i) => q.dragon(t, 0, x, z, 0, { k: .74, f: (T, now, m, a) => { const u = now * (4 + i % 3) + i * 2; m.root.position.y = a.y + Math.abs(Math.sin(u)) * .34; m.root.rotation.y = Math.sin(now * .9 + i * 1.7) * 1.6; m.animate(now + a.w, 0, 0, .5); } }));
+      q.dragon('root', 4, -5.4, -2.8, .6, { k: 1.15, f: roars(3, 9, .8) }); q.dragon('sand', 4, 5.4, -2.8, -.6, { k: 1.15, f: roars(4, 9, .8) }); q.mate('root', -5.2, 1.2, .6, { play: 'dance' }); q.mate('sand', 5.4, 1.2, -.6, { play: 'dance', bare: true });
+      q.cam = { at: [0, 2.3, -.4], D: 13, el: .16, a: 0, tall: 1.5 };
+    } },
+  ],
 };
 
 function quadro(key, i) { // monta a página; os amigos da próxima já começam a carregar

@@ -23,7 +23,7 @@ const COVIL = {
   col: { path: 0xd0bcae, low: 0x6a565a, high: 0x4e3d47, rock: 0x6a5a66, top: 0xe0d2be, pool: 0x8e1826 },
   sky: ['#1a0814', '#c04a34'], fog: 0x7c403e, sun: 0xffcdb0, amb: 0xe8d0d8, gnd: 0x5e383e, prop: 'spike', propCol: 0x3a2c34,
 };
-const PLACES = [FORT, CUME, GRUTA, COVIL], mapById = id => PLACES.find(m => m.id === id) || MAPS.find(m => m.id === id);
+const PLACES = [FORT, CUME, GRUTA, COVIL, ...CAP2.mapas], mapById = id => PLACES.find(m => m.id === id) || MAPS.find(m => m.id === id);
 
 Object.assign(ENEMIES, {
   gking:    { name: 'Rei Goblin', hp: 800, speed: .95, armor: 1, gold: 90, imm: [], boss: true, steal: 2, text: 'Chefe da Serra. Chama goblins a cada 8 segundos.', hint: 'Ele chama goblins sem parar. Ataques que pegam muita gente ajudam.' },
@@ -41,11 +41,13 @@ Object.assign(ENEMIES, {
   devourer: { name: 'O Devorador', hp: 3300, speed: .8, armor: 4, gold: 250, imm: ['night'], res: ['fire'], weak: ['aurora'], fly: .6, boss: true, steal: 4, text: 'Chefe final. O dragão que se alimenta dos ovos. Apaga dois dragões por vez e chama Espectros.', hint: 'Imune à Sombra, e o fogo faz só metade. Voa baixo: as poças alcançam. Se a coisa apertar, a Rainha vem.' },
 });
 ENEMIES.hunter.hint = 'A aura no chão mostra a imunidade do momento. Ele prende dragões com correntes.';
-const BOSS_BASE = { gking: 'goblin', icegiant: 'yeti', lich: 'skeleton', salalord: 'salaman', warden: 'ogre', geode: 'golem' };
+const BOSS_BASE = { gking: 'goblin', icegiant: 'yeti', lich: 'skeleton', salalord: 'salaman', warden: 'ogre', geode: 'golem', ...CAP2.base };
+Object.assign(ENEMIES, CAP2.inimigos);
 
 const REGIONS = [
-  { map: 'serra', name: 'Serra do Ninho', gift: 'thunder' }, { map: 'pico', name: 'Pico Gelado', gift: 'twin' }, { map: 'pantano', name: 'Pântano da Névoa', gift: 'night' }, { map: 'cratera', name: 'Cratera Rubra', gift: 'wind' }, { map: 'fortaleza', name: 'Fortaleza do Caçador', gift: 'tide' }, { map: 'cume', name: 'Cume da Tempestade', gift: 'steel' }, { map: 'gruta', name: 'Grutas de Cristal', gift: 'crystal' }, { map: 'covil', name: 'Covil do Devorador', gift: 'aurora' },
+  { map: 'serra', name: 'Serra do Ninho', gift: 'thunder' }, { map: 'pico', name: 'Pico Gelado', gift: 'twin' }, { map: 'pantano', name: 'Pântano da Névoa', gift: 'night' }, { map: 'cratera', name: 'Cratera Rubra', gift: 'wind' }, { map: 'fortaleza', name: 'Fortaleza do Caçador', gift: 'tide' }, { map: 'cume', name: 'Cume da Tempestade', gift: 'steel' }, { map: 'gruta', name: 'Grutas de Cristal', gift: 'crystal' }, { map: 'covil', name: 'Covil do Devorador', gift: 'aurora' }, ...CAP2.regioes,
 ];
+const TIME = 7, FINS = { 24: 'end', 49: 'end2' }; // espécies por fase; fases que fecham um capítulo e a história de cada uma
 // mob: [bando, tropa, especial]; mis: duas missões por fase
 const PHASES = [
   { r: 0, name: 'Trilha dos Goblins', n: 6, hp: .8, mob: ['goblin', 'goblin', 'soldier'], mis: [['touch'], ['kinds', 2]], pts: [[-27, 2], [-18, 3], [-11, -4], [-3, -6], [4, 0], [10, 6], [18, 5]], text: 'Batedores goblins acharam o primeiro ninho.' },
@@ -73,9 +75,10 @@ const PHASES = [
   { r: 7, name: 'Ninhos Vazios', n: 12, hp: 0.88, grow: 1.2, mob: ['goblin', 'wraith', 'salaman'], hv: 'golem', sh: 2, mis: [['maxd', 6], ['kinds', 5]], pts: [[-27, 5], [-19, 5], [-12, -1], [-6, -8], [2, -8], [1, 0], [-6, 6], [3, 10], [11, 6], [10, -3], [18, -6]], text: 'Centenas de ninhos, e nenhum ovo. O Devorador passou por todos.' },
   { r: 7, name: 'Última Vigília', n: 13, hp: 1.12, grow: 1.2, mob: ['soldier', 'yeti', 'wraith'], hv: 'golem', sh: 2, mis: [['touch'], ['power', 6]], pts: [[-27, 0], [-19, 0], [-15, 7], [-6, 9], [-3, 2], [-9, -4], [-2, -10], [7, -8], [6, 1], [12, 8], [19, 4]], text: 'A guarda do Devorador inteira, numa noite só.' },
   { r: 7, name: 'O Devorador', n: 15, hp: 0.825, grow: 1.18, last: 6, queen: 'devourer', mob: ['skeleton', 'wraith', 'salaman'], hv: 'golem', sh: 2, boss: 'devourer', mis: [['kinds', 6], ['power', 8]], text: 'O fim da estrada. Vença o Devorador e traga os ovos para casa.' },
+  ...CAP2.fases,
 ];
-const HARD = { mate: { 4: .9, 5: 1.1, 6: 1.02, 7: 1.15, 8: 1.15, 9: 1.61, 10: 1.65, 11: 1.47, 12: 1.12, 13: 1.29, 14: .93, 15: 1.12, 16: 1.38, 17: .93, 18: 1.78, 19: 1.25, 20: .76, 21: 1.44, 22: 1.27, 23: 1.34, 24: 1.14 }, // mate: aumento por causa dos laços, dos heróis e do Santuário (medido com a força recomendada)
-  base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12, 1.1, 1.1], grow: 1.15, fall: { 10: .8, 11: .95, 12: .82, 13: .79, 14: .87, 15: .86, 16: .79, 17: .93 } }; // fall: alívio por causa do ovo que fica na estrada. // dureza por região e quanto a vida dos invasores cresce a cada onda
+const HARD = { mate: { 4: .9, 5: 1.1, 6: 1.02, 7: 1.15, 8: 1.15, 9: 1.61, 10: 1.65, 11: 1.47, 12: 1.12, 13: 1.29, 14: .93, 15: 1.12, 16: 1.38, 17: .93, 18: 1.25, 19: 1.25, 20: .76, 21: 1.44, 22: 1.27, 23: 1.34, 24: 1.14, ...CAP2.dureza.mate }, // mate: aumento por causa dos laços, dos heróis e do Santuário (medido com a força recomendada)
+  base: [1.75, 1.66, 1.38, 1.02, 1.12, 1.12, 1.1, 1.1, ...CAP2.dureza.base], grow: 1.15, fall: { 10: .8, 11: .95, 12: .82, 13: .79, 14: .87, 15: .86, 16: .79, 17: .93 } }; // fall: alívio por causa do ovo que fica na estrada. // dureza por região e quanto a vida dos invasores cresce a cada onda
 PHASES.forEach((f, i) => { f.i = i; f.hp *= HARD.base[f.r] * (HARD.fall[i] || 1) * (HARD.mate[i] || 1); });
 const phaseMap = f => { const b = mapById(REGIONS[f.r].map); return { ...b, pts: f.pts || b.pts, name: f.name, text: f.text }; };
 
@@ -112,8 +115,8 @@ const bondOf = t => Camp.data.bond[t] || 0;
 const Camp = {
   data: newCamp(),
   nest: id => (Camp.data.nests[id] || 0) * NESTS.find(q => q.id === id).v,
-  team: () => { const own = TYPES.filter(Camp.has), T = (Camp.data.team || []).filter(t => own.includes(t)); return (T.length ? T : own).slice(0, 6); }, // até 6 espécies por fase
-  slots: () => { const T = Camp.team(); return TYPES.filter(Camp.has).length > 6 ? T : [...T, ...TYPES.filter(t => !Camp.has(t))].slice(0, 6); }, // com poucas espécies, mostra também as que faltam
+  team: () => { const own = TYPES.filter(Camp.has), T = (Camp.data.team || []).filter(t => own.includes(t)); return (T.length ? T : own).slice(0, TIME); }, // até 7 espécies por fase
+  slots: () => { const T = Camp.team(); return TYPES.filter(Camp.has).length > TIME ? T : [...T, ...TYPES.filter(t => !Camp.has(t))].slice(0, TIME); }, // com poucas espécies, mostra também as que faltam
   has: t => ['fire', 'poison', 'ice'].includes(t) || !!Camp.data.sp[t],
   perk: id => (Camp.data.up[id] || 0) * PERKS.find(p => p.id === id).v,
   cost: p => { const n = Camp.data.up[p.id] || 0; return n >= p.max ? null : (p.cost || PERK_COST)[n]; },
@@ -146,7 +149,7 @@ function groundWave(f, w) {
 }
 const waveNow = w => S.phase ? phaseWave(S.phase, w) : waveFor(S.map, w);
 const waveTotal = () => S.phase ? S.phase.n : WAVES;
-const waveTier = w => S.phase ? Math.min(2, [0, 0, 1, 1, 2, 2, 2, 2][S.phase.r] + (w > S.phase.n * .6 && S.phase.i > 0 ? 1 : 0)) : tierOf(w);
+const waveTier = w => S.phase ? Math.min(2, ([0, 0, 1, 1][S.phase.r] ?? 2) + (w > S.phase.n * .6 && S.phase.i > 0 ? 1 : 0)) : tierOf(w);
 // grow e last (fases novas): quanto a vida cresce por onda e o peso extra da última. Da fase 8 em diante, as duas primeiras ondas são mais leves: há ouro para um dragão só
 const waveHp = w => S.phase ? S.phase.hp * Math.pow(S.phase.grow || HARD.grow, w - 1) * (w === S.phase.n && S.phase.last || 1) * TIER_HP[waveTier(w)] * (S.phase.i > 6 ? [.72, .86][w - 1] ?? 1 : 1) : hpScale(S.map, w);
 
@@ -179,10 +182,12 @@ const STORY = {
     ['O caminho de volta', 'Os dragões descem a serra a noite inteira, cada um com um ovo e com o seu companheiro nas costas. O Dragão de Ferro vai na frente, abrindo o caminho. Quando o sol nasce, não sobra um só ninho vazio.'],
     ['A serra respira', 'Os ovos que você salvou cresceram e voam ao lado dela. A Rainha olha para você, guardião, e baixa a cabeça.'],
   ],
+  ...CAP2.historia,
 };
 
 // Pistas antes da onda: sugerem o que vem, sem números nem lista completa
 const HINTS = {
+  ...CAP2.pistas,
   gking: ['Uma corneta desafinada e muita gritaria. Alguém importante entre os goblins resolveu vir.'], icegiant: ['A neve cai das encostas a cada passada. O que vem aí é imenso e não sente frio.'], lich: ['As covas do brejo amanheceram abertas. Algo está chamando os mortos.'], salalord: ['O ar ferve antes mesmo de ele aparecer. Fogo não vai assustar o mestre da forja.'], hunter: ['Correntes se arrastam no portão. O Caçador em pessoa está descendo.'], warden: ['Um sino pesado bate dentro da torre, e chaves tilintam na escada.'], iron: ['O trovão veio com um rugido de metal dentro. Há asas no meio da tempestade.'], geode: ['A parede da gruta respirou. Raio e veneno não atravessam cristal.'], devourer: ['Todas as luzes do vale se apagaram ao mesmo tempo. Ele está com fome.'],
   wraith: ['Pegadas começam na estrada e terminam no meio dela. Plasma atravessa quem não tem corpo.', 'Um frio passa sem vento. Eles somem quando apanham e voltam mais perto do ninho.'],
   rune: ['Escudos acesos sobem a trilha, e as runas têm a cor do seu dragão mais forte.', 'Alguém andou estudando seu dragão preferido. É bom que ele não lute sozinho.'],
@@ -199,5 +204,5 @@ const HINTS = {
 };
 function hintFor(w) {
   const T = [...new Set(waveNow(w).map(q => q[0]))], order = Object.keys(HINTS), L = T.sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, 2), seed = w + (S.phase ? S.phase.i * 3 : 0), out = L.map((t, i) => HINTS[t][(seed + i) % HINTS[t].length]);
-  if (w > 1 && waveTier(w) > waveTier(w - 1)) out[out.length > 1 ? 1 : out.length] = 'Os batedores viram armaduras novas. A tropa está mais forte.'; return out;
+  if (w > 1 && waveTier(w) > waveTier(w - 1)) out[out.length > 1 ? 1 : out.length] = 'Os batedores viram armaduras novas. A tropa está mais forte.'; const r = Regra.aviso(w); if (r) out.unshift(r); return out;
 }

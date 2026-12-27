@@ -52,22 +52,23 @@ const FRIENDS = [['Daniel', 'ontr0x'], ['Gabriel', 'GGoulart'], ['Rafael', '']],
 const people = L => `<ul class="ppl">${L.map(([n, a]) => `<li><b>${n}</b>${a ? `<span>${a}</span>` : ''}</li>`).join('')}</ul>`;
 S.fest = null;
 function clearFest() { const F = S.fest; if (!F) return; S.fest = null; for (const f of F.fly) dropModel(f.m.root); }
-function thanks() {
+function thanks(cap = 0) { // cap: capítulo que acabou de terminar
+  const N = cap ? 50 : 25, SP = TYPES.slice(0, cap ? 13 : 11);
   clearTale(); S.view = 'thanks'; S.kidsOn = false; S.show = { t: 'queen', s: 4 }; UI.menuMap = { ...MAPS[0], sky: ['#5a7fc0', '#ffcf9a'], fog: 0xf0cfa8, sun: 0xffd9a0 }; UI.menu(); document.body.dataset.v = 'thanks'; for (const e of world.eggs) e.visible = false; const n0 = world.nest;
-  const lite = innerWidth < 700, fly = TYPES.filter((t, i) => t !== 'steel' && (!lite || i % 2 === 0)).map((t, i) => { const m = dragonModel(t, 4); m.root.scale.setScalar(.62); scene.add(m.root); return { m, a: i / (TYPES.length + 1) * 6.283, y: 5.2 + (i % 3) * 1.1, t: i * 1.3 }; });
-  { const I = ironModel(); I.air = 1; I.rider.visible = I.armor.visible = false; I.root.scale.setScalar(.6); scene.add(I.root); fly.push({ m: { root: I.root, animate: t => I.walk(0, 0, 0, 0, t) }, a: TYPES.length / (TYPES.length + 1) * 6.283, y: 6, t: 4 }); } // o dragão que o Caçador prendia no ferro, agora livre
+  const lite = innerWidth < 700, fly = SP.filter((t, i) => t !== 'steel' && (!lite || i % 2 === 0)).map((t, i) => { const m = dragonModel(t, 4); m.root.scale.setScalar(.62); scene.add(m.root); return { m, a: i / (SP.length + 1) * 6.283, y: 5.2 + (i % 3) * 1.1, t: i * 1.3 }; });
+  { const I = ironModel(); I.air = 1; I.rider.visible = I.armor.visible = false; I.root.scale.setScalar(.6); scene.add(I.root); fly.push({ m: { root: I.root, animate: t => I.walk(0, 0, 0, 0, t) }, a: SP.length / (SP.length + 1) * 6.283, y: 6, t: 4 }); } // o dragão que o Caçador prendia no ferro, agora livre
   for (let i = 0; i < 4; i++) { const m = dragonModel(TYPES[i], 0); m.root.scale.setScalar(.66); scene.add(m.root); S.kids.push({ m, a: i * 1.05 + .3, r: 2.6 + (i % 3) * .7, t: i * 1.7, go: 0, wait: i * .5, dir: i % 2 ? 1 : -1 }); }
-  [...TYPES.slice(0, 5), 'twin2', ...TYPES.slice(5)].forEach((t, i) => { const sd = i < 6 ? -1 : 1, k = i < 6 ? 5 - i : i - 6; addMate(t, n0.x + sd * (2.7 + k * .92), n0.z + (k % 2 ? -.5 : 1.3), -sd * .2, 1.2); }); // os companheiros em volta do ninho
+  [...SP.slice(0, 5), 'twin2', ...SP.slice(5)].forEach((t, i) => { const h = Math.ceil((SP.length + 1) / 2), sd = i < h ? -1 : 1, k = i < h ? h - 1 - i : i - h; addMate(t, n0.x + sd * (2.7 + k * .92), n0.z + (k % 2 ? -.5 : 1.3), -sd * .2, 1.2); }); // os companheiros em volta do ninho
   const D = Camp.data, stars = Object.values(D.ph).reduce((s, p) => s + p.s, 0), el = $('thanksbox');
   el.innerHTML = `<h2>Obrigado por chegar até aqui</h2>
-    <p>Você venceu as ${PHASES.length} fases, libertou a Rainha e trouxe os ovos de volta para a serra. Não foi fácil, e era para não ser.</p>
-    <ul><li><b>${Camp.saved()}</b> de ${PHASES.length * 10} ovos salvos</li><li><b>${stars}</b> de ${PHASES.length * 3} estrelas</li></ul>
+    <p>${cap ? 'Você atravessou a mata, o mar e o deserto, fez um rei descansar e devolveu os sonhos aos filhotes. São 50 fases vencidas.' : 'Você venceu as 25 fases da serra, libertou a Rainha e trouxe os ovos de volta.'} Não foi fácil, e era para não ser.</p>
+    <ul><li><b>${Camp.saved()}</b> de ${N * 10} ovos salvos</li><li><b>${stars}</b> de ${N * 3} estrelas</li></ul>
     <h3>Aos amigos</h3><p>Que jogaram primeiro, deram ideias e pediram mais fases. Esta história cresceu por causa de vocês.</p>${people(FRIENDS)}
     <h3>À família</h3><p>Que é o ninho para onde a gente sempre volta.</p>${people(FAMILY)}
     <h3>A quem fez os sons e os personagens</h3><p>Quaternius, que modelou as pessoas; Cici Fyre, que emprestou a voz; Kenney, Wyzowl, Frank Wen e os autores do OpenGameArt e do Freesound, que deixam seu trabalho livre para outras pessoas criarem.</p>
-    <h3>Aos onze dragões e seus companheiros</h3><p>Tyra, Yrsa, Ivar, Harald, Ulf e Rolf, Sigrid, Leif, Helga, Torsten, Bjorn e Freya, que passaram ${PHASES.length} fases ao lado de um dragão sem reclamar.</p>
+    <h3>Aos ${cap ? 'treze' : 'onze'} dragões e seus companheiros</h3><p>Tyra, Yrsa, Ivar, Harald, Ulf e Rolf, Sigrid, Leif, Helga, Torsten, Bjorn${cap ? ', Freya, Embla e Hakon' : ' e Freya'}, que passaram ${N} fases ao lado de um dragão sem reclamar.</p>
     <h3>E a você, guardião</h3><p>Obrigado por cuidar de cada ovo. Quando quiser voltar, a Rainha vai estar no ninho, esperando.</p>
-    ${stars < PHASES.length * 3 ? '<p class="more">Ainda há estrelas para buscar, e a dificuldade Lenda está aberta.</p>' : '<p class="more">Todas as estrelas são suas. A serra não tem mais nada para ensinar a você.</p>'}`;
+    ${!cap ? '<p class="more">Mas a história não acabou: alguém, além da serra, está roubando os sonhos dos filhotes. O capítulo 2 está aberto no mapa.</p>' : stars < N * 3 ? '<p class="more">Ainda há estrelas para buscar, e a dificuldade Lenda está aberta.</p>' : '<p class="more">Todas as estrelas são suas. A serra não tem mais nada para ensinar a você.</p>'}`;
   S.fest = { fly, t: 0, hold: 2.6, y: 0 }; el.scrollTop = 0; resize(); roarHero(); Snd.play('save'); $('thanksgo').focus({ preventScroll: true });
 }
 function tickFest(dt) {

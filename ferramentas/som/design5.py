@@ -9,6 +9,7 @@ SET = {
     'oiFire': w(1, 0, 'healed1', 'jump2'), 'oiPoison': w(2, 0, 'healed1', 'healed2'), 'lutaPoison': w(2, 0, 'attack1', 'attack2', 'attack3'), 'oiNight': w(3, 0, 'jump3', 'jump1'), 'lutaNight': w(3, 0, 'attack1', 'attack2', 'attack3'),
     'oiTide': w(3, -3, 'healed3', 'healed1'), 'lutaTide': w(3, -3, 'attack3', 'attack2', 'damaged1'), 'oiAurora': w(2, 1, 'healed2', 'healed3'), 'oiTwin': w(1, -3, 'jump1', 'jump3'), 'oiWind': w(1, -2, 'attack2', 'jump2'),
     'oiIce': h(0, '1yell10', '3yell12'), 'lutaIce': h(0, '3grunt3', '3grunt4', '3grunt5'), 'oiThunder': h(-3, '2yell2', '2yell8'), 'lutaThunder': h(-3, '3grunt1', '3grunt2', '1yell8'), 'oiSteel': h(-5, '2yell9', 'yell7'), 'lutaSteel': h(-5, '3grunt5', '1yell6', '3grunt2'), 'oiCrystal': h(-2, '1yell2', '1yell14'),
+    'oiRoot': w(1, -1, 'healed2', 'healed3'), 'lutaRoot': w(1, -1, 'attack1', 'attack3', 'damaged1'), 'oiSand': h(-1, '3yell12', '2yell2'), 'lutaSand': h(-1, '1yell8', '3grunt4', '3grunt1'),
 }
 def one(job):
     name, i, (f, st, *cut) = job; p = os.path.join(SRC, f if f.endswith('.mp3') else f + '.wav')

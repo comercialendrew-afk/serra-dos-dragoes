@@ -47,6 +47,14 @@ const MATES = {
     'Freya nunca viu o céu. No último ninho do Covil, tocou um ovo morno e disse a cor dele em voz alta: rosa. Ninguém tinha contado a ela.',
     'O dragão descreve o mundo com calor: o sol é um sopro na testa, um amigo é uma asa no ombro. Freya diz que enxerga melhor do que muita gente.',
     'Quando a luz da Aurora acende, os outros dragões se levantam, mesmo feridos. Freya sorri antes de todo mundo. Ela sente a luz chegar primeiro.'] },
+  root: { name: 'Embla', role: 'a que ouve as árvores', gift: 'Raiz teimosa: as raízes seguram os invasores por mais tempo.', ch: [
+    'Embla nasceu numa casa sem quintal e plantou a primeira semente numa bota velha. A bota ainda existe. Virou uma cerejeira.',
+    'Ela achou o ovo da Raiz porque ele sonhava alto. Dormiu encostada nele uma noite inteira e sonhou o mesmo sonho: uma floresta andando até o mar.',
+    'As pessoas perguntam o que as árvores dizem. “Quase sempre é sobre o tempo”, responde Embla. “Mas elas lembram o nome de todo mundo que já descansou na sombra delas.”'] },
+  sand: { name: 'Hakon', role: 'o viajante sem mapa', gift: 'Olhos de areia: a cegueira dura mais, até nos chefes.', ch: [
+    'Hakon cruzou o deserto com uma bússola quebrada, um camelo mal-humorado e muita certeza. Só o camelo sabia para onde ia.',
+    'O Dragão da Areia o encontrou andando em círculos pela décima primeira vez. Desenhou uma seta no chão com a cauda. Hakon achou que era arte.',
+    'Hoje ele guia caravanas. O segredo é simples: quando não sabe o caminho, para, espera o vento passar e olha para onde o dragão está olhando.'] },
 };
 const mateBond = t => `${MATES[t].name}, ${MATES[t].role}`;
 
@@ -66,6 +74,8 @@ const HEROES = {
   night: { does: 'Caça ladrões e traz de volta os ovos caídos', call: 'Esse ovo não é seu.', range: 1.6, every: .42, dmg: 8, speed: 8.5 },
   tide: { does: 'Lança a rede e prende o grupo', call: 'Hoje tem peixe grande!', range: 6.5, far: true, every: 3.2, dmg: 7 },
   steel: { does: 'Golpe pesado, muito forte contra chefes', call: 'Este eu conheço bem.', range: 1.9, every: 1.05, dmg: 21 },
+  root: { does: 'Lança sementes que viram moita e agarram a tropa', call: 'Cresçam, meninas!', range: 7, far: true, every: 2.6, dmg: 9 },
+  sand: { does: 'Luta com duas lâminas e cega quem acerta', call: 'Por aqui! Acho.', range: 1.6, every: .46, dmg: 9, speed: 7.5 },
 };
 const HERO_T = 12, HERO_CD = 45, HERO_FROM = 0; // liberado depois da primeira fase
 const heroOk = t => !!HEROES[t] && Camp.has(t) && Camp.won(HERO_FROM), heroPick = () => Camp.data.hero === 'none' ? null : heroOk(Camp.data.hero) ? Camp.data.hero : Object.keys(HEROES).find(heroOk) || null, heroEl = document.getElementById('herob');
@@ -79,7 +89,7 @@ const roadAt = (d, lane) => { const p = world.at(d), q = world.at(d + .4), r = w
 const sideAt = d => { const v = k => { const p = roadAt(d, k); return Math.min(3, ...world.perches.map(q => Math.hypot(q.x - p.x, q.z - p.z))) + p.z * .15; }; return v(1.9) > v(-1.9) ? 1.9 : -1.9; };
 function callHero() {
   if (!canHero()) return false; const h = S.h, H = HEROES[h.t], L = S.foes.filter(e => e.out).sort((a, b) => b.d - a.d); if (!L.length) { UI.toast('<b>Ainda não há ninguém na estrada</b>Espere os invasores saírem da toca.', 1600); return false; }
-  h.m = mateModel(h.t); scene.add(h.m.root); h.d = world.len - 2.2; h.goal = Math.max(OUT + 5, Math.min(world.len - 3, L[0].d + (H.far ? 3 : 1))); h.lane = H.far ? sideAt(h.goal) : 0; h.st = 'go'; h.left = HERO_T; h.hit = .3; h.sw = 0; h.drawn = 0; h.yaw = Math.PI; h.up = 0;
+  h.m = mateModel(h.t); scene.add(h.m.root); h.d = world.len - 2.2; h.goal = Math.max(OUT + 5, Math.min(world.len - 3, L[0].d + (H.far ? 3 : 1))); h.lane = H.far ? sideAt(h.goal) : 0; h.st = 'go'; h.left = HERO_T * (1 + Camp.nest('costa')); h.hit = .3; h.sw = 0; h.drawn = 0; h.yaw = Math.PI; h.up = 0;
   S.track.hero = true; UI.float(world.nest.x, 2.6, world.nest.z, H.call, '#ffe9a8'); heroVoice(h.t, 'call'); return true;
 }
 const heroPow = () => .62 * waveHp(S.wave) * DIFFS[S.diff].hp * (1 + bondOf(S.h.t) * .05) * (1 + Camp.nest('covil'));
@@ -89,7 +99,8 @@ function heroHit(h, H, e) {
   if (h.t === 'ice') { const m = arrow(from, at); S.arrows.push({ m, a: from, b: at, e, t: 0, T: .1 + from.distanceTo(at) / 30, hit: () => { damage(e, k * (e.def.fly ? 2.2 : 1), 'hero'); FX.burst(at, 0xffffff, 0xa8e0ff, 5, 1.8, .6, .2); } }); Snd.play('flap', h, { rate: 2, vol: .4 }); }
   else if (h.t === 'poison') throwOrb(from, at, .55, 0xa8ff3a, .13, p => { Snd.play('splat', p); FX.burst(p, 0xe0ff9a, 0x5a9a1a, 20, 3, .4, .4); for (const f of around(p.x, p.z, 1.9, 6)) { damage(f, k * .5, 'hero'); f.slow = Math.max(f.slowT > 0 ? f.slow : 0, .4); f.slowT = 2.6; if (!f.imm.includes('poison')) f.poison.set('hero', { t: 3, dps: k * .5 }); } }, 2.2);
   else if (h.t === 'tide') throwOrb(from, at, .5, 0xd8c8a0, .16, p => { Snd.play('splat', p, { rate: .8 }); for (const f of around(p.x, p.z, 2, 5)) { damage(f, k, 'hero'); netOn(f, 1.9); } }, 2.4);
-  else { const big = h.t === 'steel', L = h.t === 'thunder' ? around(e.x, e.z, 1.2, 3, e) : [e]; Snd.play(big ? 'clang' : 'axe', e, { rate: big ? .8 : 1.1, vol: big ? 1.4 : 1 }); for (const f of L) { damage(f, k * (big && f.def.boss ? 3.2 : h.t === 'night' && f.carry ? 2.6 : 1), 'hero'); FX.burst(chest(f), 0xffffff, 0xffd98a, 6, 2.4, 1, .22); } if (big) { shockwave(e.x, .3, e.z, 1.6, 0xffb070); S.shake = Math.min(.3, S.shake + .08); } }
+  else if (h.t === 'root') throwOrb(from, at, .5, 0x9ad05a, .12, () => plant(e.d + e.v * e.dir * .2, { dmg: k, hold: 1.3, cap: 4, by: 'hero' }), 2);
+  else { const big = h.t === 'steel', L = h.t === 'thunder' ? around(e.x, e.z, 1.2, 3, e) : [e]; Snd.play(big ? 'clang' : 'axe', e, { rate: big ? .8 : 1.1, vol: big ? 1.4 : 1 }); for (const f of L) { damage(f, k * (big && f.def.boss ? 3.2 : h.t === 'night' && f.carry ? 2.6 : 1), 'hero'); FX.burst(chest(f), 0xffffff, 0xffd98a, 6, 2.4, 1, .22); if (h.t === 'sand') f.blindT = Math.max(f.blindT || 0, 1.6); } if (big) { shockwave(e.x, .3, e.z, 1.6, 0xffb070); S.shake = Math.min(.3, S.shake + .08); } }
 }
 const ARROWG = merge([rod(V(0, 0, -.35), V(0, 0, .3), .014, .014, 0xb98a50), blade(CRYSTAL, V(0, 0, .28), V(0, 0, .46), .034, .034, 0xbfe8ff, V(0, 1, 0), 2), blade(LEAF, V(0, 0, -.36), V(0, 0, -.18), .05, .01, 0xffffff, V(0, 1, 0), 0)]);
 function arrow(a, b) { const m = mesh(ARROWG); m.scale.setScalar(1.35); m.position.copy(a); m.lookAt(b); scene.add(m); return m; }

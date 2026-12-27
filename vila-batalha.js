@@ -17,9 +17,10 @@ const VB = (() => {
     thunder: { hp: 2150, dmg: 80, cad: 1.2, alc: 4.6, vel: 6.6, salta: 2 }, twin: { hp: 3500, dmg: 76, cad: .8, alc: 3.8, vel: 5.2, dois: true }, night: { hp: 2450, dmg: 280, cad: 2, alc: 5, vel: 8, some: 7 },
     wind: { hp: 2350, dmg: 100, cad: 1, alc: 4.4, vel: 7.4, atraso: 3, area: 1.2 }, tide: { hp: 2700, dmg: 108, cad: 1.4, alc: 4.6, vel: 5.8, linha: 4.5 }, steel: { hp: 4200, dmg: 146, cad: 1.2, alc: 1.6, vel: 4.8, duro: 1.7 },
     crystal: { hp: 2800, dmg: 104, cad: 1.3, alc: 4, vel: 5.4, preso: 3.4 }, aurora: { hp: 2500, dmg: 96, cad: 1.1, alc: 4.4, vel: 6, cura: .011 },
+    root: { hp: 3100, dmg: 102, cad: 1.3, alc: 3.8, vel: 5.2, preso: 3 }, sand: { hp: 2600, dmg: 100, cad: 1.1, alc: 4.2, vel: 6.4, atraso: 3, area: 1.3 },
   };
   const PE = { goblin: { hp: 420, dmg: 34, cad: 1, vel: 2.8 }, gking: { hp: 2600, dmg: 120, cad: 1.3, vel: 2.1 } };
-  const PODER = { fire: 'Meteoro', poison: 'Nuvem ácida', ice: 'Nevasca', thunder: 'Tempestade', twin: 'Fúria dupla', night: 'Mergulho sombrio', wind: 'Furacão', tide: 'Onda gigante', steel: 'Investida de ferro', crystal: 'Prisão de cristal', aurora: 'Luz da aurora' }, CARGA = { primeira: 10, depois: 30 };
+  const PODER = { fire: 'Meteoro', poison: 'Nuvem ácida', ice: 'Nevasca', thunder: 'Tempestade', twin: 'Fúria dupla', night: 'Mergulho sombrio', wind: 'Furacão', tide: 'Onda gigante', steel: 'Investida de ferro', crystal: 'Prisão de cristal', aurora: 'Luz da aurora', root: 'Floresta viva', sand: 'Tempestade de areia' }, CARGA = { primeira: 10, depois: 30 };
   const sorte = r => { r.n = r.n + 0x6D2B79F5 | 0; let t = Math.imul(r.n ^ r.n >>> 15, 1 | r.n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const dist = (a, b) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
 
