@@ -89,8 +89,8 @@ function buildWorld(map) {
       float wet=smoothstep(.75,.0,dQ+(n3.r-.5)*.5);al*=1.-wet*.42;
       al*=mix(.7,1.06,smoothstep(.36,.6,texture2D(uN,p*.011+uT*vec2(.0035,.0012)).r));
       diffuseColor.rgb=al;
-      vec2 g2=texture2D(uG,p*.09).rg-.5,g3=texture2D(uG,p*.33).ba-.5;vec3 gG=vec3(g2.x,0.,g2.y)*.5+vec3(g3.x,0.,g3.y)*.45;vec3 gR=tri(vW,bw,.11)*1.2+tri(vW,bw,.34)*.5;vec3 gA=mix(mix(gG,gR,kR),gG*.8,kP);`);
-    add(s, 'fragmentShader', 'roughnessmap_fragment', 'roughnessFactor=mix(mix(.95,.62,uSnow*(1.-kR)),.35,wet*(1.-uHot));');
+      vec2 g2=texture2D(uG,p*.09).rg-.5,g3=texture2D(uG,p*.33).ba-.5;vec3 gG=vec3(g2.x,0.,g2.y)*.5+vec3(g3.x,0.,g3.y)*.45;vec2 g4=texture2D(uG,p*vec2(1.07,.93)).ba-.5;gG+=vec3(g4.x,0.,g4.y)*.3;vec3 gR=tri(vW,bw,.11)*1.2+tri(vW,bw,.34)*.55+tri(vW.yzx,bw.yzx,.97).zxy*.28;vec3 gA=mix(mix(gG,gR,kR),gG*.8,kP);`);
+    add(s, 'fragmentShader', 'roughnessmap_fragment', 'roughnessFactor=mix(mix(.96,.6,uSnow*(1.-kR)),mix(.94,.62,smoothstep(.4,.8,rk.r)),kR);roughnessFactor=mix(roughnessFactor,mix(.93,.6,peb),kP);roughnessFactor=clamp(roughnessFactor+(n3.g-.5)*.2,.05,1.);roughnessFactor=mix(roughnessFactor,.42+.2*n3.r,wet*(1.-uHot));');
     add(s, 'fragmentShader', 'normal_fragment_maps', 'tilt(normal,wn,gA);');
     add(s, 'fragmentShader', 'emissivemap_fragment', 'totalEmissiveRadiance+=uHot*(vec3(1.,.28,.05)*(smoothstep(.9,-.1,dQ)*.55+smoothstep(.07,.0,rk.b)*smoothstep(.6,.75,n1.r)*1.6*(1.-kP)*(.7+.3*sin(uT+p.x))));');
   }, K);
@@ -99,15 +99,16 @@ function buildWorld(map) {
   // Água, gelo, brejo ou lava
   const kind = map.hotPool ? 1 : NEVE(map) ? 2 : map.id === 'pantano' ? 3 : 0;
   const pm = patch(new THREE.MeshStandardMaterial({ color: map.col.pool, roughness: [.06, .8, .12, .16][kind], transparent: !map.hotPool, envMapIntensity: 1.3 }), 'liquid' + kind, s => {
-    add(s, 'vertexShader', 'common', 'varying vec3 vW;'); add(s, 'vertexShader', 'begin_vertex', 'vW=(modelMatrix*vec4(position,1.)).xyz;'); add(s, 'fragmentShader', 'common', 'varying vec3 vW;uniform sampler2D uN,uM;uniform float uT;');
-    add(s, 'fragmentShader', 'color_fragment', `vec2 p=vW.xz;float dQ=texture2D(uM,p/vec2(64.,48.)+.5).g*6.-3.;vec4 a=texture2D(uN,p*.11+uT*vec2(.012,.007)),b=texture2D(uN,p*.17-uT*vec2(.009,.013));vec3 glow=vec3(0.);if(dQ>.42)discard;
+    add(s, 'vertexShader', 'common', 'varying vec3 vW;'); add(s, 'vertexShader', 'begin_vertex', 'vW=(modelMatrix*vec4(position,1.)).xyz;'); add(s, 'fragmentShader', 'common', 'varying vec3 vW;uniform sampler2D uN,uM,uR;uniform mat4 uRM;uniform float uT,uRk;');
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', kind && kind !== 3 ? '#include <opaque_fragment>' : 'if(uRk>.5){vec4 rq=uRM*vec4(vW,1.);vec3 wv=vec3((a.r-b.r)*.6+on.x,0.,(a.g-b.g)*.6+on.y);vec3 rf=textureLod(uR,rq.xy/rq.w+wv.xz*vec2(.05,.09),1.).rgb;float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);rf*=mix(vec3(.86,.96,1.),diffuseColor.rgb*1.7,.4);float rk=clamp('+(kind===3?'.06':'.16')+'+.8*fr,0.,.9)*smoothstep(.25,-.35,dQ);outgoingLight=mix(outgoingLight,rf,rk);diffuseColor.a=mix(diffuseColor.a,1.,rk*.7);}\n#include <opaque_fragment>');
+    add(s, 'fragmentShader', 'color_fragment', `vec2 p=vW.xz;float dQ=texture2D(uM,p/vec2(64.,48.)+.5).g*6.-3.;vec4 a=texture2D(uN,p*.11+uT*vec2(.012,.007)),b=texture2D(uN,p*.17-uT*vec2(.009,.013));vec2 on=texture2D(uN,p*.41+uT*vec2(.021,-.013)).rg-texture2D(uN,p*vec2(.33,.47)-uT*vec2(.017,.019)).rg;vec3 glow=vec3(0.);if(dQ>.42)discard;
       ${kind === 1 ? 'float cr=smoothstep(.42,.62,a.r*.6+b.r*.4+.1*b.g);float v=smoothstep(.16,.0,texture2D(uN,p*.13+a.rg*.12+uT*.004).b);glow=mix(vec3(2.6,.62,.06),vec3(.22,.03,.01),cr*.85)+vec3(3.,1.1,.2)*v*(1.-cr*.5);diffuseColor.rgb=vec3(.06,.02,.02);'
       : kind === 2 ? 'float v=smoothstep(.1,.0,texture2D(uN,p*.09).b);diffuseColor.rgb=mix(diffuseColor.rgb*(.65+.5*texture2D(uN,p*.06).r),vec3(1.),v*.55+smoothstep(-.3,.3,dQ)*.5);'
-      : `diffuseColor.rgb*=mix(.45,1.15,smoothstep(-1.9,.1,dQ));float fo=smoothstep(.1,.0,abs(dQ-.02+sin(uT*.8+p.x)*.04+(a.r-.5)*.3)-.02);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),fo*.4);diffuseColor.a=mix(.93,.6,smoothstep(-.6,.2,dQ));${kind === 3 ? 'float al=smoothstep(.55,.66,texture2D(uN,p*.08+uT*.001).r);diffuseColor.rgb=mix(diffuseColor.rgb*.75,vec3(.2,.36,.06),al);' : ''}`}`);
-    add(s, 'fragmentShader', 'normal_fragment_maps', kind === 2 ? '' : 'normal=normalize((viewMatrix*vec4(normalize(vec3((a.r-b.r)*.35,1.,(a.g-b.g)*.22)),0.)).xyz);');
+      : `diffuseColor.rgb*=mix(.45,1.15,smoothstep(-1.9,.1,dQ));float fo=smoothstep(.1,.0,abs(dQ-.02+sin(uT*.8+p.x)*.04+(a.r-.5)*.3)-.02);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),fo*.4);diffuseColor.a=mix(.93,.6,smoothstep(-.6,.2,dQ));${kind === 3 ? 'float al=smoothstep(.62,.74,texture2D(uN,p*.08+uT*.001).r);diffuseColor.rgb=mix(diffuseColor.rgb*.75,vec3(.2,.36,.06),al);' : ''}`}`);
+    add(s, 'fragmentShader', 'normal_fragment_maps', kind === 2 ? '' : 'normal=normalize((viewMatrix*vec4(normalize(vec3((a.r-b.r)*.3+on.x*.26,1.,(a.g-b.g)*.2+on.y*.26)),0.)).xyz);');
     add(s, 'fragmentShader', 'emissivemap_fragment', 'totalEmissiveRadiance+=glow;');
-  }, { uM: K.uM });
-  for (const q of pools) { const m = new THREE.Mesh(new THREE.CircleGeometry(q.r * 1.45, 40), pm); m.rotation.x = -Math.PI / 2; m.position.set(q.x, .32, q.z); m.receiveShadow = true; root.add(m); }
+  }, { uM: K.uM, ...Post.agua });
+  const water = []; for (const q of pools) { const m = new THREE.Mesh(new THREE.CircleGeometry(q.r * 1.45, 40), pm); m.rotation.x = -Math.PI / 2; m.position.set(q.x, .32, q.z); m.receiveShadow = true; root.add(m); m.userData.r = q.r * 1.45; if (!kind || kind === 3) water.push(m); }
 
   // Rochedos
   const rockCol = map.col.rock, MARK = perchMark();
@@ -362,7 +363,7 @@ function buildWorld(map) {
     const rm = chains = mesh(merge(R0)); rm.position.set(qx, qy, qz); root.add(rm);
   }
 
-  return { root, map, len, torches, was, grass, mask, queen, chains, at, height, perches, pools, nest, eggs,
+  return { root, map, len, torches, was, water, grass, mask, queen, chains, at, height, perches, pools, nest, eggs,
     dispose() { root.traverse(o => { if (o.geometry && o.geometry !== EGG) o.geometry.dispose(); }); mask.dispose(); groundMat.dispose(); pm.dispose(); } };
 }
 const GRASS = objectMaterial({ side: THREE.DoubleSide, roughness: .9, envMapIntensity: .3 }, '.28');

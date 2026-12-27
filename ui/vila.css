@@ -64,3 +64,5 @@
 #vseta{display:none}.vila #vseta.on{display:block;position:fixed;left:0;top:0;z-index:7;width:0;height:0;pointer-events:none}#vseta b{position:absolute;left:0;bottom:15px;transform:translateX(-50%);white-space:nowrap;background:#ffd15a;color:#3b1a12;border:3px solid #3b1a12;border-radius:8px;padding:3px 10px 4px;font:700 16px/1.1 "Fira Sans",sans-serif;animation:vset .6s ease-in-out infinite alternate}#vseta i{position:absolute;left:-10px;bottom:1px;border:10px solid transparent;border-top:15px solid #3b1a12;border-bottom:0;animation:vset2 .6s ease-in-out infinite alternate}@keyframes vset{to{transform:translate(-50%,-7px)}}@keyframes vset2{to{transform:translateY(-7px)}}@media(prefers-reduced-motion:reduce){#vseta b,#vseta i{animation:none}}
 #vseta.so b{display:none}#vseta.so i{left:-14px;border-width:14px;border-top-width:19px;filter:drop-shadow(0 0 0 #ffd15a) drop-shadow(0 0 2px #ffd15a) drop-shadow(0 0 2px #ffd15a)}
 :root:root #vila .am button.main{flex-basis:100%;min-height:54px}.am .main small{white-space:nowrap}
+
+.rk li>button{grid-column:2/4}:root:root #vila .rk li>button{min-height:44px;padding:3px 10px 7px}

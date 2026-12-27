@@ -113,11 +113,12 @@ function skinMats(type, stage) {
     // Brilho próprio, sempre suave: brasa que flui, gotas de toxina, geada cintilante, corrente em zigue-zague, estrelas
     const GLOW = ['float v=smoothstep(.56,.86,q.r)*.55;', 'float v=smoothstep(.2,.1,q.a)*.9;', 'float v=smoothstep(.66,.95,texture2D(uN,vO.zy*1.7+vO.x).g)*.5+.12;',
       'float zz=abs(fract(vO.z*.85+abs(fract(vO.y*2.1)-.5)*.34-uT*.16)-.5);float v=smoothstep(.055,.0,zz)*.9;', 'float v=smoothstep(.15,.05,texture2D(uN,vO.zy*.8+vO.x*.37).a)*1.3+smoothstep(.55,.85,q.r)*.16;', 'float v=smoothstep(.56,.86,q.r)*.5;'][c.kind];
-    const hide = patch(new THREE.MeshStandardMaterial({ vertexColors: true, map: SCALES, bumpMap: SCALES, bumpScale: 1.3 + stage * .3, roughness: c.rough * (1.25 - stage * .11), envMapIntensity: .6 + stage * .16 }), 'hide' + c.kind, s => {
+    const hide = patch(new THREE.MeshStandardMaterial({ vertexColors: true, map: SCALES, normalMap: SCALEN, normalScale: new THREE.Vector2(.62 + stage * .12, .62 + stage * .12), roughnessMap: SCALER, roughness: c.rough * (1.25 - stage * .11), envMapIntensity: .6 + stage * .16 }), 'hide' + c.kind, s => {
       add(s, 'vertexShader', 'common', 'attribute float surf;varying float vS;varying vec3 vO;'); add(s, 'vertexShader', 'begin_vertex', 'vS=surf;vO=position;'); add(s, 'fragmentShader', 'common', 'varying float vS;varying vec3 vO;uniform sampler2D uN;uniform vec3 uGl,uG2;uniform float uT,uSh;');
       // surf: 0 escama, 1 placa metálica, 2 aceso, 3 liso (chifre, garra, dente, pena)
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'if(vS<.5){\n#include <map_fragment>\nfloat mt=texture2D(uN,vO.zy*vec2(.33,.41)+vO.x*.27).r;diffuseColor.rgb*=.8+.42*mt;}else{diffuseColor.rgb*=.86+.28*texture2D(uN,vO.xy*1.3+vO.z).g;}');
-      add(s, 'fragmentShader', 'roughnessmap_fragment', 'if(vS>2.5)roughnessFactor=.32;');
+      s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;if(vS<.5)roughnessFactor*=texture2D(roughnessMap,vRoughnessMapUv).g*(1.15-.3*mt0);if(vS>2.5)roughnessFactor=.26+.16*mt0;').replace('if(vS<.5){\n', 'float mt0=texture2D(uN,vO.zy*1.1+vO.x*.6).r;if(vS<.5){\n');
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'if(vS<.5){\n#include <normal_fragment_maps>\n}');
       add(s, 'fragmentShader', 'metalnessmap_fragment', 'float pl=step(.5,vS)*(1.-step(1.5,vS));metalnessFactor=pl*.85;roughnessFactor=mix(roughnessFactor,.28,pl);');
       add(s, 'fragmentShader', 'emissivemap_fragment', `{float rm=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=mix(diffuseColor.rgb,vec3(.55,.7,.9)*.35,.25)*rm*.6*uSh;}totalEmissiveRadiance+=diffuseColor.rgb*step(1.5,vS)*(1.-step(2.5,vS))*1.3;
         if(vS<.5){vec4 q=texture2D(uN,vO.zy*vec2(.42,.5)+vO.x*.21+vec2(uT*.006,0.));${GLOW}vec3 gl=mix(uGl,uG2,smoothstep(-.08,.08,vO.x));totalEmissiveRadiance+=gl*v*(.75+.3*sin(uT*2.2+vO.z*5.));}`);
@@ -126,6 +127,7 @@ function skinMats(type, stage) {
       add(s, 'fragmentShader', 'common', 'uniform sampler2D uN;uniform vec3 uGl;uniform float uT;varying vec2 vMU;'); add(s, 'vertexShader', 'common', 'varying vec2 vMU;'); add(s, 'vertexShader', 'begin_vertex', 'vMU=uv;');
       add(s, 'fragmentShader', 'color_fragment', 'float q=texture2D(uN,vMU*vec2(.5,.12)).r;float vn=smoothstep(.12,.0,abs(fract(vMU.x*4.+sin(vMU.y*5.)*.12)-.5));diffuseColor.rgb*=(.76+.44*q)*(1.-.2*vn);');
       add(s, 'fragmentShader', 'emissivemap_fragment', `totalEmissiveRadiance+=diffuseColor.rgb*.2;float wv=smoothstep(1.2,2.,vMU.y)*.5;${c.kind === 4 ? 'wv+=smoothstep(.14,.04,texture2D(uN,vMU*vec2(.7,.55)).a)*2.;' : ''}totalEmissiveRadiance+=uGl*wv*.5*(.8+.3*sin(uT*1.8+vMU.x*4.));` + GLSL.rim);
+      add(s, 'fragmentShader', 'lights_fragment_end', GLSL.passa('.55')); add(s, 'fragmentShader', 'roughnessmap_fragment', 'roughnessFactor*=1.2-.45*q;');
     }, u);
     return { hide, wing };
   })();

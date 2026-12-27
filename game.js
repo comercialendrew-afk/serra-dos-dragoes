@@ -17,12 +17,12 @@ S.diff = 1; S.purse = 0; S.coins = []; S.kids = []; S.egg = null; S.spotted = []
 const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) * (1 - Camp.nest('cume') - Camp.nest('vulcao')) / 5) * 5;
 // Qualidade: começa no alto e desce sozinha se o aparelho não acompanhar
 const Gfx = {
-  level: 2, auto: true, t: 0, n: 0, names: ['leve', 'médio', 'alto'],
+  level: matchMedia('(pointer: fine)').matches ? 3 : 2, auto: true, t: 0, n: 0, calma: 7000, names: ['leve', 'médio', 'alto', 'máximo'],
   apply() {
-    const l = this.level; if (world) for (const g of world.grass) g.count = Math.round(g.userData.full * [.15, .5, 1][l]);
-    const s = [1024, 2048, 4096][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
+    const l = this.level; if (world) for (const g of world.grass) g.count = Math.round(g.userData.full * [.15, .5, 1, 1][l]);
+    sun.shadow.radius = l > 2 ? 2 : 1; Post.fine = l > 1; Post.max = l > 2; const s = [1024, 2048, 4096, 4096][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
   },
-  tick(ms) { if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (++this.n < 90 && this.t < 5000) return; if (this.t / this.n > 30) { this.level--; this.apply(); UI.ctl(); } this.t = this.n = 0; },
+  tick(ms) { if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (++this.n < 90 && this.t < 5000) return; if (this.t / this.n > (performance.now() < this.calma ? 70 : this.level > 2 ? 22 : 30)) /* logo depois de carregar um mapa há engasgos que não dizem nada sobre o aparelho */ { this.level--; this.apply(); UI.ctl(); } this.t = this.n = 0; },
 };
 
 const overlay = o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthTest: false });
@@ -36,7 +36,7 @@ function loadWorld(map) {
   hemi.color.set(map.amb); hemi.groundColor.set(map.gnd); sun.color.set(map.sun);
   scene.fog = new THREE.Fog(map.fog, 52, 125);
   const k = skyMat.uniforms; k.a.value.set(map.sky[0]); k.b.value.set(map.sky[1]).lerp(new THREE.Color(map.fog), .3); k.s.value.set(map.sun); scene.fog.color.copy(k.b.value);
-  const es = new THREE.Scene(), em = new THREE.Mesh(sky.geometry, skyMat); es.add(em); const old = envRT; envRT = pmrem.fromScene(es, 0, 1, 400); scene.environment = envRT.texture; if (old) old.dispose();
+  Gfx.calma = performance.now() + 5000; k.g.value.set(map.gnd).multiplyScalar(.5); Post.tom(map); const es = new THREE.Scene(), em = new THREE.Mesh(sky.geometry, skyMat); es.add(em); k.env.value = 1; const old = envRT; envRT = pmrem.fromScene(es, 0, 1, 400); k.env.value = 0; scene.environment = envRT.texture; if (old) old.dispose();
   Gfx.apply();
 }
 function dropModel(root) { scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }
@@ -571,13 +571,13 @@ function tap(e) {
 canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || S.screen !== 'game') return; const p = perchAt(e); S.hover = p; canvas.style.cursor = p ? 'pointer' : ''; });
 function resize() {
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight; if (!w || !h) return;
-  const pr = Math.min(devicePixelRatio || 1, [1, 1.3, 2][Gfx.level]), tall = camera.aspect < .95, keep = { ...cam };
+  const pr = Math.min(devicePixelRatio || 1, [1, 1.3, 2, 2][Gfx.level]), tall = camera.aspect < .95, keep = { ...cam };
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); if (Gfx.level) Post.size(Math.round(w * pr), Math.round(h * pr)); camera.aspect = w / h; camera.updateProjectionMatrix(); FX.scale(h * pr / (2 * Math.tan(20 * Math.PI / 180)));
   if (S.screen === 'vila') return Vila.enquadra(tall === (camera.aspect < .95)); if (S.screen !== 'game') return; resetCamera();
   if (tall === (camera.aspect < .95) && keep.base) { const z = keep.dist / keep.base; cam.dist = cam.base * z; cam.yaw = keep.yaw; cam.free = keep.free; if (z < .97 || S.running) { cam.x = keep.x; cam.z = keep.z; } } // a barra do navegador que aparece ou some não pode mexer na câmera
 }
 
-function draw() { Post.fine = Gfx.level === 2; if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
+function draw() { if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
 function tickKids(dt) { // passeiam aos pulinhos
   const n = world.nest; for (const k of S.kids) { k.t += dt; if (k.go > 0) { k.go -= dt; k.a += k.dir * dt * .38; } else if ((k.wait -= dt) < 0) { k.go = 1.2 + Math.random() * 1.6; k.wait = 2 + Math.random() * 4; if (Math.random() < .4) k.dir *= -1; } const x = n.x + Math.sin(k.a) * k.r, z = n.z + Math.cos(k.a) * k.r * .8, hop = k.go > 0 ? Math.abs(Math.sin(k.t * 8)) * .16 : 0, want = k.go > 0 ? k.a + k.dir * 1.57 : Math.atan2(camera.position.x - x, camera.position.z - z); k.m.root.position.set(x, Math.max(.05, world.height(x, z)) + hop, z); k.m.root.rotation.y += wrap(want - k.m.root.rotation.y) * Math.min(1, dt * 5); k.m.animate(k.t, 0, .1, k.go > 0 ? .55 : 0); }
   const g = S.egg; if (g) { g.t += dt; const a = Math.min(1, g.t / 2); g.m.rotation.z = Math.sin(g.t * (14 + a * 26)) * .16 * a; g.m.scale.setScalar(2.6 + a * .3); if (Math.random() < dt * 24 * a) FX.burst(g.m.position, 0xffffff, ELEM[g.type].color, 2, 2.4, 1.2, .3); if (g.t > 2.1) { const t = g.type; S.egg = null; scene.remove(g.m); g.done(t); } }

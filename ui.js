@@ -164,7 +164,7 @@ $('optbox').onclick = e => {
   else if (o === 'full') { setFull(!store.full); options(); $('optbox').querySelector('[data-o="full"]').focus(); }
   else if (o === 'limpo') { wasPaused = false; $('opt').close(); Filma.limpa(true); }
   else if (o === 'thanks') { $('opt').close(); thanks(); }
-  else if (o === 'gfx') { Gfx.auto = false; Gfx.level = (Gfx.level + 2) % 3; store.gfx = Gfx.level; persist(); Gfx.apply(); options(); $('optbox').querySelector('[data-o="gfx"]').focus(); }
+  else if (o === 'gfx') { Gfx.auto = false; Gfx.level = (Gfx.level + 3) % 4; store.gfx = Gfx.level; persist(); Gfx.apply(); options(); $('optbox').querySelector('[data-o="gfx"]').focus(); }
   else if (o === 'cam') { setFollow(!followOn()); options(); $('optbox').querySelector('[data-o="cam"]').focus(); }
   else if (o === 'restart!') { const f = S.phase, m = f ? phaseMap(f) : S.map; store.run = null; persist(); wasPaused = false; $('opt').close(); UI.play(m, null, f); }
   else if (o === 'wipe!') { store.run = null; store.stars = {}; store.best = {}; delete store.vila; Camp.data = newCamp(); S.pick = null; saveCamp(); $('opt').close(); go('home'); }

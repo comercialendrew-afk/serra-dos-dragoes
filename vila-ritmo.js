@@ -15,7 +15,7 @@ const RITMO = {
   terreno: { comeco: 15.5, cresce: 1.3 }, // raio do terreno no ninho 1 e quanto aumenta a cada nível do ninho
   ataque: { rende: 2, cheios: 10, depois: .3, saque: .6, valor: { ninho: 2, tesouro: 3, mina: 2 } }, // saque: parte do prêmio que vem do que foi destruído (valor = peso de cada construção; o resto vem das estrelas). Cada vitória rende 2 horas de Tesouro; atacar é livre, e depois de 10 no dia o prêmio cai para 30%
   missao: { porDia: 3, guarda: 2, rende: 3 },   // três por dia, guardadas por até 2 dias; cada uma rende 3 horas de Tesouro
-  online: { novato: 24, escudo: [0, 4, 8, 12], revanche: 3, prazo: 25, guarda: 14, pontos: { gente: 10, robo: 2, nivel: 2 }, ligas: [['Bronze', 0], ['Prata', 60], ['Ouro', 150], ['Lendária', 300]], amigos: 50, convite: { ninho: 3, mes: 5, horas: 6 } }, // pontos por estrela contra jogador ou robô, e por nível de diferença; pontos da semana para cada liga; máximo de amigos; prêmio de convite (ninho a alcançar, máximo por 30 dias, horas de Tesouro para os dois)
+  online: { novato: 0, escudo: [0, 4, 8, 12], revanche: 3, prazo: 25, guarda: 14, pontos: { gente: 10, robo: 2, nivel: 2 }, ligas: [['Bronze', 0], ['Prata', 60], ['Ouro', 150], ['Lendária', 300]], amigos: 50, convite: { ninho: 3, mes: 5, horas: 6 } }, // pontos por estrela contra jogador ou robô, e por nível de diferença; pontos da semana para cada liga; máximo de amigos; prêmio de convite (ninho a alcançar, máximo por 30 dias, horas de Tesouro para os dois)
   // online, na ordem: horas de escudo de quem começa e por estrela sofrida; dias para a revanche; minutos para terminar um ataque; dias que o replay fica guardado
   // ---- construções (posição na lista = nível do ninho, 1 a 10) ----
   inicio: { ouro: 600, escamas: 60 },
