@@ -2,7 +2,7 @@
 
 // ---------- a Rainha ----------
 // Na última onda, o chefe ferido abre a chance de chamá-la. Cada voo varre a estrada do ninho até a toca e ignora imunidades.
-const QUEEN = { uses: 3, cd: 10, foe: 1, boss: .16, T: 4.4, high: 5, at: { warden: .8, devourer: .6 } }; // foe e boss: parte da vida total tirada por voo; at: vida do chefe que abre a chance
+const QUEEN = { uses: 3, cd: 10, foe: 1, boss: .16, T: 4.4, high: 5, at: { warden: .8, devourer: .6, eclipse: .6 } }; // foe e boss: parte da vida total tirada por voo; at: vida do chefe que abre a chance
 S.q = null;
 const royalEl = document.getElementById('royal');
 function setQueen(f) { S.q = f && f.queen ? { who: f.queen, ready: false, out: false, left: QUEEN.uses, cd: 0, t: 0, mode: null, yaw: 0 } : null; royalEl.hidden = true; }
@@ -61,14 +61,14 @@ function thanks(cap = 0) { // cap: capítulo que acabou de terminar
   [...SP.slice(0, 5), 'twin2', ...SP.slice(5)].forEach((t, i) => { const h = Math.ceil((SP.length + 1) / 2), sd = i < h ? -1 : 1, k = i < h ? h - 1 - i : i - h; addMate(t, n0.x + sd * (2.7 + k * .92), n0.z + (k % 2 ? -.5 : 1.3), -sd * .2, 1.2); }); // os companheiros em volta do ninho
   const D = Camp.data, stars = Object.values(D.ph).reduce((s, p) => s + p.s, 0), el = $('thanksbox');
   el.innerHTML = `<h2>Obrigado por chegar até aqui</h2>
-    <p>${cap > 1 ? 'Você desceu até o fundo do mundo e devolveu o nome a quem esperava há mil anos. São 75 fases vencidas.' : cap ? 'Você atravessou a mata, o mar e o deserto, fez um rei descansar e devolveu os sonhos aos filhotes. São 50 fases vencidas.' : 'Você venceu as 25 fases da serra, libertou a Rainha e trouxe os ovos de volta.'} Não foi fácil, e era para não ser.</p>
+    <p>${cap > 2 ? 'Você atravessou cem fases, do primeiro goblin ao último pedaço de noite, e devolveu a manhã ao mundo. A campanha terminou, e a serra é sua.' : cap > 1 ? 'Você desceu até o fundo do mundo e devolveu o nome a quem esperava há mil anos. São 75 fases vencidas.' : cap ? 'Você atravessou a mata, o mar e o deserto, fez um rei descansar e devolveu os sonhos aos filhotes. São 50 fases vencidas.' : 'Você venceu as 25 fases da serra, libertou a Rainha e trouxe os ovos de volta.'} Não foi fácil, e era para não ser.</p>
     <ul><li><b>${Camp.saved()}</b> de ${N * 10} ovos salvos</li><li><b>${stars}</b> de ${N * 3} estrelas</li></ul>
     <h3>Aos amigos</h3><p>Que jogaram primeiro, deram ideias e pediram mais fases. Esta história cresceu por causa de vocês.</p>${people(FRIENDS)}
     <h3>À família</h3><p>Que é o ninho para onde a gente sempre volta.</p>${people(FAMILY)}
     <h3>A quem fez os sons e os personagens</h3><p>Quaternius, que modelou as pessoas; Cici Fyre, que emprestou a voz; Kenney, Wyzowl, Frank Wen e os autores do OpenGameArt e do Freesound, que deixam seu trabalho livre para outras pessoas criarem.</p>
-    <h3>Aos ${['onze', 'treze', 'quinze'][cap]} dragões e seus companheiros</h3><p>Tyra, Yrsa, Ivar, Harald, Ulf e Rolf, Sigrid, Leif, Helga, Torsten, Bjorn${[' e Freya', ', Freya, Embla e Hakon', ', Freya, Embla, Hakon, Eyvind e Gudrun'][cap]}, que passaram ${N} fases ao lado de um dragão sem reclamar.</p>
+    <h3>Aos ${['onze', 'treze', 'quinze', 'dezessete'][cap]} dragões e seus companheiros</h3><p>Tyra, Yrsa, Ivar, Harald, Ulf e Rolf, Sigrid, Leif, Helga, Torsten, Bjorn${[' e Freya', ', Freya, Embla e Hakon', ', Freya, Embla, Hakon, Eyvind e Gudrun', ', Freya, Embla, Hakon, Eyvind, Gudrun, Vidar e Solveig'][cap]}, que passaram ${N} fases ao lado de um dragão sem reclamar.</p>
     <h3>E a você, guardião</h3><p>Obrigado por cuidar de cada ovo. Quando quiser voltar, a Rainha vai estar no ninho, esperando.</p>
-    ${!cap ? '<p class="more">Mas a história não acabou: alguém, além da serra, está roubando os sonhos dos filhotes. O capítulo 2 está aberto no mapa.</p>' : cap === 1 ? '<p class="more">Mas uma noite dessas, um nome gritado na serra não voltou no eco. O capítulo 3 está aberto no mapa.</p>' : stars < N * 3 ? '<p class="more">Ainda há estrelas para buscar, e a dificuldade Lenda está aberta.</p>' : '<p class="more">Todas as estrelas são suas. A serra não tem mais nada para ensinar a você.</p>'}`;
+    ${!cap ? '<p class="more">Mas a história não acabou: alguém, além da serra, está roubando os sonhos dos filhotes. O capítulo 2 está aberto no mapa.</p>' : cap === 1 ? '<p class="more">Mas uma noite dessas, um nome gritado na serra não voltou no eco. O capítulo 3 está aberto no mapa.</p>' : cap === 2 ? '<p class="more">Mas o sol tem acordado cada dia mais tarde. O capítulo 4, o último, está aberto no mapa.</p>' : stars < N * 3 ? '<p class="more">Ainda há estrelas para buscar, e a dificuldade Lenda está aberta.</p>' : '<p class="more">Todas as estrelas são suas. A serra não tem mais nada para ensinar a você.</p>'}`;
   S.fest = { fly, t: 0, hold: 2.6, y: 0 }; el.scrollTop = 0; resize(); roarHero(); Snd.play('save'); $('thanksgo').focus({ preventScroll: true });
 }
 function tickFest(dt) {

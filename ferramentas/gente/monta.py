@@ -124,6 +124,8 @@ WHO={
  'sand':dict(sex='Male',parts=P('Ranger','Arms','Arms_Bracer','Body','Body_Belts','Legs')+P('Peasant','Feet'),hair='Hair_Buzzed',beard=1,hc=0x2a1a12,hat=.1,skin=0xa8704a,pal=dict(pano=0xe8d2a4,calca=0x8a5a3a,couro=0x9a4a34),pal2=dict(colete=0x6a3a28),grip='lr',shape=dict(Head=1.04)),
  'echo':dict(sex='Male',parts=P('Ranger','Arms','Arms_Bracer','Body','Body_Belts','Legs')+P('Peasant','Feet'),hair='Hair_SimpleParted',hc=0xb4541e,hat=.1,skin=0xffe4d2,pal=dict(pano=0xe8d8b8,calca=0x34486a,couro=0x7a5232),pal2=dict(colete=0x3f5a9a),grip='r',shape=dict(Head=1.06,upperarm=(.98,.9,.9))),
  'magma':dict(sex='Female',parts=P('Peasant','Arms','Body','Feet','Legs'),hair='Hair_Buns',hc=0x1c1412,skin=0x6e4630,size=.4,pal=dict(pano=0xb8482a,calca=0x33282a,colete=0x5a3a2a),grip='r',shape=dict(Head=1.04,spine_03=(1.12,1,1.08),clavicle=(1.08,1,1),upperarm=(1,1.24,1.24),lowerarm=(1,1.2,1.2),hand=1.08)),
+ 'mirror':dict(sex='Male',parts=P('Ranger','Arms','Arms_Bracer','Body','Body_Belts','Legs')+P('Peasant','Feet'),hair='Hair_SimpleParted',hc=0xf4f0e4,skin=0xf8dcc8,pal=dict(pano=0xd8dcf0,calca=0x3c3a68,couro=0x6a5a9a),pal2=dict(colete=0x5a5fa8),grip='lr',shape=dict(Head=1.05,upperarm=(1,.95,.95))),
+ 'sun':dict(sex='Female',parts=P('Peasant','Arms','Body','Feet','Legs'),hair='Hair_Long',hc=0xe87a24,skin=0xd89a70,pal=dict(pano=0xfff0cc,calca=0x9a4a20,colete=0xf0a02c),grip='r',shape=dict(Head=1.05)),
  'aurora':dict(sex='Female',parts=P('Peasant','Arms','Body','Feet','Legs'),hair='Hair_Long',hc=0xf6dc96,skin=0xfff4ee,pal=dict(pano=0xffd9ea,calca=0xf6a8cc,colete=0xf07fb6),grip='r',shape=dict(Head=1.04)),
 }
 def load(g,xf=None,keep=None,size=0):

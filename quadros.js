@@ -148,6 +148,38 @@ const QUADROS = {
     q.foe('first', 2, .6, -1.6, -.3, { k: .95, f: (t, now, M) => { M.air = 0; M.walk(0, 0, 0, 0, now * .35); } }); q.cam = { at: [.2, 2.4, -.6], D: 12.5, el: .16, a: -.12, tall: 1.5 };
     q.fx = dt => { if (Math.random() < dt * 16) FX.emit({ ...nearQ(q, 0, -1, 7), y: 5 + Math.random() * 2 }, { x: FX.r(.15), y: -.5, z: 0 }, 5, .1, .04, 0xffffff, 0xffe09a, 1.4); };
   } }],
+  r18: [
+    { map: () => ({ ...MAPS[0], sky: ['#3c4478', '#c8a0a8'], fog: 0x8a86a8, sun: 0xc8b0c0, amb: 0x8c94c8, gnd: 0x3c3a58 }), set(q) { // o galo canta, e o sol demora
+      q.dragon('queen', 4, 2.4, -2.4, -.3, { k: 1.4, f: (t, now, m) => m.animate(now, 0, .2 + Math.sin(now * .7) * .08, .1) }); q.dragon('fire', 0, -1.4, 2.1, .6, { k: .74 }); q.dragon('ice', 0, .4, 2.6, -.2, { k: .74 }); q.dragon('magma', 0, -2.9, 1.2, .9, { k: .74 }); q.mate('fire', -4.2, 1, .8, { play: 'idle' }); q.mate('echo', 4.6, 1.3, -.8, { play: 'idle', bare: true });
+      q.cam = { at: [-.6, 2.4, -.4], D: 11.8, el: .15, a: .12, tall: 1.5 };
+    } },
+    { map: () => ({ ...MAPS[0], ...DUSK }), m: ['aurora'], set(q) { // a Rainha com os filhotes nas patas, e O Primeiro sabe de onde ele vem
+      q.dragon('queen', 4, 2.6, -1.4, -.5, { k: 1.4, f: (t, now, m) => m.animate(now, 0, .3 + Math.sin(now * .6) * .06, .08) }); [['fire', 1.5, 1.1, .8], ['tide', 3, 1.5, -.4], ['sand', 4.3, .6, -1]].forEach(([t, x, z, y]) => q.dragon(t, 0, x, z, y, { k: .74, f: (T, now, m, a) => m.animate(now * .3 + a.w, 0, .45, 0) })); q.foe('first', 2, -3.3, -2.6, .6, { k: .92, f: (t, now, M) => { M.air = 0; M.walk(0, 0, 0, 0, now * .4); } }); q.mate('aurora', -.6, 1.8, .4, { play: 'talk' }); q.cam = { at: [-.2, 2.3, -.5], D: 12.4, el: .16, a: -.08, tall: 1.5 };
+    } },
+  ],
+  r19: [null, { map: () => ({ ...CAP4.mapas[0] }), m: ['mirror', 'echo'], hide: true, set(q) { // Vidar, o escudo e o dragão que imita
+    q.mate('mirror', .4, 1.4, -.25, { play: 'talk', k: 1.25 }); q.egg(1.8, 1.9, 1.6); q.dragon('mirror', 2, 3.8, -1, -.7, { k: 1.25, f: roars(2.5, 7, .5) }); q.dragon('steel', 2, -4.3, -1.6, .8, { k: 1.15, f: roars(2.9, 7, .5) }); q.mate('echo', -2, 1.4, 1.1, { play: 'idle', bare: true }); q.cam = { at: [0, 1.7, .2], D: 9.6, el: .15, a: .05, tall: 1.55 };
+    q.fx = dt => { if (Math.random() < dt * 12) FX.emit({ ...nearQ(q, 3.4, -.6, 1.8), y: .6 + Math.random() * 2.4 }, { x: 0, y: .25, z: 0 }, .9, .13, .02, 0xffffff, 0xd8c8ff, 1.7); };
+  } }],
+  r20: [null, { map: () => ({ ...CAP4.mapas[1] }), m: ['sun', 'mirror'], hide: true, set(q) { // Solveig encontra o ovo do sol
+    q.mate('sun', .6, 1.4, -.25, { play: 'dance', k: 1.25 }); q.egg(1.9, 1.8, 1.8); q.mate('mirror', -2, 1.4, 1.1, { play: 'idle' }); q.dragon('sun', 1, 3.9, -1.1, -.7, { k: 1.35, f: roars(3, 7, .6) }); q.dragon('mirror', 3, -4.5, -1.7, .8, { k: 1.15 }); q.cam = { at: [0, 1.7, .2], D: 9.8, el: .15, a: -.05, tall: 1.55 };
+    q.fx = dt => { if (Math.random() < dt * 26) FX.emit({ ...nearQ(q, 1.9, 1.8, .7), y: .5 }, { x: FX.r(.3), y: 1.3, z: 0 }, 1.4, .13, .03, 0xffffff, 0xffc840, 1.7); };
+  } }],
+  r22: [null, { map: () => ({ ...MAPS[0], ...NIGHT }), set(q) { // lembrança: ele passa por cima das casas e ninguém acorda
+    [['fire', -2.2, 1.5, .8], ['ice', 1.2, 2.2, -.5], ['root', 3.2, 1.2, -.9]].forEach(([t, x, z, y]) => q.dragon(t, 0, x, z, y, { k: .8, f: (T, now, m, a) => m.animate(now * .3 + a.w, 0, .5, 0) })); q.dragon('queen', 4, -4.6, -2.2, .6, { k: 1.25, f: (t, now, m) => m.animate(now * .4, 0, .5, 0) });
+    q.foe('eclipse', 2, 4.5, -7, -1.1, { k: .72, up: 3.6, f: (t, now, M) => { M.air = 1; M.root.position.x -= .006; M.walk(0, 0, 0, 0, now); } }); q.cam = { at: [0, 3, -1], D: 13.5, el: .1, a: 0, tall: 1.5 }; q.fx = dt => { if (Math.random() < dt * 14) FX.emit({ ...nearQ(q, 0, -3, 8), y: 5 + Math.random() * 3 }, { x: 0, y: -.1, z: 0 }, 3, .09, .03, 0xffffff, 0xa8b8ff, 1.4); };
+  } }],
+  end4: [null,
+    { map: () => ({ ...CAP4.mapas[4], ...NIGHT }), m: ['echo'], hide: true, set(q) { // os filhotes acordados fazem companhia
+      q.foe('eclipse', 2, 2.8, -2.2, -.75, { k: .92, f: (t, now, M) => { M.air = 0; M.down = .3 * (1 - smooth(4, 8, t)); M.walk(0, 0, 0, 0, now * .5); } }); [['fire', -.6, 1.1, 1], ['echo', -1.9, 1.9, 1.1], ['ice', .5, 2.4, .9], ['magma', -3, .8, 1.2], ['root', -.9, 3, 1.3], ['night', 1.5, 1.6, .6], ['sun', -2.3, -.2, 1.2]].forEach(([t, x, z, y], i) => q.dragon(t, 0, x, z, y, { k: .74, f: (T, now, m, a) => { const c = Math.max(0, Math.sin(now * .5 + i * 1.9) - .7) * 3; m.animate(now * .7 + a.w, c > .5 ? 1 : 0, -.25, 0); } })); q.dragon('queen', 4, -5.4, -1.8, .9, { k: 1.25, f: (t, now, m) => m.animate(now, 0, .1, .05) }); q.cam = { at: [-.6, 2.3, -.3], D: 12.4, el: .17, a: .04, tall: 1.5 };
+      q.fx = dt => { if (Math.random() < dt * 12) FX.emit({ ...nearQ(q, 0, 0, 5), y: .4 + Math.random() * 2 }, { x: 0, y: .3, z: 0 }, 2.4, .1, .03, 0xffffff, 0xffd890, 1.5); };
+    } },
+    { map: () => ({ ...MAPS[0], sky: ['#6a9ae0', '#ffc070'], fog: 0xffcf90, sun: 0xffc468, amb: 0xffe6cc, gnd: 0x8a6a44 }), m: ['sun', 'mirror', 'fire', 'echo'], set(q) { // a primeira manhã
+      q.foe('eclipse', 2, 3.6, -3.6, -.4, { k: .86, f: (t, now, M) => { M.air = 0; M.walk(0, t > 3 && t % 9 < 2 ? 1 : 0, 0, 0, now * .6); } }); q.dragon('queen', 4, -3.4, -3, .3, { k: 1.35, f: roars(4, 9, .8) }); q.dragon('sun', 3, .2, -3.4, 0, { k: 1.1, f: roars(2, 9, .9) });
+      [['mirror', -2.7, 1.5], ['sun', 2.7, 1.7], ['fire', -1.3, 2.5], ['echo', 1.2, 2.8], ['root', 4, .5], ['magma', -4.1, .4], ['ice', .1, 1.6]].forEach(([t, x, z], i) => q.dragon(t, 0, x, z, 0, { k: .74, f: (T, now, m, a) => { const u = now * (4 + i % 3) + i * 2; m.root.position.y = a.y + Math.abs(Math.sin(u)) * .34; m.root.rotation.y = Math.sin(now * .9 + i * 1.7) * 1.6; m.animate(now + a.w, 0, 0, .5); } }));
+      q.mate('sun', -5.3, 1.2, .6, { play: 'dance' }); q.mate('mirror', 5.5, 1.2, -.6, { play: 'dance' }); q.cam = { at: [0, 2.5, -.4], D: 13, el: .15, a: 0, tall: 1.5 }; q.fx = (dt, t) => { if (Math.random() < dt * 34) FX.emit({ ...nearQ(q, 0, -2, 7), y: .4 }, { x: 0, y: .9, z: 0 }, 3, .12, .03, 0xffffff, 0xffd060, 1.6); };
+    } },
+  ],
   end3: [null,
     { map: () => ({ ...CAP3.mapas[4] }), m: ['echo'], hide: true, set(q) { // o Eco repete o nome
       q.foe('first', 2, 2.9, -1.5, -.85, { k: .95, f: (t, now, M) => { M.air = 0; M.down = .35 * (1 - smooth(5, 8, t)); M.walk(0, 0, 0, 0, now * .5); } }); q.dragon('echo', 3, -2.5, .5, 1.2, { k: 1.2, f: roars(2.2, 9, .55) }); q.mate('echo', -4, 1.4, 1.2, { play: 'idle' });

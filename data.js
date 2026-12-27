@@ -16,12 +16,16 @@ const ELEM = {
   sand: { name: 'Areia', color: 0xe0b45a, css: '#f2d49a' },
   echo: { name: 'Eco', color: 0xb8c8e0, css: '#dbe6f6' },
   magma: { name: 'Magma', color: 0xff5a1e, css: '#ffa884' },
+  mirror: { name: 'Espelho', color: 0xc8d4ff, css: '#e2e6ff' },
+  sun: { name: 'Sol', color: 0xffc22a, css: '#ffdf7a' },
 };
 const ICON = {
   root: '<path d="M11 22v-6c-4 0-7-2-8-6 3-1 6 0 8 2.5C11 7 13 3 20 2c1 7-2 11-7 12v8zM5 22c1-2 2.5-3 4-3.5V22zM15 22v-3.5c1.5.5 3 1.5 4 3.5z"/>',
   sand: '<path d="M3 4h18l-1.5 2.5h-15zM5.5 8.5h13L17 11H7zM8 13h8.5L15 15.5H9.5zM10 17.5h5L12 22z"/>',
   echo: '<path d="M3 9h3l5-4v14l-5-4H3zM13.5 8.2l1.4-1.4a7.4 7.4 0 0 1 0 10.4l-1.4-1.4a5.4 5.4 0 0 0 0-7.6zM17 4.7l1.4-1.4a12.3 12.3 0 0 1 0 17.4L17 19.3a10.3 10.3 0 0 0 0-14.6z"/>',
   magma: '<path d="M9 8h6l6 14H3zM10.5 10l-3 7 2.5-1 .5 4 2-5 2 3-.5-8z" fill-rule="evenodd"/><path d="M11 6c-2-2 1-3 0-5 3 1 4 3 2 5zM5 7c0-1.500 1-2 1.500-3 1 1.500 1 3 0 4zM18 8c-1-1.500 0-3 1-4 .5 1.500 1 3-.2 4.300z"/>',
+  mirror: '<path d="M12 2c4 0 7 3.600 7 8s-3 8-7 8-7-3.600-7-8 3-8 7-8zm0 2.200c-2.700 0-4.800 2.600-4.800 5.800s2.100 5.800 4.800 5.800 4.800-2.600 4.800-5.800-2.100-5.800-4.800-5.800zM9 10.500l4.500-5 1.200 1.100L10 12zM11 14l4.500-5 .7 1.300L12.500 14.500zM11 18h2v2h3v2H8v-2h3z" fill-rule="evenodd"/>',
+  sun: '<path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11 1h2l-.3 4.500h-1.400zM11 23h2l-.3-4.500h-1.400zM1 11v2l4.500-.3v-1.400zM23 11v2l-4.500-.3v-1.400zM3.500 5l1.500-1.500 3 3.300L6.800 8zM20.500 5L19 3.500l-3 3.300L17.200 8zM3.500 19L5 20.500l3-3.300L6.800 16zM20.500 19L19 20.500l-3-3.300 1.200-1.200z"/>',
   wind: '<path d="M3 8h10a3 3 0 1 0-3-3H7.5a5.5 5.5 0 1 1 5.5 5.5H3zM3 12.5h14.5a4 4 0 1 1-4 4H16a1.5 1.5 0 1 0 1.5-1.5H3z"/>',
   tide: '<path d="M2 17c3-9 8-13 14-12 3 .5 5 3 5 5.5-1.5-1.5-4-1.8-5.5-.3-1.8 2-.3 5 3 5 1.5 0 2.5-.4 3.5-1v5H2z"/>',
   steel: '<path d="M5 3c1 5 1.5 9 .5 17C2.5 15 2 8 5 3zM11 2c1.5 6 2 12 .5 20C8 16 7.5 8 11 2zM17.5 3c2 5 2.5 10 1 17-3.5-5-4.5-12-1-17z"/>',
@@ -112,6 +116,16 @@ const DRAGONS = {
     text: 'Cospe lava na estrada. A poça queima quem está no chão e, quando esfria, vira crosta e prende os pés.', tag: 'Poça de lava',
     tracks: ['Calor', 'Alcance', 'Multidão'],
   },
+  mirror: {
+    name: 'Dragão do Espelho', cost: 200, dmg: 25, rate: 1.9, range: 6.6, area: 1,
+    text: 'Copia o elemento do dragão mais próximo e o joga em vários invasores, de um para o outro. Escolha bem o vizinho dele.', tag: 'Copia o vizinho',
+    tracks: ['Brilho', 'Alcance', 'Reflexos'],
+  },
+  sun: {
+    name: 'Dragão do Sol', cost: 250, dmg: 44, rate: 2.4, range: 7.2, area: .95, burn: 5,
+    text: 'Raio de luz que esquenta: cada golpe seguido no mesmo alvo fere mais. Ótimo contra chefes e contra quem vive no escuro.', tag: 'Esquenta o alvo',
+    tracks: ['Calor', 'Alcance', 'Multidão'],
+  },
 };
 // Combinações: golpe direto de um elemento em quem já sofre o outro. k = dano extra; near = respingo em até 4 vizinhos
 const COMBO_CD = 2.5, COMBOS = {
@@ -127,6 +141,8 @@ const COMBO_CD = 2.5, COMBOS = {
 Object.assign(COMBOS, {
   sino: { of: ['echo', 'ice'], name: 'Sino de gelo', k: .9, area: 1.7, near: .3, color: 0xe8f6ff, css: '#e8f6ff', snd: [['shatter', 1.2, 1.2]], text: 'O grito em quem está congelado estilhaça o gelo e fere os vizinhos.' },
   obsidiana: { of: ['magma', 'tide'], name: 'Obsidiana', k: .8, area: 1.6, near: .25, color: 0xb89aff, css: '#d4c4ff', snd: [['shatter', .8, 1.2], ['ignite', .7, .8]], text: 'Lava em quem está encharcado vira pedra preta e corta 80% mais fundo.' },
+  prisma: { of: ['sun', 'crystal'], name: 'Prisma', k: .9, area: 2, near: .35, color: 0xffd8ff, css: '#ffe0ff', snd: [['freeze', 1.1, 1.4], ['shatter', .8, 1.3]], text: 'A luz do Sol em quem está preso no cristal ou congelado se abre em cores e atinge os vizinhos.' },
+  arcoiris: { of: ['sun', 'tide'], name: 'Arco-íris', k: .8, area: 1.5, near: .25, color: 0xa8f0ff, css: '#d0f8ff', snd: [['ignite', .7, 1.3], ['freeze', .7, 1.6]], text: 'Sol em quem está encharcado fere 80% a mais e respinga nos vizinhos.' },
   coivara: { of: ['root', 'fire'], name: 'Coivara', k: .8, area: 1.8, near: .3, color: 0xffa040, css: '#ffc07a', snd: [['ignite', 1, .9]], text: 'Fogo em quem está agarrado pelas raízes queima a moita inteira e atinge os vizinhos.' },
   vidro: { of: ['sand', 'fire'], name: 'Vidro', k: .7, area: 1.6, near: .25, color: 0xfff0c0, css: '#fff0c8', snd: [['shatter', 1, 1.1], ['ignite', .6, 1.2]], text: 'Fogo em quem está cego de areia vira vidro e fere 70% a mais.' },
 });
@@ -163,6 +179,8 @@ const POWERS = {
   sand: { name: 'Tempestade de areia', text: 'Cega e fere a tropa toda, no chão e no ar. Os chefes também.' },
   echo: { name: 'Grito da montanha', text: 'Três ondas de som atravessam o mapa e ferem todos, sem ligar para armadura.' },
   magma: { name: 'Erupção', text: 'Lava jorra em vários pontos da estrada e queima por um bom tempo.' },
+  mirror: { name: 'Sala de espelhos', text: 'Cada dragão em campo ganha um reflexo, que dispara três vezes com o elemento dele.' },
+  sun: { name: 'Amanhecer', text: 'O sol nasce no meio da batalha: solta os dragões presos, cega e queima a tropa inteira.' },
   aurora: { name: 'Céu aceso', text: 'Solta todos os dragões e aumenta muito a força deles por 9 segundos.' },
 };
 const MODES = ['primeiro', 'mais forte', 'mais perto'];
@@ -172,7 +190,7 @@ const ENEMIES = {
   goblin:   { name: 'Goblin', hp: 40, speed: 2.4, armor: 0, gold: 4, imm: [], text: 'Fraco, mas rápido e em bando.' },
   soldier:  { name: 'Soldado', hp: 75, speed: 1.6, armor: 3, gold: 6, imm: [], weak: ['thunder'], text: 'A armadura reduz os golpes, mas atrai raios.' },
   shaman:   { name: 'Xamã goblin', hp: 85, speed: 1.6, armor: 0, gold: 10, imm: [], text: 'Cura os aliados próximos.' },
-  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], res: ['thunder'], weak: ['steel', 'aurora'], text: 'Sem carne para envenenar, e osso seco conduz mal: o raio faz só metade. Garras e luz o desmontam.' },
+  skeleton: { name: 'Esqueleto', hp: 65, speed: 1.9, armor: 0, gold: 7, imm: ['poison'], res: ['thunder'], weak: ['steel', 'aurora', 'sun'], text: 'Sem carne para envenenar, e osso seco conduz mal: o raio faz só metade. Garras e luz o desmontam.' },
   salaman:  { name: 'Cavaleiro Salamandra', hp: 105, speed: 1.5, armor: 3, gold: 9, imm: ['fire'], weak: ['thunder', 'tide'], text: 'Armadura forjada em lava, mas metal atrai raio, e água a racha.' },
   yeti:     { name: 'Yeti', hp: 130, speed: 1.5, armor: 0, gold: 9, imm: ['ice'], res: ['wind'], text: 'Nasceu na nevasca, e vento não o assusta.' },
   ogre:     { name: 'Ogro', hp: 330, speed: 1.05, armor: 2, gold: 20, imm: [], res: ['ice', 'wind'], text: 'Enorme. Gelo e vento fazem só metade.' },
