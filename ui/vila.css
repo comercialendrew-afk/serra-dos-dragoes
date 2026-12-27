@@ -47,3 +47,5 @@
 .limpo body>*:not(main),.limpo #view>*:not(canvas),.limpo #vila,.limpo #view>#floats{visibility:hidden!important}.limpo #limpod{visibility:visible!important}#limpod{position:fixed;left:50%;bottom:9%;translate:-50% 0;margin:0;padding:10px 18px;max-width:88vw;text-align:center;background:#1f3a30;color:#fff3d6;border-radius:8px;font-weight:700;z-index:99;pointer-events:none}
 #vila .abas.tres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#vila .abas.tres button{justify-content:center;text-align:center;padding-left:3px;padding-right:3px}:root:root #vila .ct.gd{display:block;padding:9px 14px 12px;min-height:0;text-align:left}.ct.gd b,.ct.gd small{display:block}
 .grava #vbar button{display:none!important}
+@media(min-width:641px) and (min-height:481px){.vnovo #vbar>.main{min-width:170px}}
+:root:root .vluta #vbar:empty{display:none}
