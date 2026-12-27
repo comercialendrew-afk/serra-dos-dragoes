@@ -37,9 +37,9 @@ const UI = {
     $('gold').textContent = S.gold; $('eggs').textContent = S.nest; $('stolen').textContent = [carried && `${carried} em fuga`, fallen && `${fallen} no chão`].filter(Boolean).join(', '); $('wave').textContent = S.endless ? S.wave : `${S.wave}/${waveTotal()}`;
     $('go').hidden = S.running || S.over; $('go').innerHTML = `${IC.horn}<span>Chamar onda ${S.wave + 1}</span>`; this.afford();
   },
-  lay() { const idle = !S.sel && !S.moving, k = idle + '|' + S.running; if (k === this.lk) return; this.lk = k; ROOT.classList.toggle('idle', idle); ROOT.classList.toggle('run', S.running); },
+  lay() { const idle = !S.sel && !S.moving, k = idle + '|' + S.running; if (k === this.lk) return; this.lk = k; ROOT.classList.toggle('idle', idle); ROOT.classList.toggle('run', S.running); if (sideOn.matches) resize(); },
   uncover() { // na tela cheia o painel flutua: sobe a câmera se ele cobrir a pedra escolhida
-    if (S.screen !== 'game') return; this.lay(); const h = $('dock').offsetHeight; ROOT.style.setProperty('--dk', h + 'px'); const p = S.sel; if (!p) return;
+    if (S.screen !== 'game') return; this.lay(); if (sideOn.matches) return; /* deitado, o painel fica ao lado e não cobre nada */ const h = $('dock').offsetHeight; ROOT.style.setProperty('--dk', h + 'px'); const p = S.sel; if (!p) return;
     for (let i = 0; i < 14; i++) { lookGame(); camera.updateMatrixWorld(); if (project(p.x, p.y, p.z).y < canvas.clientHeight - h - 24) return; cam.z += .8; }
   },
   // Botão sobre cada ovo caído, entre as ondas
@@ -132,7 +132,8 @@ $('diffs').onclick = e => { const b = e.target.closest('[data-diff]'); if (!b) r
 $('mapinfo').onclick = e => { if (e.target.closest('[data-c="crew"]')) crew(() => UI.cards()); };
 $('pback').onclick = () => go('home');
 // Tela cheia: painéis flutuantes em qualquer aparelho e, onde o navegador deixa, sem as barras dele
-const ROOT = document.documentElement;
+const ROOT = document.documentElement, sideOn = matchMedia('(max-height:480px) and (min-width:641px)'); // celular deitado: painéis na coluna da direita
+sideOn.addEventListener('change', () => { UI.lk = null; if (S.screen === 'game') UI.dock(); resize(); });
 function setFull(on, native = true) {
   store.full = on; persist(); UI.ctl(); UI.lay();
   if (native) try { if (on && !document.fullscreenElement) ROOT.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen()?.catch(() => {}); } catch (e) {}
