@@ -28,7 +28,7 @@ const VR = (() => {
     root: ['Raízes seguram uma defesa por instantes.', 'Agarra quem vem a pé.'], sand: ['Cega a defesa, que atira mais devagar.', 'Fere vários de uma vez.'],
     echo: ['O grito fere tudo em volta do alvo.', 'O eco atrasa quem ataca.'], magma: ['Corrói escudos e pega o que estiver colado.', 'Fere vários de uma vez.'], mirror: ['A luz salta de um alvo para outro.', 'O reflexo passa de um atacante ao outro.'], sun: ['Raio forte, ótimo contra o ninho.', 'Muito dano em um alvo só.'],
   };
-  const raio = v => 14.2 + (ninho(v).lv - 1) * .85, teste = () => RITMO.modo === 'teste', hora = () => (teste() ? RITMO.teste.hora : 3600) * 1000; // uma hora da vila, em ms
+  const raio = v => RITMO.terreno.comeco + (ninho(v).lv - 1) * RITMO.terreno.cresce, teste = () => RITMO.modo === 'teste', hora = () => (teste() ? RITMO.teste.hora : 3600) * 1000; // uma hora da vila, em ms
   const ninho = v => v.b.find(b => b.t === 'ninho'), conta = (v, t) => v.b.filter(b => b.t === t).length, limite = (v, t) => RITMO.limite[t][ninho(v).lv - 1], obras = v => v.b.filter(b => b.fim).length;
   const cinco = n => Math.max(5, Math.round(n * (teste() ? RITMO.teste.preco : 1) / 5) * 5), nivelK = v => Math.min(8, ninho(v).lv - 1);
   const preco = (v, t) => ritmoPreco(t === 'ninho' ? 'ninho' : 'obra', nivelK(v), t === 'ninho' ? 1 : RITMO.peso[t]);
@@ -75,16 +75,16 @@ const VR = (() => {
   const naoChoca = (v, sp, C) => !v.b.some(b => b.t === 'incub' && b.lv) ? 'Construa a Incubadora' : v.ovo ? 'Já há um ovo chocando' : v.dr.length >= RITMO.dragVagas[ninho(v).lv - 1] ? 'Melhore o ninho para ter mais dragões' : !v.tudo && !C.tem(sp) ? 'Liberte na campanha' : falta(v.esc, ovoPreco(v), 'escamas');
   const naoTreina = (v, d) => v.treino ? v.treino.id === d.id ? 'Treinando' : 'Outro dragão está treinando' : d.lv >= 15 ? 'Nível máximo' : d.lv >= RITMO.dragNivel[ninho(v).lv - 1] ? 'Melhore o ninho' : falta(v.esc, treinoPreco(d), 'escamas');
   function constroi(v, q, t, C) { // q: { t, x, z, k }
-    if (naoConstroi(v, q.t, q.k, C) || !cabe(v, q)) return null; v.ouro -= preco(v, q.t); const b = { id: v.prox++, t: q.t, lv: 1, x: q.x, z: q.z }; if (q.k) b.k = q.k;
+    if (naoConstroi(v, q.t, q.k, C) || !cabe(v, q)) return null; v.ouro -= preco(v, q.t); const b = { id: v.prox++, t: q.t, lv: 1, x: q.x, z: q.z }; if (q.k) b.k = q.k; if (B[q.t].pronto) b.p = preco(v, q.t);
     if (!B[q.t].pronto) { b.lv = 0; b.ini = t; b.fim = t + tempo(v, q.t) * 1000; } v.b.push(b); return b;
   }
   function melhora(v, b, t, C) { if (naoMelhora(v, b, C)) return false; v.ouro -= preco(v, b.t); b.ini = t; b.fim = t + tempo(v, b.t) * 1000; return true; }
   function move(v, b, x, z) { if (!cabe(v, { ...b, x, z }, b.id)) return false; b.x = x; b.z = z; return true; }
   function recolhe(v, b) { const n = Math.floor(b.s || 0); if (n < 1) return 0; b.s -= n; v[b.t === 'mina' ? 'esc' : 'ouro'] += n; return n; }
-  function retira(v, b) { if (!B[b.t].pronto) return false; v.ouro += Math.floor(preco(v, b.t) / 2); v.b = v.b.filter(q => q !== b); return true; }
+  function retira(v, b) { if (!B[b.t].pronto) return false; v.ouro += Math.floor(Math.min(b.p == null ? Infinity : b.p, preco(v, b.t)) / 2); v.b = v.b.filter(q => q !== b); return true; }
   function poe(v, b, id) { if (b.t !== 'guarda' || !b.lv) return false; const a = guarda(v, id); if (a === b) { b.d = null; return true; } if (a) a.d = null; b.d = id; return true; } // tocar de novo tira
   function choca(v, sp, t, C) { if (naoChoca(v, sp, C)) return false; v.esc -= ovoPreco(v); v.ovo = { sp, ini: t, fim: t + ovoTempo() * 1000 }; return true; }
   function treina(v, d, t) { if (naoTreina(v, d)) return false; v.esc -= treinoPreco(d); v.treino = { id: d.id, ini: t, fim: t + treinoTempo(d) * 1000 }; return true; }
-  return { B, DECO, CENA, LADO, raio, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
+  return { B, DECO, CENA, LADO, raio, hora, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
 })();
 if (typeof module !== 'undefined') module.exports = VR;

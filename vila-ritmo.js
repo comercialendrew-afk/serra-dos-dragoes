@@ -11,13 +11,15 @@ const RITMO = {
   varia: [.5, .75, 1, 1.25, 1.5], // as obras vão da metade a uma vez e meia da média
   construtores: 2,
   deposito: 8,                    // horas até encher
-  ataque: { rende: 2, cheios: 10, depois: .3 }, // cada vitória rende 2 horas de Tesouro; atacar é livre, e depois de 10 no dia o prêmio cai para 30%
+  terreno: { comeco: 15.5, cresce: 1.3 }, // raio do terreno no ninho 1 e quanto aumenta a cada nível do ninho
+  ataque: { rende: 2, cheios: 10, depois: .3, saque: .6, valor: { ninho: 2, tesouro: 3, mina: 2 } }, // saque: parte do prêmio que vem do que foi destruído (valor = peso de cada construção; o resto vem das estrelas). Cada vitória rende 2 horas de Tesouro; atacar é livre, e depois de 10 no dia o prêmio cai para 30%
   missao: { porDia: 3, guarda: 2, rende: 3 },   // três por dia, guardadas por até 2 dias; cada uma rende 3 horas de Tesouro
+  online: { novato: 24, escudo: [0, 4, 8, 12], revanche: 3, prazo: 25, guarda: 14 }, // horas de escudo de quem começa e por estrela sofrida; dias para a revanche; minutos para terminar um ataque; dias que o replay fica guardado
   // ---- construções (posição na lista = nível do ninho, 1 a 10) ----
   inicio: { ouro: 600, escamas: 60 },
   limite: {
     tesouro: [1, 1, 1, 2, 2, 2, 3, 3, 3, 3], mina: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3], incub: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], acamp: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], totem: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    torre: [3, 3, 4, 5, 6, 7, 8, 8, 9, 10], guarda: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6], balista: [0, 1, 2, 3, 4, 4, 5, 5, 6, 6], espinho: [2, 4, 6, 6, 8, 8, 10, 10, 12, 12], muro: [28, 44, 50, 56, 62, 68, 74, 80, 86, 90], enfeite: [8, 11, 14, 17, 20, 23, 26, 29, 32, 36],
+    torre: [3, 3, 4, 5, 6, 7, 8, 8, 9, 10], guarda: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6], balista: [0, 1, 2, 3, 4, 4, 5, 5, 6, 6], espinho: [2, 4, 6, 6, 8, 8, 10, 10, 12, 12], muro: [32, 52, 60, 68, 76, 84, 92, 100, 108, 116], enfeite: [8, 11, 14, 17, 20, 23, 26, 29, 32, 36],
   },
   peso: { tesouro: 1, mina: 1, incub: 1.25, acamp: 1, totem: 1.5, torre: .75, guarda: .75, balista: 1.25, espinho: .2, muro: .05, enfeite: .3 }, // multiplica o tempo e o preço médios da obra
   fases: [0, 0, 1, 3, 6, 9, 12, 15, 18, 21],  // fases da campanha que cada nível do ninho pede

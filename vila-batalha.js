@@ -105,8 +105,8 @@ const VB = (() => {
     const r = placar(s), tem = s.time.some(a => a.up) || s.pe.some(a => a.up) || s.reforco.goblin + s.reforco.gking > 0; if (s.resta <= 0 || !tem || r.pct >= 100) { s.fim = true; s.ev.push({ k: 'fim' }); }
   }
   const desiste = s => { if (s.fim) return; s.ordens.push({ t: s.tick, k: 'desiste' }); s.fim = true; s.ev.push({ k: 'fim' }); };
-  // Estrelas: 40% destruído, ninho derrubado, tudo destruído
-  function placar(s) { let hp = 0, ninho = false; for (const b of s.b) { if (conta(b.t) && b.up) hp += b.hp; if (b.t === 'ninho' && !b.up) ninho = true; } const pct = Math.min(100, Math.floor((1 - hp / s.total) * 100 + 1e-6)); return { pct, ninho, estrelas: (pct >= 40 ? 1 : 0) + (ninho ? 1 : 0) + (pct >= 100 ? 1 : 0) }; }
+  // Estrelas: 50% destruído, ninho derrubado, tudo destruído. saque: de 0 a 1, quanto do ouro da vila já foi tomado
+  function placar(s) { let hp = 0, ninho = false, sq = 0, st = 0; const W = RITMO.ataque.valor; for (const b of s.b) { if (conta(b.t) && b.up) hp += b.hp; if (b.t === 'ninho' && !b.up) ninho = true; if (W[b.t]) { st += W[b.t]; sq += W[b.t] * (1 - (b.up ? b.hp : 0) / b.max); } } const pct = Math.min(100, Math.floor((1 - hp / s.total) * 100 + 1e-6)); return { pct, ninho, saque: Math.floor(sq / st * 100 + 1e-6) / 100, estrelas: (pct >= 50 ? 1 : 0) + (ninho ? 1 : 0) + (pct >= 100 ? 1 : 0) }; }
 
   // Robô que ataca (na etapa 4, ataca a vila do jogador). jeito 0: novato, só manda atacar; 1: escolhe o lado fraco, derruba as defesas e usa os poderes
   function robo(s, jeito = 1) {
@@ -122,10 +122,10 @@ const VB = (() => {
   const repete = (o, ordens) => { const s = nova(o); let i = 0; while (!s.fim) { while (i < ordens.length && ordens[i].t <= s.tick) { const { t, ...q } = ordens[i++]; q.k === 'desiste' ? desiste(s) : ordem(s, q); } passo(s); s.ev.length = 0; } return s; };
 
   // ---------- vilas de robôs (dados de teste): disposição sorteada com semente fixa, então é sempre a mesma ----------
-  const cache = {};
+  const cache = {}, RIVALCRESCE = 1; // o miolo da vila de robô cresce menos do que o terreno, para as defesas continuarem se ajudando
   function vilaRobo(semente, n, cena, id = semente + '-' + n) {
     if (cache[id]) return cache[id]; const r = { n: semente * 7919 }, R = () => sorte(r), v = { v: 1, robo: true, cena, b: [{ id: 1, t: 'ninho', lv: n, x: 0, z: 0 }], dr: [] }, sp = Object.keys(D); let i = 2;
-    const lim = t => RITMO.limite[t][n - 1], m = Math.floor((VR.raio(v) - 1.7) / 1.5) - (n < 4 ? 1 : 0), c1 = Math.round(m * .45);
+    const lim = t => RITMO.limite[t][n - 1], m = Math.floor((14.2 + (n - 1) * RIVALCRESCE - 1.7) / 1.5) - (n < 4 ? 1 : 0), c1 = Math.round(m * .45);
     if (n > 1) for (let x = -m; x <= m; x++) for (let z = -m; z <= m; z++) { const a = Math.abs(x), c = Math.abs(z), na = a === m && c <= c1 || c === m && a <= c1 || a + c === m + c1 && a >= c1 && c >= c1; if (na && !(x < 0 && Math.abs(z * 1.5 + x * .66) < 2.4) && VR.conta(v, 'muro') < lim('muro')) { const b = { id: i, t: 'muro', lv: 1, x: x * 1.5, z: z * 1.5 }; if (VR.cabe(v, b)) { v.b.push(b); i++; } } }
     const poe = (t, r0, r1, x = {}) => { for (let k = 0; k < 220; k++) { const X = VR.prende(t, (R() * 2 - 1) * r1), Z = VR.prende(t, (R() * 2 - 1) * r1), d = Math.sqrt(X * X + Z * Z); if (d < r0 || d > r1 || X < -3 && Math.abs(Z + X * .44) < 1.8) continue; const b = { id: i, t, lv: Math.max(1, n - (R() < .4 ? 1 : 0)), x: X, z: Z, ...x }; if (VR.cabe(v, b) && v.b.every(o => o.t === 'muro' || dist(o, b) > VR.B[o.t].r + VR.B[t].r + .5)) { v.b.push(b); i++; return b; } } };
     const q = m * 1.5, k = n < 3 ? 1 : .85; if (lim('totem')) poe('totem', 3, 5.5); const ng = n < 2 ? 0 : Math.round(lim('guarda') * k), nt = n < 2 ? 2 : Math.round(lim('torre') * k);
@@ -139,9 +139,9 @@ const VB = (() => {
 
   // ---------- do lado do jogador ----------
   const livres = v => v.dr.filter(d => !VR.guarda(v, d.id)), aliados = (v, rei) => { const a = v.b.find(b => b.t === 'acamp' && b.lv); return a ? { goblin: 3 + Math.ceil(a.lv / 2), gking: rei ? 1 : 0, lv: a.lv } : { goblin: 0, gking: 0, lv: 1 }; };
-  // Prêmio: horas de Tesouro do ninho de quem ataca. Uma estrela paga 60%, duas 80%, três tudo; rival bem mais fraco paga menos. dia: número do dia de hoje
-  const premio = (v, n, est, dia) => { const A = RITMO.ataque, k = VR.ninho(v).lv, hoje = v.atq && v.atq.dia === dia ? v.atq.n : 0, cheio = hoje < A.cheios; return est ? { ouro: Math.round(A.rende * RITMO.hora[k - 1] * [0, .6, .8, 1][est] * (n < k - 1 ? .5 : 1) * (cheio ? 1 : A.depois) / 5) * 5, cheio } : { ouro: 0, cheio }; };
-  function ganha(v, r, est, dia) { const p = premio(v, r.n, est, dia); if (!v.atq || v.atq.dia !== dia) v.atq = { dia, n: 0 }; if (!est) return p; v.atq.n++; v.ouro += p.ouro; v.est = v.est || {}; p.recorde = est > (v.est[r.id] || 0); if (p.recorde) v.est[r.id] = est; return p; }
+  // Prêmio: horas de Tesouro do ninho de quem ataca. p = placar: parte vem do saque, mesmo sem estrela, e parte das estrelas; rival bem mais fraco paga menos. dia: número do dia de hoje
+  const premio = (v, n, p, dia) => { const A = RITMO.ataque, k = VR.ninho(v).lv, hoje = v.atq && v.atq.dia === dia ? v.atq.n : 0, cheio = hoje < A.cheios; return { ouro: Math.round(A.rende * RITMO.hora[k - 1] * (A.saque * p.saque + (1 - A.saque) * p.estrelas / 3) * (n < k - 1 ? .5 : 1) * (cheio ? 1 : A.depois) / 5) * 5, cheio }; };
+  function ganha(v, r, pl, dia) { const p = premio(v, r.n, pl, dia), est = pl.estrelas; if (!v.atq || v.atq.dia !== dia) v.atq = { dia, n: 0 }; if (!p.ouro) return p; v.atq.n++; v.ouro += p.ouro; if (!est) return p; v.est = v.est || {}; p.recorde = est > (v.est[r.id] || 0); if (p.recorde) v.est[r.id] = est; return p; }
   // Defesa: um rival de treino ataca a vila do jogador. grau 0 mais fraco, 1 parecido, 2 mais forte. Não mexe no ouro nem nas construções
   const GRAU = [['Ataque leve', -3, 0, .5, .35, .85], ['Ataque parecido', -1, 1, 1, .42, 1], ['Ataque pesado', 1, 1, 1.5, .55, 1.05]];
   function invasor(v, grau, semente) { const n = VR.ninho(v).lv, r = { n: semente | 0 }, L = Object.keys(D).slice(0, Math.min(11, 3 + n)), lv = Math.max(1, RITMO.dragNivel[n - 1] + GRAU[grau][1] - (n < 2 ? 1 : 0)), time = []; while (time.length < (n < 2 && grau < 2 ? 2 : 3)) time.push({ sp: L.splice(Math.floor(sorte(r) * L.length), 1)[0], lv }); return { time, pe: { goblin: n < 2 ? 0 : 1 + grau + Math.ceil(n / 2), gking: grau > 1 && n > 2 ? 1 : 0 }, peLv: Math.max(1, n + grau - 1), semente: semente | 0, forca: Math.round((GRAU[grau][4] + (GRAU[grau][5] - GRAU[grau][4]) * (n - 1) / 9) * 100) / 100, jeito: GRAU[grau][2] }; }
