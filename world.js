@@ -41,7 +41,7 @@ function buildWorld(map) {
 
   const pools = [];
   for (let k = 0; k < 900 && pools.length < 7; k++) {
-    const x = R() * 46 - 23, z = R() * 30 - 14, r = 1.3 + R() * 1.8;
+    const x = map.vila ? R() * 76 - 38 : R() * 46 - 23, z = map.vila ? R() * 50 - 34 : R() * 30 - 14, r = 1.3 + R() * 1.8;
     if (!(map.vila && Math.hypot(x, z) < map.vila + r + 3) && !inCave(x, z, r) && dist(x, z) > r + 1.9 && perches.every(p => Math.hypot(p.x - x, p.z - z) > r + 1.8) && pools.every(p => Math.hypot(p.x - x, p.z - z) > r + p.r + .5)) pools.push({ x, z, r });
   }
   const height = (x, z) => {
@@ -181,8 +181,8 @@ function buildWorld(map) {
   const scatter = (g, count, minD, s0, s1, mat) => {
     const im = new THREE.InstancedMesh(g, mat, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
     for (let t = 0; t < count * 12 && k < count; t++) {
-      const x = R() * 72 - 38, z = R() * 50 - 28, y = height(x, z);
-      if (map.vila && (Math.hypot(x, z) < map.vila + (s1 > .8 ? 1.8 : -.4) || s1 > .8 && z > 9 && Math.abs(x) < 17)) continue; // vila: terreiro limpo e nada alto na frente da câmera
+      const x = map.vila ? R() * 96 - 48 : R() * 72 - 38, z = map.vila ? R() * 74 - 44 : R() * 50 - 28, y = height(x, z);
+      if (map.vila && (Math.hypot(x, z) < map.vila + (s1 > .8 ? 1.8 : -.4) || s1 > .8 && z > map.vila * .66 && Math.abs(x) < map.vila * 1.25)) continue; // vila: terreiro limpo e nada alto na frente da câmera
       if (s1 > .8 && x > nest.x - 6.5 && x < nest.x + 9 && z > nest.z - 2.5 && z < nest.z + 15) continue; // deixa o ninho à vista
       if (y > 7.5 || map.flat && s1 > .8 && Math.hypot((x - nest.x) * .75, z - nest.z - 4) < 10 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < (s1 > .8 ? 2.5 : 1.9) || (s1 > .8 && Math.abs(p.x - x) < 1.9 && z > p.z && z - p.z < 4.6)) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
       const s = s0 + R() * (s1 - s0); q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, y - .05, z), q, V(s, s * (.85 + R() * .4), s)));

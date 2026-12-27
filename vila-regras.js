@@ -11,14 +11,14 @@ const VR = (() => {
     acamp: { nome: 'Acampamento', r: 1.5, txt: 'Casa dos aliados que lutam com os seus dragões.' },
     torre: { nome: 'Torre', r: .95, alcance: 6.2, txt: 'Atira em quem voa e em quem vem a pé.' },
     guarda: { nome: 'Rochedo de guarda', r: 1.25, alcance: 7, txt: 'Um dragão fica aqui e defende a vila.' },
-    totem: { nome: 'Totem do escudo', r: 1, txt: 'Enquanto estiver de pé, o ninho recebe só 30% do dano.' },
+    totem: { nome: 'Runa do escudo', r: 1, txt: 'Enquanto estiver de pé, o ninho recebe só 30% do dano.' },
     balista: { nome: 'Balista', r: .95, alcance: 9.5, txt: 'Alcança longe e fere muito, mas só acerta quem voa.' },
     espinho: { nome: 'Espinhos', r: .7, pronto: true, txt: 'Armadilha que fere quem passa a pé.' },
     muro: { nome: 'Muralha', r: .7, pronto: true, passo: 1.5, txt: 'Segura quem vem a pé. Fica mais forte junto com o ninho.' },
     enfeite: { nome: 'Enfeite', r: .7, pronto: true, txt: 'Só para deixar a vila do seu jeito.' },
   };
   // região que precisa estar vencida (0 a 7); -1 = livre. fase: basta vencer aquela fase
-  const DECO = { bandeira: ['Estandarte', -1], lanterna: ['Lanterna', -1], trofeu: ['Troféu do Rei Goblin', 0], gelo: ['Cristal de gelo', 1], cogumelo: ['Cogumelo gigante', 2], braseiro: ['Braseiro de lava', 3], rainha: ['Estátua da Rainha', 4], runa: ['Pedra rúnica', 5], geodo: ['Geodo', 6], costela: ['Ossada antiga', 7] };
+  const DECO = { bandeira: ['Estandarte', -1], lanterna: ['Lanterna', -1], drakkar: ['Drakkar', -1], fogueira: ['Fogueira', -1], banquete: ['Mesa do banquete', -1], barris: ['Barris de hidromel', -1], armas: ['Lanças e escudos', -1], bigorna: ['Bigorna do ferreiro', -1], poco: ['Poço', -1], flores: ['Canteiro de flores', -1], arvore: ['Árvore sagrada', -1], trofeu: ['Troféu do Rei Goblin', 0], gelo: ['Cristal de gelo', 1], cogumelo: ['Cogumelo gigante', 2], braseiro: ['Braseiro de lava', 3], rainha: ['Estátua da Rainha', 4], runa: ['Pedra rúnica', 5], geodo: ['Geodo', 6], costela: ['Ossada antiga', 7] };
   const CENA = ['serra', 'pico', 'pantano', 'cratera', 'fortaleza', 'cume', 'gruta', 'covil']; // a região k libera o cenário k; a serra é a do começo
   const LADO = { // o mesmo dragão age diferente no ataque e na defesa
     fire: ['Queima o alvo e o que estiver colado nele.', 'Chamas em quem chega perto.'], poison: ['Corrói escudos.', 'Fere vários de uma vez.'], ice: ['Congela as defesas por instantes.', 'Deixa os atacantes lentos.'],
@@ -26,7 +26,7 @@ const VR = (() => {
     wind: ['A rajada atrasa os tiros das torres.', 'Empurra os atacantes para longe.'], tide: ['A onda atinge tudo o que estiver em linha.', 'Encharca e atrasa quem vem a pé.'], steel: ['Arrebenta muralhas e torres de perto.', 'Aguenta muito mais dano.'],
     crystal: ['Prende uma defesa em cristais.', 'Prende um atacante por instantes.'], aurora: ['Fortalece e cura os dragões ao lado.', 'Protege as construções em volta.'],
   };
-  const R = 12.4, teste = () => RITMO.modo === 'teste', hora = () => (teste() ? RITMO.teste.hora : 3600) * 1000; // uma hora da vila, em ms
+  const raio = v => 14.2 + (ninho(v).lv - 1) * .85, teste = () => RITMO.modo === 'teste', hora = () => (teste() ? RITMO.teste.hora : 3600) * 1000; // uma hora da vila, em ms
   const ninho = v => v.b.find(b => b.t === 'ninho'), conta = (v, t) => v.b.filter(b => b.t === t).length, limite = (v, t) => RITMO.limite[t][ninho(v).lv - 1], obras = v => v.b.filter(b => b.fim).length;
   const cinco = n => Math.max(5, Math.round(n * (teste() ? RITMO.teste.preco : 1) / 5) * 5), nivelK = v => Math.min(8, ninho(v).lv - 1);
   const preco = (v, t) => ritmoPreco(t === 'ninho' ? 'ninho' : 'obra', nivelK(v), t === 'ninho' ? 1 : RITMO.peso[t]);
@@ -36,7 +36,7 @@ const VR = (() => {
   const ovoPreco = v => cinco(RITMO.ovo.preco(v.dr.length)), ovoTempo = () => teste() ? RITMO.teste.ovo : RITMO.ovo.horas * 3600, treinoPreco = d => cinco(RITMO.treino.preco(d.lv)), treinoTempo = d => teste() ? RITMO.teste.treino(d.lv) : RITMO.treino.horas[d.lv - 1] * 3600;
   const guarda = (v, id) => v.b.find(b => b.d === id), forma = lv => Math.min(4, Math.floor((lv - 1) / 3));
   const dist = (a, b) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)), passo = t => B[t].passo || .75, prende = (t, n) => Math.round(n / passo(t)) * passo(t);
-  const cabe = (v, q, fora) => { const r = B[q.t].r; return Math.sqrt(q.x * q.x + q.z * q.z) + r <= R + .9 && v.b.every(o => o.id === fora || dist(o, q) >= r + B[o.t].r - .12); };
+  const cabe = (v, q, fora) => { const r = B[q.t].r; return Math.sqrt(q.x * q.x + q.z * q.z) + r <= raio(v) && v.b.every(o => o.id === fora || dist(o, q) >= r + B[o.t].r - .12); };
 
   function nova(t) {
     const v = { v: 1, ouro: RITMO.inicio.ouro, esc: RITMO.inicio.escamas, cena: 'serra', tudo: false, t, prox: 100, feitas: 0, viu: {}, dr: [{ id: 1, sp: 'fire', lv: 2 }, { id: 2, sp: 'ice', lv: 1 }, { id: 3, sp: 'poison', lv: 1 }], ovo: null, treino: null, b: [] };
@@ -83,6 +83,6 @@ const VR = (() => {
   function poe(v, b, id) { if (b.t !== 'guarda' || !b.lv) return false; const a = guarda(v, id); if (a === b) { b.d = null; return true; } if (a) a.d = null; b.d = id; return true; } // tocar de novo tira
   function choca(v, sp, t, C) { if (naoChoca(v, sp, C)) return false; v.esc -= ovoPreco(v); v.ovo = { sp, ini: t, fim: t + ovoTempo() * 1000 }; return true; }
   function treina(v, d, t) { if (naoTreina(v, d)) return false; v.esc -= treinoPreco(d); v.treino = { id: d.id, ini: t, fim: t + treinoTempo(d) * 1000 }; return true; }
-  return { B, DECO, CENA, LADO, R, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
+  return { B, DECO, CENA, LADO, raio, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
 })();
 if (typeof module !== 'undefined') module.exports = VR;

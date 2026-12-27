@@ -17,7 +17,7 @@ const RITMO = {
   inicio: { ouro: 600, escamas: 60 },
   limite: {
     tesouro: [1, 1, 1, 2, 2, 2, 3, 3, 3, 3], mina: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3], incub: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], acamp: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], totem: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    torre: [3, 3, 4, 5, 6, 7, 8, 8, 9, 10], guarda: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6], balista: [0, 1, 2, 3, 4, 4, 5, 5, 6, 6], espinho: [2, 4, 6, 6, 8, 8, 10, 10, 12, 12], muro: [28, 44, 50, 56, 62, 68, 74, 80, 86, 90], enfeite: [4, 6, 8, 10, 12, 14, 16, 18, 20, 24],
+    torre: [3, 3, 4, 5, 6, 7, 8, 8, 9, 10], guarda: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6], balista: [0, 1, 2, 3, 4, 4, 5, 5, 6, 6], espinho: [2, 4, 6, 6, 8, 8, 10, 10, 12, 12], muro: [28, 44, 50, 56, 62, 68, 74, 80, 86, 90], enfeite: [8, 11, 14, 17, 20, 23, 26, 29, 32, 36],
   },
   peso: { tesouro: 1, mina: 1, incub: 1.25, acamp: 1, totem: 1.5, torre: .75, guarda: .75, balista: 1.25, espinho: .2, muro: .05, enfeite: .3 }, // multiplica o tempo e o preço médios da obra
   fases: [0, 0, 1, 3, 6, 9, 12, 15, 18, 21],  // fases da campanha que cada nível do ninho pede

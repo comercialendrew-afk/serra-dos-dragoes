@@ -523,7 +523,7 @@ const cam = { x: 0, z: 0, dist: 40, yaw: 0, pitch: .95, base: 0, yaw0: 0 };
 function resetCamera() {
   const a = camera.aspect, tall = a < .95, t = 2 * Math.tan(20 * Math.PI / 180), w = tall ? 28 : 45, h = tall ? 43 : 25;
   cam.yaw = cam.yaw0 = tall ? Math.PI / 2 : 0; cam.pitch = tall ? .98 : .92;
-  cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5; cam.home = null; cam.free = false; if (tall && world && S.screen === 'game') fitTall(); else if (sideOn.matches) cam.home = { x: cam.x, z: cam.z };
+  cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5; cam.home = null; cam.free = false; if (tall && world && S.screen === 'game') fitTall(); else cam.home = { x: cam.x, z: cam.z };
 }
 function placeCamera(now) {
   if (S.tale) return taleCamera(); if (S.fest) return festCamera(now);
