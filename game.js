@@ -47,7 +47,7 @@ function clearUnits() {
   for (const c of S.coins) scene.remove(c.m); S.coins = [];
   for (const p of S.pools) scene.remove(p.mesh);
   if (hero) { dropModel(hero.root); hero = null; }
-  clearFx(); clearDead(); clearTale(); clearFest(); setQueen(null); clearSpikes(); clearHero(); clearMates();
+  clearFx(); clearDead(); clearTale(); clearFest(); setQueen(null); clearSpikes(); clearHero(); clearMates(); clearVila();
   S.foes = []; S.dragons = []; S.shots = []; S.pools = []; S.queue = []; S.sel = null; S.moving = null; clearGround(); FX.clear();
 }
 function showMenu(map) {
@@ -523,7 +523,7 @@ const cam = { x: 0, z: 0, dist: 40, yaw: 0, pitch: .95, base: 0, yaw0: 0 };
 function resetCamera() {
   const a = camera.aspect, tall = a < .95, t = 2 * Math.tan(20 * Math.PI / 180), w = tall ? 28 : 45, h = tall ? 43 : 25;
   cam.yaw = cam.yaw0 = tall ? Math.PI / 2 : 0; cam.pitch = tall ? .98 : .92;
-  cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5; cam.home = null; cam.free = false; if (tall && world && S.screen === 'game') fitTall();
+  cam.base = cam.dist = Math.max(w / (t * a), h * Math.sin(cam.pitch) / t + 4); cam.x = tall ? 1.5 : -.5; cam.z = tall ? 0 : .5; cam.home = null; cam.free = false; if (tall && world && S.screen === 'game') fitTall(); else if (sideOn.matches) cam.home = { x: cam.x, z: cam.z };
 }
 function placeCamera(now) {
   if (S.tale) return taleCamera(); if (S.fest) return festCamera(now);
@@ -540,18 +540,19 @@ function lookGame() {
 }
 function pan(dx, dy) { const k = cam.dist * .73 / canvas.clientHeight, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.x -= (dx * c + dy * s * 1.2) * k; cam.z -= (-dx * s + dy * c * 1.2) * k; }
 const ptr = new Map(); let moved = 0, pinch = null;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 1) moved = 0; pinch = null; });
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 1) moved = 0; pinch = null; if (S.screen === 'vila') Vila.down(e); });
 canvas.addEventListener('pointermove', e => {
-  const p = ptr.get(e.pointerId); if (!p || S.screen !== 'game' || S.cine) return;
+  const p = ptr.get(e.pointerId); if (!p || (S.screen !== 'game' && S.screen !== 'vila') || S.cine) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  if (S.screen === 'vila' && ptr.size === 1 && Vila.drag(e)) return;
   if (ptr.size === 2) {
     const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), g = Math.atan2(b.y - a.y, b.x - a.x);
     if (pinch) { cam.dist *= pinch.d / d; cam.yaw += wrap(g - pinch.g); } pinch = { d, g }; moved = 99; cam.free = true;
   } else if (moved > 8) { cam.free = true; if (e.buttons === 2) cam.yaw -= dx * .005; else pan(dx, dy); }
 });
-const release = e => { if (!ptr.delete(e.pointerId)) return; pinch = null; if (e.type === 'pointerup' && moved <= 8 && S.screen === 'game') tap(e); };
+const release = e => { if (!ptr.delete(e.pointerId)) return; pinch = null; if (e.type === 'pointerup' && moved <= 8) { if (S.screen === 'game') tap(e); else if (S.screen === 'vila') Vila.tap(e); } if (S.screen === 'vila') Vila.up(); };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('wheel', e => { e.preventDefault(); if (S.screen === 'game') { cam.free = true; cam.dist *= Math.exp(e.deltaY * .001); } }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (S.screen === 'game' || S.screen === 'vila') { cam.free = true; cam.dist *= Math.exp(e.deltaY * .001); } }, { passive: false });
 const scr = V(0, 0, 0);
 function project(x, y, z) { scr.set(x, y, z).project(camera); return { x: (scr.x + 1) / 2 * canvas.clientWidth, y: (1 - scr.y) / 2 * canvas.clientHeight }; }
 function perchAt(e) {
@@ -570,8 +571,8 @@ function resize() {
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight; if (!w || !h) return;
   const pr = Math.min(devicePixelRatio || 1, [1, 1.3, 2][Gfx.level]), tall = camera.aspect < .95, keep = { ...cam };
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); if (Gfx.level) Post.size(Math.round(w * pr), Math.round(h * pr)); camera.aspect = w / h; camera.updateProjectionMatrix(); FX.scale(h * pr / (2 * Math.tan(20 * Math.PI / 180)));
-  if (S.screen !== 'game') return; resetCamera();
-  if (tall === (camera.aspect < .95) && keep.base) { const z = keep.dist / keep.base; cam.dist = cam.base * z; cam.yaw = keep.yaw; if (z < .97) { cam.x = keep.x; cam.z = keep.z; } }
+  if (S.screen === 'vila') return Vila.enquadra(tall === (camera.aspect < .95)); if (S.screen !== 'game') return; resetCamera();
+  if (tall === (camera.aspect < .95) && keep.base) { const z = keep.dist / keep.base; cam.dist = cam.base * z; cam.yaw = keep.yaw; cam.free = keep.free; if (z < .97 || S.running) { cam.x = keep.x; cam.z = keep.z; } } // a barra do navegador que aparece ou some não pode mexer na câmera
 }
 
 function draw() { Post.fine = Gfx.level === 2; if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
@@ -601,5 +602,6 @@ function frame(t) {
   if (S.screen === 'game') for (const p of world.perches) if (!p.dragon) { p.ring.visible = !S.cine; const on = p === sel; const w = calm ? .5 : .5 + .5 * Math.sin(now * (S.moving ? 6 : 3) + p.x), t = S.running && !S.moving ? .55 : 1; p.ring.scale.setScalar(on ? 1.07 : 1 + w * .025); p.ring.material.color.set(on ? 0xffffff : 0x4ff0d4).multiplyScalar(on ? 1.5 : 1 + w * .7); p.glow.material.opacity = (on ? .5 : .05 + w * .1) * t; const k = .058 * (on ? 1.25 : 1) * (S.moving ? 1.15 : 1); p.mark.scale.set(k, k, 1); p.mark.position.y = .95 + (calm ? 0 : Math.sin(now * 2.4 + p.x) * .09); p.mark.material.opacity = t; }
   const rr = sel && (S.moving ? S.moving.st.range : sel.dragon ? !sel.dragon.fly && sel.dragon.st.range : UI.hoverRange); rangeRing.visible = rangeFill.visible = !!rr;
   if (rr) for (const m of [rangeRing, rangeFill]) { m.position.set(sel.x, .6, sel.z); m.scale.setScalar(rr); }
+  if (S.screen === 'vila') Vila.frame(real, now);
   U.time.value = now; sky.position.copy(camera.position); UI.frame(real); Tut.tick(real); Snd.frame(real); if (Gfx.level && !S.paused) drift(real); if (S.view !== 'camp' || S.screen !== 'menu') draw();
 }

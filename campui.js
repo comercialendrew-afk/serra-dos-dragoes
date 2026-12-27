@@ -16,12 +16,12 @@ function go(view) { // home, camp, sanct, free
 function home() {
   const n = Camp.next(), f = PHASES[n], any = Camp.won(0), r = store.run, rn = r && (r.f != null ? PHASES[r.f].name : (MAPS.find(m => m.id === r.map) || {}).name);
   const card = (h, ic, t, s, dot) => `<button data-h="${h}">${IC[ic]}<span><b>${t}</b><small>${s}</small></span>${dot ? '<i class="dot" title="Há um ovo para chocar"></i>' : ''}</button>`;
-  $('homebar').innerHTML = `<div class="hl"><button class="main big" data-h="camp">${IC.play}<span><b>${any ? 'Continuar campanha' : 'Começar campanha'}</b><small>${Camp.data.seen.end ? 'Concluída. Faltam estrelas?' : `Fase ${n + 1}: ${f.name}`}</small></span></button>${rn ? card('resume', 'restart', 'Voltar à partida', `${rn}, onda ${r.wave + 1}`) : ''}</div><div class="hr">${card('sanct', 'nest', 'Santuário', `${Camp.saved()} ovos salvos`, Camp.data.eggs.length)}${card('gal', 'dragon', 'Dragões', `${TYPES.filter(Camp.has).length} de ${TYPES.length} espécies`)}${dayOpen() ? card('day', 'scroll', 'Desafio do dia', dayDone() ? 'Vencido hoje' : 'Vale escamas', !dayDone()) : ''}${card('free', 'free', 'Modo livre', '4 mapas, 12 ondas')}${card('opt', 'menu', 'Opções', 'Som, guia e mais')}</div>`;
+  $('homebar').innerHTML = `<div class="hl"><button class="main big" data-h="camp">${IC.play}<span><b>${any ? 'Continuar campanha' : 'Começar campanha'}</b><small>${Camp.data.seen.end ? 'Concluída. Faltam estrelas?' : `Fase ${n + 1}: ${f.name}`}</small></span></button>${rn ? card('resume', 'restart', 'Voltar à partida', `${rn}, onda ${r.wave + 1}`) : ''}${card('vila', 'vila', 'Sua vila', 'Construa do seu jeito')}</div><div class="hr">${card('sanct', 'nest', 'Santuário', `${Camp.saved()} ovos salvos`, Camp.data.eggs.length)}${card('gal', 'dragon', 'Dragões', `${TYPES.filter(Camp.has).length} de ${TYPES.length} espécies`)}${dayOpen() ? card('day', 'scroll', 'Desafio do dia', dayDone() ? 'Vencido hoje' : 'Vale escamas', !dayDone()) : ''}${card('free', 'free', 'Modo livre', '4 mapas, 12 ondas')}${card('opt', 'menu', 'Opções', 'Som, guia e mais')}</div>`;
 }
 $('homebar').onclick = e => {
   const h = e.target.closest('[data-h]')?.dataset.h; if (!h) return;
   if (h === 'camp') { if (!Camp.data.seen.intro) return story('intro', () => go('camp')); S.pick = null; go('camp'); }
-  else if (h === 'resume') resumeRun(); else if (h === 'gal') { document.body.dataset.v = 'gal'; gallery('fire', 0); } else if (h === 'opt') openOptions(); else if (h === 'day') dayDialog(); else go(h);
+  else if (h === 'resume') resumeRun(); else if (h === 'gal') { document.body.dataset.v = 'gal'; gallery('fire', 0); } else if (h === 'opt') openOptions(); else if (h === 'day') dayDialog(); else if (h === 'vila') Vila.abre(); else go(h);
 };
 function resumeRun() { const r = store.run; if (!r) return; const f = r.f != null ? r.dy ? dayPhase(r.dy) : PHASES[r.f] : null, m = f ? phaseMap(f) : MAPS.find(x => x.id === r.map); if (m) UI.play(m, r, f); }
 

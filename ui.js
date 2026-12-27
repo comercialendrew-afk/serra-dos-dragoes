@@ -13,7 +13,7 @@ const fmt = v => v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))
 // Ícones dos botões
 const IC = Object.fromEntries(Object.entries({
   play: '<path d="M7 4.5v15l13-7.500z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M14.500 5l-7 7 7 7"/>', restart: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 3.500V8h-4.500"/>',
-  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  cam: '<path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', guide: '<path d="M12 6.500C10 5 7 4.800 4 5.500v13c3-.7 6-.5 8 1 2-1.500 5-1.700 8-1v-13c-3-.7-6-.5-8 1zM12 6.500v13"/>', gfx: '<path d="M3 18l6-9 4 5.500 2.500-3L21 18z" fill="currentColor"/><circle cx="17" cy="6.500" r="2"/>', exit: '<path d="M13 4H6v16h7M10.500 12H21M17.500 8.500L21 12l-3.500 3.500"/>',
   move: '<path d="M12 14C9 7 5 5 2 5c1.500 5 4.500 8 8 9M12 14c3-7 7-9 10-9-1.500 5-4.500 8-8 9M12 11v9"/>', aim: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>', coin: '<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M9.500 10h3.700a1.700 1.700 0 0 1 0 4H9.500"/>', horn: '<path d="M4 10c6 0 11-2 15-6v16c-4-4-9-6-15-6zM7 14l1.500 5h3L10 14.500" fill="currentColor"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', nest: '<path d="M3 13c1 5 4 7 9 7s8-2 9-7z" fill="currentColor"/><path d="M8.500 12.500c-1-4 .5-8 3.500-8s4.500 4 3.500 8"/>', dragon: '<path d="M3 18c4 1 6-1 7-4 1-4 3-7 7-8l-1-3 5 4-.500 5-4-.5c-1 5-5 9-10 9" fill="currentColor"/>', free: '<path d="M4 19V5h12l-2.500 4L16 13H4"/>', trash: '<path d="M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13"/>', scroll: '<path d="M7 4h11v13a3 3 0 0 1-3 3H6a2 2 0 0 0 2-2V6a2 2 0 1 0-4 0v2h4M11 9h4M11 13h4"/>',
@@ -114,7 +114,7 @@ const UI = {
     $('mapinfo').innerHTML = `<p>${m.text} ${modText(m)}</p>${crewRow()}`;
     $('diffs').innerHTML = DIFFS.map((d, i) => `<button data-diff="${i}" aria-pressed="${i === store.diff}">${d.name}</button>`).join(''); $('difftext').textContent = DIFFS[store.diff].text;
   },
-  ctl() { $('full').innerHTML = store.full ? IC.unfull : IC.full; $('full').setAttribute('aria-pressed', !!store.full); $('speed').textContent = S.speed + '×'; $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
+  ctl() { $('full').innerHTML = store.full ? IC.unfull : IC.full; $('full').setAttribute('aria-pressed', !!store.full); $('speed').textContent = S.speed + '×'; $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('camb').hidden = !canFollow(); $('camb').innerHTML = IC.cam; $('camb').setAttribute('aria-pressed', store.follow !== false); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
 };
 $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const d = world.perches[b.dataset.p].dragon; if (d) usePower(d); } };
 // Galeria: ver as cinco formas de cada dragão
@@ -133,7 +133,7 @@ $('mapinfo').onclick = e => { if (e.target.closest('[data-c="crew"]')) crew(() =
 $('pback').onclick = () => go('home');
 // Tela cheia: painéis flutuantes em qualquer aparelho e, onde o navegador deixa, sem as barras dele
 const ROOT = document.documentElement, sideOn = matchMedia('(max-height:480px) and (min-width:641px)'); // celular deitado: painéis na coluna da direita
-sideOn.addEventListener('change', () => { UI.lk = null; if (S.screen === 'game') UI.dock(); resize(); });
+sideOn.addEventListener('change', () => { UI.lk = null; UI.ctl(); if (S.screen === 'game') UI.dock(); resize(); });
 function setFull(on, native = true) {
   store.full = on; persist(); UI.ctl(); UI.lay();
   if (native) try { if (on && !document.fullscreenElement) ROOT.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen()?.catch(() => {}); } catch (e) {}
@@ -142,6 +142,8 @@ function setFull(on, native = true) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && store.full) setFull(false, false); });
 ROOT.classList.add('full'); store.full = false; $('full').hidden = !ROOT.requestFullscreen && !ROOT.webkitRequestFullscreen; /* os painéis flutuam sempre; o botão só esconde as barras do navegador */ $('full').onclick = () => setFull(!store.full);
 $('go').onclick = startWave;
+function setFollow(on) { store.follow = on; persist(); if (S.screen === 'game') { if (on) cam.free = false; else resetCamera(); } UI.ctl(); } // câmera que segue a tropa: escolha do jogador
+$('camb').onclick = () => { const on = store.follow === false; setFollow(on); UI.toast(on ? '<b>Câmera segue a batalha</b>' : '<b>Câmera parada</b>', 1500); };
 $('resc').onclick = e => { const b = e.target.closest('[data-e]'); if (b && rescue(S.ground[b.dataset.e])) { UI.save(); if (!S.sel || S.sel.dragon) UI.dock(); } };
 $('speed').onclick = () => { S.speed = S.speed % 3 + 1; UI.ctl(); };
 $('pause').onclick = () => pause(!S.paused);
@@ -153,8 +155,8 @@ const item = (k, ic, t, s, cls = '') => `<button class="it ${cls}" data-o="${k}"
 function options(ask) {
   const inG = S.screen === 'game', place = S.phase ? S.phase.name : S.map.name;
   $('optbox').innerHTML = ask === 'restart' ? `<h2>Reiniciar a partida?</h2><p>${place} volta para a primeira onda. Os dragões e o ouro desta partida se perdem.</p><p>Sua campanha, as escamas e o Santuário continuam como estão.</p><div class="acts end"><button data-o="back">Continuar jogando</button><button class="main danger" data-o="restart!">${IC.restart}Reiniciar partida</button></div>`
-    : ask === 'wipe' ? `<h2>Começar tudo do zero?</h2><p>Isto apaga a campanha, ${Camp.saved()} ovos salvos, os dragões chocados, as escamas, o Santuário e as estrelas do modo livre. Não dá para desfazer.</p><p>Se quiser guardar uma cópia, copie antes o código de progresso no Guia. Som e gráfico não mudam.</p><div class="acts end"><button data-o="back">Manter meu progresso</button><button class="main danger" data-o="wipe!">${IC.trash}Apagar e recomeçar</button></div>`
-    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('full', store.full ? 'unfull' : 'full', 'Tela cheia', store.full ? 'Ligada. Toque para voltar ao normal' : 'Esconde as barras do navegador')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${camera.aspect < .95 && !calm ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + (Camp.data.seen.end ? item('thanks', 'nest', 'Agradecimentos', 'Rever a festa do final') : '') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
+    : ask === 'wipe' ? `<h2>Começar tudo do zero?</h2><p>Isto apaga a campanha, ${Camp.saved()} ovos salvos, os dragões chocados, as escamas, o Santuário, a vila e as estrelas do modo livre. Não dá para desfazer.</p><p>Se quiser guardar uma cópia, copie antes o código de progresso no Guia. Som e gráfico não mudam.</p><div class="acts end"><button data-o="back">Manter meu progresso</button><button class="main danger" data-o="wipe!">${IC.trash}Apagar e recomeçar</button></div>`
+    : `<header><h2>${inG ? 'Pausa' : 'Opções'}</h2>${inG ? `<p>${place}, onda ${Math.max(1, S.wave)} de ${waveTotal()}</p>` : ''}</header><div class="its">${inG ? item('close', 'play', 'Continuar', '', 'main') + item('restart', 'restart', 'Reiniciar partida', 'Volta à primeira onda') : ''}${item('sound', 'sound', 'Som', Snd.off.geral ? 'Desligado' : 'Volume de cada coisa')}${item('guide', 'guide', 'Guia', 'Dragões, invasores e controles')}${item('full', store.full ? 'unfull' : 'full', 'Tela cheia', store.full ? 'Ligada. Toque para voltar ao normal' : 'Esconde as barras do navegador')}${item('gfx', 'gfx', 'Gráfico', `Qualidade: ${Gfx.names[Gfx.level]}. Toque para trocar`)}${canFollow() ? item('cam', 'aim', 'Câmera', store.follow === false ? 'Parada. Toque para acompanhar a batalha' : 'Acompanha a batalha. Toque para deixar parada') : ''}${inG ? item('exit', 'exit', 'Sair da partida', S.running ? 'A onda atual recomeça quando você voltar' : 'Você pode continuar depois') : item('close', 'back', 'Voltar') + (Camp.data.seen.end ? item('thanks', 'nest', 'Agradecimentos', 'Rever a festa do final') : '') + item('wipe', 'trash', 'Recomeçar o jogo do zero', 'Apaga todo o progresso', 'red')}</div>`;
 }
 $('optbox').onclick = e => {
   const o = e.target.closest('[data-o]')?.dataset.o; if (!o) return; const focus = () => $('optbox').querySelector('button').focus();
@@ -162,9 +164,9 @@ $('optbox').onclick = e => {
   else if (o === 'full') { setFull(!store.full); options(); $('optbox').querySelector('[data-o="full"]').focus(); }
   else if (o === 'thanks') { $('opt').close(); thanks(); }
   else if (o === 'gfx') { Gfx.auto = false; Gfx.level = (Gfx.level + 2) % 3; store.gfx = Gfx.level; persist(); Gfx.apply(); options(); $('optbox').querySelector('[data-o="gfx"]').focus(); }
-  else if (o === 'cam') { store.follow = store.follow === false; persist(); if (S.screen === 'game') resetCamera(); options(); $('optbox').querySelector('[data-o="cam"]').focus(); }
+  else if (o === 'cam') { setFollow(store.follow === false); options(); $('optbox').querySelector('[data-o="cam"]').focus(); }
   else if (o === 'restart!') { const f = S.phase, m = f ? phaseMap(f) : S.map; store.run = null; persist(); wasPaused = false; $('opt').close(); UI.play(m, null, f); }
-  else if (o === 'wipe!') { store.run = null; store.stars = {}; store.best = {}; Camp.data = newCamp(); S.pick = null; saveCamp(); $('opt').close(); go('home'); }
+  else if (o === 'wipe!') { store.run = null; store.stars = {}; store.best = {}; delete store.vila; Camp.data = newCamp(); S.pick = null; saveCamp(); $('opt').close(); go('home'); }
   else if (o === 'exit') { if (S.dragons.length && !S.over) { store.run = S.running ? S.before : snapshot(); persist(); } wasPaused = false; $('opt').close(); if (S.phase) { S.pick = S.phase.i; go('camp'); } else go('free'); }
 };
 const openOptions = () => { options(); openDlg('opt'); };
@@ -185,6 +187,7 @@ $('dock').onclick = e => {
 };
 $('dock').onpointerover = e => { const b = e.target.closest('[data-buy]'); if (b) UI.hoverRange = DRAGONS[b.dataset.buy].range; };
 addEventListener('keydown', e => {
+  if (S.screen === 'vila' && e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); return Vila.volta(); }
   if (S.screen !== 'game' || document.querySelector('dialog[open]')) return; if (S.cine) { e.preventDefault(); return endScene(); } const p = S.sel, n = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
   if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); S.running ? pause(!S.paused) : startWave(); }
   else if (e.key === 'Escape') { if (S.moving) UI.select(p); else if (p) UI.select(null); else { e.preventDefault(); openOptions(); } }

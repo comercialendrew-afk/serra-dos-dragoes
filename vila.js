@@ -1,0 +1,151 @@
+// Vila: cena 3D, toque e telas. As regras ficam em vila-regras.js, os números em vila-ritmo.js e os modelos em vila-modelos.js.
+IC.vila = IC.nest.replace(/>.*<\/svg>/s, '><path d="M3 11l5-5 5 5v9H3zM13 13l3.500-3.500L21 13v7h-8zM6.500 20v-4h3v4"/></svg>'.replace(/(\.\d)00/g, '$1')); IC.ok = IC.nest.replace(/>.*<\/svg>/s, '><path d="M4.5 12.5l5 5L19.5 7"/></svg>');
+const Vila = (() => {
+  const B = VR.B, T = id => document.getElementById(id), n0 = n => Math.floor(n).toLocaleString('pt-BR'), now = () => Date.now(), esc3 = k => ({ tesouro: OURO, mina: SCALE })[k];
+  const OURO = '<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="ouro"><circle cx="12" cy="12" r="10" fill="#ffd15a"/><circle cx="12" cy="12" r="6" fill="none" stroke="#a8721c" stroke-width="2"/></svg>';
+  let v, sel = null, aba = null, novo = null, cena = '', pecas = new Map(), muros = { k: '', m: [] }, gente = [], cupula = null, alvo = null, arrasta = false, uiT = 0, girou = 0;
+  // o que a campanha já liberou
+  const C = { get fases() { return Object.keys(Camp.data.ph).length; }, tem: sp => Camp.has(sp), regiao: k => PHASES.every(f => f.r !== k || Camp.won(f.i)) }, tem = sp => v.tudo || C.tem(sp), rei = () => v.tudo || Camp.won(2);
+  const salva = () => { store.vila = v; persist(); }, dr = id => v.dr.find(d => d.id === id), nome = b => b.t === 'enfeite' ? VR.DECO[b.k][0] : B[b.t].nome, modelo = b => b.t === 'enfeite' ? b.k : b.t;
+  const tempo = s => { s = Math.max(0, Math.ceil(s)); if (s < 60) return s + ' s'; const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${m} min${s % 60 ? ` ${s % 60} s` : ''}`; };
+  function aviso(t) { const e = T('vaviso'); e.textContent = t; e.className = 'on'; clearTimeout(aviso.t); aviso.t = setTimeout(() => { e.className = ''; }, 2800); }
+
+  // ---------- cena ----------
+  const ESTRADA = [[-34, 13], [-24, 10.5], [-15, 6.6], [-7, 3.1], [0, 0]], sai = o => { world.root.remove(o.g); if (o.dm) { world.root.remove(o.dm.root); dropModel(o.dm.root); } };
+  function limpa() { for (const o of pecas.values()) sai(o); pecas.clear(); for (const m of muros.m) world.root.remove(m); muros = { k: '', m: [] }; for (const p of gente) world.root.remove(p.m.root); gente = []; if (cupula) world.root.remove(cupula); cupula = null; tiraNovo(); cena = ''; }
+  function terreno() { if (cena === v.cena) return; loadWorld({ ...mapById(v.cena), vila: 13.6, pts: ESTRADA }); cena = v.cena; }
+  function monta() { // só refaz o que mudou
+    terreno(); const vivos = new Set();
+    for (const b of v.b) {
+      if (b.t === 'muro') continue; const g = b.d && dr(b.d), k = [b.t, b.k, b.lv, b.x, b.z, !!b.fim, g && g.sp + g.lv].join(); vivos.add(b.id); const old = pecas.get(b.id); if (old && old.k === k) { old.b = b; continue; } if (old) sai(old);
+      const o = { k, b, g: new THREE.Group(), w: b.id * 1.7 }; o.g.position.set(b.x, .02, b.z); const s = 1 + Math.max(0, b.lv - 1) * .012, m = mesh(VM.G(modelo(b), b.lv), VM.mat(modelo(b)));
+      m.scale.set(s, b.lv ? s : .5, s); m.rotation.y = b.t === 'balista' ? Math.atan2(b.x, b.z) : 0; o.g.add(m); if (b.fim && b.t !== 'ninho') { const a = mesh(VM.G('obra'), MAT.base), r = B[b.t].r / 1.15; a.scale.set(r, Math.max(.7, VM.alto[b.t] / 2.9), r); o.g.add(a); }
+      if (g) { const f = VR.forma(g.lv); o.dm = dragonModel(g.sp, f); o.dm.root.scale.setScalar(.74 + f * .06); o.dm.root.position.set(b.x, 1, b.z); o.dm.root.rotation.y = Math.atan2(b.x, b.z); world.root.add(o.dm.root); }
+      world.root.add(o.g); pecas.set(b.id, o);
+    }
+    for (const [id, o] of pecas) if (!vivos.has(id)) { sai(o); pecas.delete(id); }
+    muralha(); povo(); const tt = v.b.some(b => b.t === 'totem' && b.lv); if (tt && !cupula) { cupula = new THREE.Mesh(new THREE.SphereGeometry(3, 44, 22, 0, 6.2832, 0, 1.5708), escudoMat); cupula.renderOrder = 4; world.root.add(cupula); } else if (!tt && cupula) { world.root.remove(cupula); cupula = null; }
+    if (novo && novo.velho) mostra(novo.velho, false);
+  }
+  const escudoMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: C3(0x4ff0d4) } }, vertexShader: 'varying vec3 n,q;void main(){n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);q=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,q;uniform vec3 c;void main(){float f=pow(1.-abs(dot(n,q)),2.6);gl_FragColor=vec4(c*(.7+f),clamp(f*.5+.03,0.,.6));}' });
+  function muralha() { // postes que se ligam aos vizinhos
+    const L = v.b.filter(b => b.t === 'muro' && !(novo && novo.velho === b)), lv = VR.ninho(v).lv, k = lv + '|' + L.map(b => b.x + ',' + b.z).join(' '); if (k === muros.k) return; for (const m of muros.m) world.root.remove(m); muros = { k, m: [] }; if (!L.length) return;
+    const at = (x, z) => Math.round(x / 1.5) + ',' + Math.round(z / 1.5), K = new Set(L.map(b => at(b.x, b.z))), E = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), U = new THREE.Euler(), h = .92 + lv * .03;
+    for (const b of L) { const tem = (i, j) => K.has(at(b.x + i * 1.5, b.z + j * 1.5)); if (tem(1, 0)) E.push([b, 0, 1]); if (tem(0, 1)) E.push([b, -Math.PI / 2, 1]); for (const [i, j, a] of [[1, 1, -Math.PI / 4], [1, -1, Math.PI / 4]]) if (tem(i, j) && !tem(i, 0) && !tem(0, j)) E.push([b, a, 1.4142]); }
+    const poe = (g, n, f) => { if (!n) return; const m = new THREE.InstancedMesh(g, MAT.stone, n); for (let i = 0; i < n; i++) m.setMatrixAt(i, f(i)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; world.root.add(m); muros.m.push(m); };
+    poe(VM.G('poste'), L.length, i => M.compose(V(L[i].x, 0, L[i].z), Q.identity(), V(1, h, 1))); poe(VM.G('trecho'), E.length, i => M.compose(V(E[i][0].x, 0, E[i][0].z), Q.setFromEuler(U.set(0, E[i][1], 0)), V(E[i][2], h, 1)));
+  }
+  function povo() { // aliados passeando em volta do acampamento
+    const a = v.b.find(b => b.t === 'acamp' && b.lv), k = a ? [a.x, a.z, rei()].join() : ''; if (povo.k === k && (gente.length || !a)) return; povo.k = k; for (const p of gente) world.root.remove(p.m.root); gente = []; if (!a) return;
+    for (let i = 0; i < 3 + rei(); i++) { const t = i > 2 ? 'gking' : 'goblin', m = enemyModel(t, i % 3); if (i > 2) m.root.scale.setScalar(.6); world.root.add(m.root); gente.push({ m, x: a.x, z: a.z, a: i * 1.9, r: i > 2 ? 2.2 : 1.9, v: i > 2 ? .22 : .34 + i * .05, p: i }); }
+  }
+  const mostra = (b, on) => { if (b.t === 'muro') { muros.k = ''; return muralha(); } const o = pecas.get(b.id); if (o) { o.g.visible = on; if (o.dm) o.dm.root.visible = on; } };
+  // câmera: a vila inteira cabe na tela; no celular em pé dá para aproximar com dois dedos
+  function enquadra(fica) { const z = fica && cam.vila && cam.dist / cam.base, x0 = cam.x, z0 = cam.z, a = camera.aspect, t = 2 * Math.tan(20 * Math.PI / 180), pe = a < .95; cam.yaw = cam.yaw0 = 0; cam.pitch = .9; cam.base = Math.max((pe ? 28 : 31) / (t * a), 29 * Math.sin(.9) / t); cam.dist = cam.base * (pe ? .72 : .9); if (scene.fog) { scene.fog.near = cam.base + 22; scene.fog.far = cam.base + 95; } cam.x = 0; cam.z = pe ? 2 : .6; if (z) { cam.dist = cam.base * z; cam.x = x0; cam.z = z0; } else alvo = null; cam.vila = true; } // fica: só o tamanho da tela mudou, então respeita onde a pessoa deixou a câmera
+  function foca(b) { if (camera.aspect >= .95) return; alvo = { x: b.x * .9, z: b.z + cam.dist * .2 }; } // em pé, o painel cobre a metade de baixo
+
+  // ---------- telas ----------
+  const btn = (k, ic, t, s = '', c = '', at = '') => `<button class="${c}" data-v="${k}" ${at}>${ic}<span>${t}${s ? `<small>${s}</small>` : ''}</span></button>`, linha = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`, SE = (m, c) => m ? 'disabled' : c || '';
+  // o próximo passo, para quem nunca viu a vila
+  function meta() {
+    const q = t => v.b.some(b => b.t === t && b.lv), f = t => v.b.some(b => b.t === t && b.fim), n = VR.ninho(v), falta = VR.pedidas(n.lv) - v.feitas;
+    if (v.feitas < 1 && !VR.obras(v)) return ['Construa mais uma torre', 'loja']; if (!q('incub')) return [f('incub') ? 'A Incubadora está em obra' : 'Construa a Incubadora', 'loja']; if (v.dr.length < 4) return [v.ovo ? 'Seu ovo está chocando' : 'Choque um dragão novo', 'drags'];
+    if (n.fim) return ['O ninho está em obra', 'ninho']; if (n.lv > 9) return ['Ninho no nível máximo', 'ninho']; if (falta > 0 && !v.tudo) return [`${falta} ${falta > 1 ? 'obras' : 'obra'} para melhorar o ninho`, 'loja']; const m = VR.naoMelhora(v, n, C); return [m && !/Faltam|equipes/.test(m) ? m : `Melhore o ninho para o nível ${n.lv + 1}`, 'ninho'];
+  }
+  function ui() {
+    const n = VR.ninho(v), top = T('vtop'), bar = T('vbar'), el = T('vila'); document.body.classList.toggle('vnovo', !!novo);
+    top.innerHTML = `<button class="ib" data-v="sai" aria-label="Voltar ao início">${IC.back}</button><span class="s nv" title="Nível do ninho">${IC.nest}<b>${n.lv}</b><small>ninho</small></span><span class="s">${OURO}<b id="vou">${n0(v.ouro)}</b></span><span class="s">${SCALE}<b id="ves">${n0(v.esc)}</b></span><span class="s ob" title="Equipes de obra">${IC.gfx}<b id="vob"></b></span>`;
+    if (novo) { const muro = novo.b.t === 'muro' && !novo.velho; bar.innerHTML = `<p class="dica"><b>${nome(novo.b)}</b><span id="vcabe"></span></p>` + (muro ? btn('chega', IC.ok, 'Pronto', '', 'main') : btn('poe', IC.ok, 'Colocar aqui', '', 'main') + btn('chega', IC.x, 'Cancelar')); marcaNovo(); }
+    else { const [mt, onde] = meta(); bar.innerHTML = `<button class="meta" data-v="${onde}"><small>Próximo passo</small><b>${mt}</b></button>` + btn('loja', IC.vila, 'Construir', '', 'main') + btn('drags', IC.dragon, 'Dragões', v.ovo ? 'ovo chocando' : v.treino ? 'treinando' : '') + btn('mais', IC.menu, 'Mais'); }
+    painel(); tickUi(true); el.classList.toggle('aberta', !T('vpan').hidden);
+  }
+  const carta = (t, k) => { const m = VR.naoConstroi(v, t, k, C), c = VR.preco(v, t), trava = /Vença|Mais no|Limite/.test(m); return `<button class="ct" data-v="novo" data-t="${t}" ${k ? `data-k="${k}"` : ''} ${m ? 'disabled' : ''}><img src="${VM.foto(k || t)}" alt=""><span><b>${k ? VR.DECO[k][0] : B[t].nome}</b><small>${m || (k ? 'Enfeite' : B[t].txt)}</small></span><em>${trava ? LOCK : OURO + n0(c)}</em>${k ? '' : `<i>${VR.conta(v, t)}/${VR.limite(v, t)}</i>`}</button>`; };
+  function painel() {
+    const p = T('vpan'), n = VR.ninho(v); let h = '', tit = '';
+    if (novo) { /* a cena fica livre para escolher o lugar */ }
+    else if (aba === 'loja') { tit = 'Construir'; h = `<div class="lj">${['torre', 'incub', 'acamp', 'guarda', 'balista', 'totem', 'tesouro', 'mina', 'muro', 'espinho'].map(t => carta(t)).join('')}</div><h3>Enfeites <small>${VR.conta(v, 'enfeite')} de ${VR.limite(v, 'enfeite')}</small></h3><div class="lj">${Object.keys(VR.DECO).map(k => carta('enfeite', k)).join('')}</div>`; }
+    else if (aba === 'drags') { const q = v.ovo, inc = v.b.some(b => b.t === 'incub' && b.lv); tit = 'Dragões da vila';
+      h = `<ul class="dv">${v.dr.map(d => { const g = VR.guarda(v, d.id), m = VR.naoTreina(v, d), on = v.treino && v.treino.id === d.id; return `<li>${icon(d.sp)}<span><b>${ELEM[d.sp].name}, nível ${d.lv}</b><small>${STAGES[VR.forma(d.lv)]}, ${g ? 'de guarda' : 'livre'}</small></span>${on ? `<b class="cr" data-fim="${v.treino.fim}"></b>` : `<button data-v="treina" data-d="${d.id}" ${SE(m)} title="${m}">Treinar<small>${d.lv > 14 ? 'Máximo' : /ninho/.test(m) ? 'Pede ninho maior' : SCALE + n0(VR.treinoPreco(d))}</small></button>`}</li>`; }).join('')}</ul><p class="pq">Quem está de guarda não sai para atacar. Um dragão treina por vez.</p>
+        <h3>Incubadora <small>${v.dr.length} de ${RITMO.dragVagas[n.lv - 1]} dragões</small></h3>${q ? `<p class="cho">${icon(q.sp)} Ovo de ${ELEM[q.sp].name}: <b class="cr" data-fim="${q.fim}"></b></p>` : !inc ? `<p class="pq">Construa a Incubadora para chocar dragões novos.</p>` : `<p class="pq">${VR.naoChoca(v, 'fire', C) || `Escolha a espécie. Cada ovo custa ${n0(VR.ovoPreco(v))} escamas.`}</p><div class="es">${TYPES.map(s => { const m = VR.naoChoca(v, s, C); return `<button data-v="choca" data-s="${s}" ${SE(m)} title="${m}">${tem(s) ? icon(s) : LOCK}${ELEM[s].name}</button>`; }).join('')}</div>`}`; }
+    else if (aba === 'mais') { tit = 'Mais'; h = `<h3>Cenário</h3><div class="es">${VR.CENA.map((k, i) => { const ok = v.tudo || !i || C.regiao(i); return `<button data-v="cena" data-k="${k}" aria-pressed="${v.cena === k}" ${ok ? '' : 'disabled'}>${ok ? '' : LOCK}${REGIONS[i].name}</button>`; }).join('')}</div><p class="pq">Cada região vencida na campanha libera um cenário e um enfeite. São só visuais.</p><h3>Aliados</h3><p class="pq">${rei() ? 'O Rei Goblin passou para o seu lado.' : 'Vença o Rei Goblin, na fase 3 da campanha, e ele passa para o seu lado.'}</p><!-- TESTE --><h3>Para testar</h3><div class="fi">${btn('tudo', '', v.tudo ? 'Tudo liberado' : 'Liberar tudo para testar', '', '', `aria-pressed="${v.tudo}"`)}${btn('zera', IC.restart, girou ? 'Tocar de novo para apagar' : 'Recomeçar a vila', '', girou ? 'danger' : '')}</div><p class="pq">Liberar tudo ignora a campanha e enche o ouro e as escamas. No jogo final isto não existe.</p><!-- FIM TESTE --><div class="fi">${btn('opc', IC.sound, 'Som, gráfico e guia')}${btn('sai', IC.exit, 'Sair da vila')}</div>`; }
+    else if (sel) { const b = sel, m = VR.naoMelhora(v, b, C), r = VR.rende(b), g = b.d && dr(b.d), hora = RITMO.modo === 'teste' ? ['por segundo', 1 / RITMO.teste.hora] : ['por hora', 1]; tit = nome(b);
+      const val = (x, q) => (x * q).toLocaleString('pt-BR', { maximumFractionDigits: 1 }), prox = !B[b.t].pronto && b.lv < 10 && VR.rende({ ...b, lv: b.lv + 1 });
+      h = `${B[b.t].pronto ? '' : `<p class="nl">${b.lv ? `Nível ${b.lv}` : 'Primeira obra'}</p>`}<p>${B[b.t].txt}</p><ul class="fx">${r ? linha('Rende', `${val(r, hora[1])} ${hora[0]}`) + linha('Guardado', `<span id="vgd"></span> de ${n0(VR.cabeMax(b))}`) + (prox ? linha('No próximo nível', `${val(prox, hora[1])} ${hora[0]}`) : '') : ''}${B[b.t].alcance && b.t !== 'guarda' ? linha('Alcance', 'círculo na cena') : ''}${b.t === 'ninho' && b.lv < 10 ? linha('Obras feitas', `${Math.min(v.feitas, VR.pedidas(b.lv))} de ${VR.pedidas(b.lv)}`) + linha('Fases vencidas', `${C.fases} de ${RITMO.fases[b.lv]}`) + linha('Libera', libera(b.lv)) : ''}</ul>
+      ${b.t === 'acamp' ? `<p class="pq">${rei() ? 'O Rei Goblin luta ao seu lado.' : 'Vença o Rei Goblin, na fase 3 da campanha, e ele passa para o seu lado.'}</p>` : ''}${b.t === 'guarda' && b.lv ? `<h3>Quem fica de guarda</h3>${g ? `<p class="pq">${VR.LADO[g.sp][1]}</p>` : ''}<div class="es">${v.dr.map(d => `<button data-v="vigia" data-d="${d.id}" aria-pressed="${b.d === d.id}">${icon(d.sp)}${ELEM[d.sp].name} ${d.lv}</button>`).join('')}</div>` : ''}${b.t === 'incub' && b.lv ? btn('drags', IC.dragon, 'Chocar um dragão') : ''}
+      ${b.fim ? `<p class="cho">Em obra: <b class="cr" data-fim="${b.fim}"></b></p>` : ''}${b.fim && RITMO.anuncio.ligado ? btn('anuncio', IC.play, 'Acelerar 1 hora') : ''}
+      ${m && !b.fim && !B[b.t].pronto && b.lv < 10 ? `<p class="pq mot">${m}.</p>` : ''}<div class="fi">${b.fim || B[b.t].pronto ? '' : `<button class="main" data-v="melhora" ${SE(m)}><span>${b.lv > 9 ? 'Nível máximo' : 'Melhorar'}${b.lv > 9 ? '' : `<small>${n0(VR.preco(v, b.t))} de ouro, ${tempo(VR.tempo(v, b.t))}</small>`}</span></button>`}${r && b.lv ? btn('pega', esc3(b.t), 'Recolher') : ''}${b.t === 'ninho' ? '' : btn('move', IC.move, 'Mover')}${B[b.t].pronto ? btn('tira', IC.trash, 'Retirar') : ''}</div>`; }
+    const k = [aba, sel && sel.id].join(), y = k === p.dataset.k ? p.scrollTop : 0; p.dataset.k = k; p.hidden = !h; p.innerHTML = h && `<header><h2>${tit}</h2><button class="ib" data-v="fecha" aria-label="Fechar">${IC.x}</button></header>${h}`; p.scrollTop = y;
+  }
+  const libera = n => Object.keys(RITMO.limite).filter(t => !['muro', 'espinho', 'enfeite'].includes(t) && RITMO.limite[t][n] > RITMO.limite[t][n - 1]).map(t => B[t].nome).join(', ') || 'melhorias maiores';
+  function tickUi(ja) {
+    const set = (id, x) => { const e = T(id); if (e && e.textContent !== x) e.textContent = x; }; set('vou', n0(v.ouro)); set('ves', n0(v.esc)); set('vob', `${VR.obras(v)}/${RITMO.construtores}`); if (sel && VR.rende(sel)) set('vgd', n0(sel.s || 0));
+    for (const e of T('vpan').querySelectorAll('[data-fim]')) { const x = tempo((e.dataset.fim - now()) / 1000); if (e.textContent !== x) e.textContent = x; }
+    const L = novo ? [] : v.b.filter(b => b.fim || VR.rende(b) && (b.s || 0) >= VR.cabeMax(b) * .15), f = T('vtag'), k = L.map(b => b.id + (b.fim ? 'o' : 'c')).join(); if (f.dataset.k !== k) { f.dataset.k = k; f.innerHTML = L.map(b => b.fim ? `<span data-b="${b.id}"><b></b><i><u></u></i></span>` : `<button data-v="pega" data-b="${b.id}" aria-label="Recolher: ${nome(b)}">${esc3(b.t)}</button>`).join(''); placas(); }
+    for (const e of f.children) { const b = v.b.find(q => q.id === +e.dataset.b); if (b && b.fim) { e.firstChild.textContent = tempo((b.fim - now()) / 1000); e.querySelector('u').style.width = Math.min(100, (now() - b.ini) / (b.fim - b.ini) * 100) + '%'; } }
+    if (!ja && aba !== 'mais') { const s = [aba, v.ouro >= 0 && T('vpan').querySelectorAll(':disabled').length].join(); if (aba || sel) { const m = motivos(); if (m !== tickUi.m) { tickUi.m = m; ui(); } } else { const m = meta()[0]; if (m !== tickUi.t) { tickUi.t = m; ui(); } } }
+  }
+  // muda quando algum botão do painel aberto passa a poder (ou deixa de poder) ser usado
+  const motivos = () => aba === 'loja' ? Object.keys(B).filter(t => t !== 'ninho').map(t => +!!VR.naoConstroi(v, t, 'bandeira', C)).join('') : aba === 'drags' ? v.dr.map(d => +!!VR.naoTreina(v, d)).join('') + !!VR.naoChoca(v, 'fire', C) : sel ? sel.id + '|' + !!VR.naoMelhora(v, sel, C) + sel.lv : '';
+
+  // ---------- colocar e mover ----------
+  const verde = new THREE.MeshBasicMaterial({ color: 0x3dff6a, transparent: true, opacity: .8, depthWrite: false }), rubro = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: .8, depthWrite: false });
+  function tiraNovo() { if (!novo) return; world.root.remove(novo.g); novo = null; T('view').classList.remove('vpega'); }
+  function comeca(b, velho) {
+    aba = null; sel = null; tiraNovo(); const g = new THREE.Group(), pe = new THREE.Mesh(new THREE.CircleGeometry(B[b.t].r + .3, 44).rotateX(-Math.PI / 2), verde); pe.position.y = .2; pe.renderOrder = 5; g.add(mesh(b.t === 'muro' ? VM.G('poste') : VM.G(modelo(b), b.lv), VM.mat(modelo(b))), pe); world.root.add(g); novo = { b: { ...b }, g, pe, velho, ok: false };
+    if (velho) mostra(velho, false); else { let m = null, md = 1e9; const p0 = { x: alvo ? cam.x : 0, z: 4 }; for (let r = 3; r < 12.6; r += .75) for (let a = 0; a < 36; a++) { const q = { t: b.t, x: VR.prende(b.t, Math.cos(a * .1745) * r), z: VR.prende(b.t, Math.sin(a * .1745) * r) }, d = Math.hypot(q.x - p0.x, q.z - p0.z); if (d < md && VR.cabe(v, q)) { m = q; md = d; } } if (m) { novo.b.x = m.x; novo.b.z = m.z; } }
+    leva(novo.b.x, novo.b.z); if (camera.aspect < .95) alvo = { x: novo.b.x * .6, z: novo.b.z * .6 + 3 }; ui();
+  }
+  function leva(x, z) { const b = novo.b, X = VR.prende(b.t, x), Z = VR.prende(b.t, z); if (Math.hypot(X, Z) > 14.5) return; b.x = X; b.z = Z; novo.ok = VR.cabe(v, b, novo.velho && novo.velho.id); novo.g.position.set(X, .03, Z); novo.pe.material = novo.ok ? verde : rubro; marcaNovo(); }
+  function marcaNovo() { const e = T('vcabe'), p = T('vbar').querySelector('[data-v=poe]'), m = novo.b.t === 'muro' && !novo.velho; if (e) { e.textContent = m ? `Toque no chão para pôr cada pedaço. ${VR.conta(v, 'muro')} de ${VR.limite(v, 'muro')}` : novo.ok ? 'Cabe aqui. Arraste para escolher outro lugar' : 'Não cabe aqui. Arraste até ficar verde'; e.className = novo.ok || m ? '' : 'nao'; } if (p) p.disabled = !novo.ok; }
+  function poe() {
+    if (!novo.ok) { Snd.play('club', null, { vol: .4 }); aviso('Não cabe aí. Tente outro lugar.'); return; } const { b, velho } = novo, muro = b.t === 'muro' && !velho;
+    if (velho) { VR.move(v, velho, b.x, b.z); tiraNovo(); pecas.get(velho.id) && (pecas.get(velho.id).k = ''); sel = velho; } else { const q = VR.constroi(v, b, now(), C); if (!q) { aviso(VR.naoConstroi(v, b.t, b.k, C)); tiraNovo(); monta(); return ui(); } if (!muro) { tiraNovo(); sel = null; } }
+    Snd.play(muro ? 'boot' : 'land', b, { vol: .7, rate: 1.1 }); dust(V(b.x, .1, b.z)); salva(); monta(); if (muro) { leva(b.x, b.z); const m = VR.naoConstroi(v, 'muro', null, C); if (m) { aviso(m); tiraNovo(); } } ui();
+  }
+  function pega(b) { const n = VR.recolhe(v, b); if (!n) return; salva(); Snd.play('coin', b, { vol: 1.6 }); FX.burst(V(b.x, 2, b.z), 0xffffff, b.t === 'mina' ? 0x4ff0d4 : 0xffc83a, 18, 3, 1, .3); UI.float(b.x, 3, b.z, '+' + n0(n), b.t === 'mina' ? '#5ff5da' : '#ffd15a'); }
+
+  function placas() { for (const e of T('vtag').children) { const b = v.b.find(q => q.id === +e.dataset.b); if (!b) continue; const p = project(b.x, b.fim ? 1.2 : VM.alto[b.t] + .4, b.z); e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; } }
+
+  // ---------- quadro a quadro ----------
+  function frame(dt, t) {
+    if (alvo) { const k = 1 - Math.exp(-dt * 6); cam.x += (alvo.x - cam.x) * k; cam.z += (alvo.z - cam.z) * k; if (Math.hypot(alvo.x - cam.x, alvo.z - cam.z) < .03) alvo = null; }
+    for (const o of pecas.values()) { if (o.dm) { const c = (t + o.w * 3) % 11; o.dm.animate(t + o.w, 0, .05 + Math.sin(t * .5 + o.w) * .1, c < 1.6 ? Math.sin(c / 1.6 * Math.PI) * .5 : 0); }
+      if (Gfx.level && !calm) { const b = o.b, fogo = b.k === 'braseiro' ? [0, 1.4, 0] : b.t === 'acamp' && b.lv && !b.fim ? [.1, .6, .85] : null; if (fogo && Math.random() < dt * 14) FX.emit({ x: b.x + fogo[0] + FX.r(.08), y: fogo[1], z: b.z + fogo[2] + FX.r(.08) }, { x: FX.r(.15), y: 1.2, z: FX.r(.15) }, .6, .26, .04, 0xffd65a, 0xe0380a, 1); if (b.fim && Math.random() < dt * 5) FX.emit({ x: b.x + FX.r(1), y: .3 + Math.random() * 1.6, z: b.z + FX.r(1) }, { x: FX.r(.5), y: .5, z: FX.r(.5) }, .9, .3, .5, 0xe8d8b8, 0xa89878, 0); } }
+    for (const p of gente) { p.a += p.v * dt * (calm ? .3 : 1); const x = p.x + Math.sin(p.a) * p.r, z = p.z + Math.cos(p.a) * p.r; p.m.root.position.set(x, .04, z); p.m.root.rotation.y = p.a + Math.PI / 2; p.p += dt * p.v * p.r * 4.2; p.m.walk(p.p, 0, 0, 0, t); }
+    if (novo) novo.g.children[0].position.y = calm ? 0 : .06 + Math.sin(t * 5) * .05;
+    const q = novo ? novo.b : aba ? null : sel, r = q && (B[q.t].alcance || B[q.t].r + .25); rangeRing.visible = !!q && !(novo && !B[q.t].alcance); rangeFill.visible = !!q && !novo; if (q) for (const m of [rangeRing, rangeFill]) { m.position.set(q.x, .3, q.z); m.scale.setScalar(r); }
+    placas();
+    if ((uiT += dt) < .25) return; uiT = 0; const ev = VR.avanca(v, now());
+    for (const e of ev) { if (e.k === 'obra') { Snd.play('up'); FX.burst(V(e.b.x, 1.5, e.b.z), 0xffffff, 0xffc83a, 40, 5, 1, .4); aviso(e.b.lv > 1 ? `${nome(e.b)}: nível ${e.b.lv}` : `${nome(e.b)}: obra pronta`); } else if (e.k === 'ovo') { Snd.play('shatter'); Snd.play(ROAR[e.d.sp][0], null, { vol: .6 }); aviso(`Nasceu um dragão: ${DRAGONS[e.d.sp].name}`); } else { Snd.play('up'); aviso(e.forma ? `${ELEM[e.d.sp].name} virou ${STAGES[VR.forma(e.d.lv)]}` : `${ELEM[e.d.sp].name}: nível ${e.d.lv}`); } }
+    if (ev.length) { salva(); monta(); ui(); } else tickUi();
+  }
+
+  // ---------- toque ----------
+  const raio = new THREE.Raycaster(), chao = new THREE.Plane(V(0, 1, 0), 0), p2 = new THREE.Vector2();
+  function solo(e) { const r = canvas.getBoundingClientRect(); p2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); raio.setFromCamera(p2, camera); return raio.ray.intersectPlane(chao, V(0, 0, 0)); }
+  function embaixo(e) { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let o = null, m = 1; for (const b of v.b) { const h = b.t === 'muro' ? .7 : VM.alto[b.t] * .35, c = project(b.x, h, b.z), q = project(b.x + B[b.t].r, h, b.z), w = Math.max(b.t === 'muro' ? 11 : 20, Math.abs(q.x - c.x) * 1.1), d = Math.hypot(c.x - x, c.y - y) / w; if (d < m) { m = d; o = b; } } return o; }
+  function tap(e) {
+    if (novo) { const g = solo(e); if (!g) return; const muro = novo.b.t === 'muro' && !novo.velho; leva(g.x, g.z); if (muro) poe(); return; }
+    const b = embaixo(e); aba = null; sel = b; if (b) { if (VR.rende(b) && !b.fim && (b.s || 0) >= VR.cabeMax(b) * .15) pega(b); Snd.play('boot', b, { vol: .5 }); foca(b); } ui();
+  }
+  function down(e) { arrasta = false; if (!novo || ptr.size > 1) return; const g = solo(e); arrasta = !!g && Math.hypot(g.x - novo.b.x, g.z - novo.b.z) < Math.max(1.6, B[novo.b.t].r + .7); }
+  function drag(e) { if (!novo || !arrasta) { alvo = null; return false; } const g = solo(e); if (g) leva(g.x, g.z); return true; }
+
+  const FAZ = {
+    loja() { aba = aba === 'loja' ? null : 'loja'; sel = null; }, drags() { aba = aba === 'drags' ? null : 'drags'; sel = null; }, mais() { girou = 0; aba = aba === 'mais' ? null : 'mais'; sel = null; }, ninho() { aba = null; sel = VR.ninho(v); foca(sel); }, fecha() { aba = sel = null; },
+    novo(q) { comeca({ t: q.t, k: q.k, lv: 1, x: 0, z: 0 }); return 1; }, poe() { poe(); return 1; }, chega() { const o = novo && novo.velho; tiraNovo(); if (o) mostra(o, true); muros.k = ''; monta(); }, move() { comeca(sel, sel); return 1; },
+    pega(q) { const b = q.b ? v.b.find(b => b.id === +q.b) : sel; pega(b); }, melhora() { if (VR.melhora(v, sel, now(), C)) { Snd.play('axe'); salva(); monta(); } }, tira() { VR.retira(v, sel); sel = null; salva(); monta(); },
+    vigia(q) { const id = +q.d; VR.poe(v, sel, id); if (sel.d) Snd.play(ROAR[dr(id).sp][0], sel, { vol: .6 }); salva(); monta(); }, choca(q) { if (VR.choca(v, q.s, now(), C)) { Snd.play('egg'); salva(); } }, treina(q) { if (VR.treina(v, dr(+q.d), now())) { Snd.play('clang', null, { vol: .5 }); salva(); } },
+    cena(q) { v.cena = q.k; salva(); monta(); enquadra(); }, opc() { openOptions(); return 1; }, sai() { sai1(); return 1; }, dica() { v.viu.girar = 1; salva(); document.body.classList.remove('vgira'); return 1; },
+    tudo() { v.tudo = !v.tudo; if (v.tudo) { v.ouro = Math.max(v.ouro, 60000); v.esc = Math.max(v.esc, 9000); } salva(); povo.k = ''; monta(); }, zera() { if (!girou) { girou = 1; return; } girou = 0; v = VR.nova(now()); v.viu.girar = 1; salva(); aba = null; monta(); aviso('Vila recomeçada'); },
+  };
+  function sai1() { VR.avanca(v, now()); salva(); limpa(); S.screen = 'menu'; document.body.classList.remove('vgira', 'vnovo'); T('vtag').innerHTML = ''; T('vtag').dataset.k = ''; go('home'); }
+  function abre() {
+    clearTale(); v = store.vila && store.vila.v === 1 ? store.vila : VR.nova(now()); S.view = 'vila'; S.kidsOn = false; S.show = null; S.phase = null; S.over = S.running = S.paused = false; S.screen = 'vila'; document.body.className = 'vila'; document.body.dataset.v = 'vila'; aba = sel = null; povo.k = ''; tickUi.m = tickUi.t = ''; cena = ''; cam.vila = false;
+    VR.avanca(v, now()); salva(); monta(); resize(); enquadra(); ui(); if (!v.viu.girar) document.body.classList.add('vgira');
+  }
+  const volta = () => { if (novo) FAZ.chega(); else if (aba || sel) FAZ.fecha(); else return sai1(); ui(); };
+  for (const id of ['vila', 'vtag', 'vgira']) T(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; const k = b.dataset.v, d = { ...b.dataset }; if (!FAZ[k](d)) { ui(); const f = T('vila').querySelector(`[data-v="${k}"]${d.d ? `[data-d="${d.d}"]` : d.k ? `[data-k="${d.k}"]` : ''}`); if (f) f.focus({ preventScroll: true }); } });
+  return { abre, frame, tap, down, drag, up: () => { arrasta = false; }, enquadra, limpa, volta, get v() { return v; }, get novo() { return novo; }, faz: (k, q = {}) => FAZ[k](q) || ui(), avanca: s => { v.t -= s * 1000; for (const b of v.b) if (b.fim) { b.fim -= s * 1000; b.ini -= s * 1000; } for (const o of [v.ovo, v.treino]) if (o) { o.fim -= s * 1000; o.ini -= s * 1000; } } };
+})();
+function clearVila() { if (world) Vila.limpa(); }

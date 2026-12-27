@@ -86,7 +86,7 @@ const Snd = (() => {
     g.gain.setValueAtTime(L && fade > 1 ? .0001 : 1, t); g.gain.setTargetAtTime(1, t, .5); s.connect(g).connect(duck); s.start(t, .1); cur = { s, g, n };
   }
   function score() { // escolhe a música do momento
-    if (S.screen !== 'game') return setMusic('menu'); if (S.over) return setMusic(S.lost >= 10 ? 'lose' : 'win', .5);
+    if (S.screen === 'vila') return setMusic('calm'); if (S.screen !== 'game') return setMusic('menu'); if (S.over) return setMusic(S.lost >= 10 ? 'lose' : 'win', .5);
     if (S.wave >= waveTotal() - 2) fetchMus('boss'); fetchMus('battle'); fetchMus('calm');
     setMusic(!S.running ? 'calm' : S.queue.some(q => ENEMIES[q.t].boss) || S.foes.some(f => f.def.boss) ? 'boss' : 'battle', S.running ? .8 : 1.8);
   }

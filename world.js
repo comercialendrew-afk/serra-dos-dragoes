@@ -36,13 +36,13 @@ function buildWorld(map) {
   cand.sort((a, b) => b.cover - a.cover);
   const was = []; for (const c of cand) if (was.length < 11 && was.every(p => Math.hypot(p.x - c.x, p.z - c.z) > 4.7)) was.push(c); // disposição antiga, para partidas salvas
   // Poucas pedras, proporcionais ao trajeto e bem espalhadas
-  const many = Math.max(['fortaleza', 'cume', 'gruta', 'covil'].includes(map.id) ? 7 : 5, Math.min(8, Math.round(len / 11.5))), perches = [];
+  const many = Math.max(['fortaleza', 'cume', 'gruta', 'covil'].includes(map.id) ? 7 : 5, Math.min(8, Math.round(len / 11.5))) * !map.vila, perches = [];
   for (let gap = 7.6; perches.length < many && gap > 4.6; gap -= .4) for (const c of cand) if (perches.length < many && perches.every(p => Math.hypot(p.x - c.x, p.z - c.z) > gap)) perches.push({ ...c });
 
   const pools = [];
   for (let k = 0; k < 900 && pools.length < 7; k++) {
     const x = R() * 46 - 23, z = R() * 30 - 14, r = 1.3 + R() * 1.8;
-    if (!inCave(x, z, r) && dist(x, z) > r + 1.9 && perches.every(p => Math.hypot(p.x - x, p.z - z) > r + 1.8) && pools.every(p => Math.hypot(p.x - x, p.z - z) > r + p.r + .5)) pools.push({ x, z, r });
+    if (!(map.vila && Math.hypot(x, z) < map.vila + r + 3) && !inCave(x, z, r) && dist(x, z) > r + 1.9 && perches.every(p => Math.hypot(p.x - x, p.z - z) > r + 1.8) && pools.every(p => Math.hypot(p.x - x, p.z - z) > r + p.r + .5)) pools.push({ x, z, r });
   }
   const height = (x, z) => {
     const d = dist(x, z), n = fbm(x * .16 + seed, z * .16);
@@ -51,6 +51,7 @@ function buildWorld(map) {
     h += smooth(2, 7, d) * (e * (4 + 13 * Math.abs(fbm(x * .11 + 9, z * .11 + seed) - .25) * 1.6) + low * 1.5);
     for (const p of pools) { const q = Math.hypot(x - p.x, z - p.z); h += (.05 - h) * (1 - smooth(p.r * .75, p.r * 1.5, q)); }
     if (map.flat) h = .08 + (h - .08) * smooth(8, 14, Math.hypot((x - nest.x) * .8, z - nest.z - 3)); // cenas da história: chão plano em volta do ninho
+    if (map.vila) h = .05 + (h - .05) * smooth(map.vila, map.vila + 5, Math.hypot(x, z)) + noise(x * .9, z * .9) * .04; // vila: terreiro plano para construir
     return h;
   };
 
@@ -181,6 +182,7 @@ function buildWorld(map) {
     const im = new THREE.InstancedMesh(g, mat, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
     for (let t = 0; t < count * 12 && k < count; t++) {
       const x = R() * 72 - 38, z = R() * 50 - 28, y = height(x, z);
+      if (map.vila && (Math.hypot(x, z) < map.vila + (s1 > .8 ? 1.8 : -.4) || s1 > .8 && z > 9 && Math.abs(x) < 17)) continue; // vila: terreiro limpo e nada alto na frente da câmera
       if (s1 > .8 && x > nest.x - 6.5 && x < nest.x + 9 && z > nest.z - 2.5 && z < nest.z + 15) continue; // deixa o ninho à vista
       if (y > 7.5 || map.flat && s1 > .8 && Math.hypot((x - nest.x) * .75, z - nest.z - 4) < 10 || inCave(x, z, s1 > .8 ? .6 : 0) || dist(x, z) < minD || (s1 > .8 && fbm(x * .2, z * .2 + 5) < .4) || perches.some(p => Math.hypot(p.x - x, p.z - z) < (s1 > .8 ? 2.5 : 1.9) || (s1 > .8 && Math.abs(p.x - x) < 1.9 && z > p.z && z - p.z < 4.6)) || pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r * 1.4)) continue;
       const s = s0 + R() * (s1 - s0); q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, y - .05, z), q, V(s, s * (.85 + R() * .4), s)));
@@ -272,9 +274,9 @@ function buildWorld(map) {
     const x = s * (RX + .5), z = 1.15, h = 2.1; sg.push(rod(V(x, -.3, z), V(x, h, z), .1, .08, 0x5b3d2a), P(G_.cyl, 0x3c4152, V(x, h + .1, z), V(.19, .3, .19)), P(G_.ball, 0xffa02c, V(x, h + .34, z), V(.15, .24, .15), null, 2)); torches.push(cave.localToWorld(V(x, h + .4, z)));
     const fx = s * (RX + (castle ? .55 : 1.3)), fy = castle ? 3.4 : 0; if (!castle) { sg.push(rod(V(fx, -.3, .75), V(fx, 4.3, .75), .08, .06, 0x5b3d2a), rod(V(fx - .5, 4.05, .75), V(fx + .5, 4.05, .75), .05, .05, 0x5b3d2a), P(roundBox, 0x9c1f33, V(fx, 3.25, .8), V(.8, 1.5, .06))); }
   }
-  const cm = mesh(merge(deco), MAT.stone); cm.receiveShadow = true; cave.add(cm, mesh(merge(sg), MAT.base)); root.add(cave);
+  const cm = mesh(merge(deco), MAT.stone); cm.receiveShadow = true; cave.add(cm, mesh(merge(sg), MAT.base)); if (!map.vila) root.add(cave);
   let queen = null, chains = null;
-  if (castle) { // a Rainha acorrentada e, na fortaleza, as muralhas
+  if (castle && !map.vila) { // a Rainha acorrentada e, na fortaleza, as muralhas
     const st = 0x6a6d78, dk = 0x4a4c58, T = [], tower = (x, z, r, h) => { T.push(P(G_.cyl, st, V(x, h / 2 - 1, z), V(r, h + 2, r)), P(G_.cyl, dk, V(x, h + .1, z), V(r * 1.18, .5, r * 1.18)), P(new THREE.ConeGeometry(1, 1, 20), 0x5a1f2c, V(x, h + 1.9, z), V(r * 1.15, 2.4, r * 1.15))); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; T.push(P(roundBox, st, V(x + Math.sin(a) * r * 1.1, h + .55, z + Math.cos(a) * r * 1.1), V(.34, .5, .34))); } for (let i = 0; i < 3; i++) T.push(P(roundBox, 0xff7a2a, V(x + (i - 1) * r * .45, h * .6 + (i % 2) * .7, z + r * .93), V(.16, .42, .1), null, 2)); T.push(P(roundBox, 0x9c1f33, V(x, h * .35, z + r * 1.0), V(.6, 1.7, .06))); };
     if (castle) { tower(-3.6, -1, 1.35, 6.4); tower(3.6, -1, 1.35, 6.4); tower(-9.5, -2, 1.6, 8); tower(9.5, -2, 1.6, 8);
     for (const s of [-1, 1]) { T.push(P(roundBox, st, V(s * 6.5, 1.6, -1.4), V(5.4, 5.4, 1.3))); for (let i = 0; i < 6; i++) T.push(P(roundBox, dk, V(s * (4.6 + i * .8), 4.6, -.9), V(.42, .6, .4))); }

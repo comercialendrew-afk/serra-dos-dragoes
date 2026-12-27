@@ -1,0 +1,37 @@
+// ARQUIVO ÚNICO DE NÚMEROS DA VILA: tempos, custos, limites, prêmios e o que está previsto de anúncio e loja (tudo desligado). Só números e contas, sem 3D e sem página (um servidor poderá usar o mesmo arquivo).
+// Linha k (0 a 8): o que vale enquanto o ninho está no nível k + 1, até subir para k + 2. Tempos em minutos. Conferido por ferramentas/testes/ritmo.js.
+const RITMO = {
+  modo: 'teste', // 'teste' = tempos em segundos, para os amigos; 'real' = tabela do dono (ninho 10 em cerca de 90 dias)
+  dia: [1, 1, 3, 7, 14, 26, 42, 63, 90],              // dia em que se quer chegar aos ninhos 2 a 10
+  ninho: [1, 10, 120, 480, 960, 1440, 2160, 2880, 4320], // obra do ninho
+  obra: [.4, 5, 180, 240, 480, 720, 960, 1320, 1680],    // média das outras obras
+  obras: [3, 6, 13, 29, 27, 29, 35, 35, 35],              // obras pedidas antes de subir o ninho
+  hora: [120, 170, 240, 340, 470, 650, 900, 1250, 1700, 2200], // ouro que o Tesouro rende por hora
+  precoNinho: [150, 500, 2700, 13000, 31000, 73000, 140000, 250000, 430000], precoObra: [80, 120, 620, 1300, 3400, 7600, 12000, 21000, 37000],
+  varia: [.5, .75, 1, 1.25, 1.5], // as obras vão da metade a uma vez e meia da média
+  construtores: 2,
+  deposito: 8,                    // horas até encher
+  ataque: { rende: 2, cheios: 10, depois: .3 }, // cada vitória rende 2 horas de Tesouro; atacar é livre, e depois de 10 no dia o prêmio cai para 30%
+  missao: { porDia: 3, guarda: 2, rende: 3 },   // três por dia, guardadas por até 2 dias; cada uma rende 3 horas de Tesouro
+  // ---- construções (posição na lista = nível do ninho, 1 a 10) ----
+  inicio: { ouro: 600, escamas: 60 },
+  limite: {
+    tesouro: [1, 1, 1, 2, 2, 2, 3, 3, 3, 3], mina: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3], incub: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], acamp: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], totem: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    torre: [3, 3, 4, 5, 6, 7, 8, 8, 9, 10], guarda: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6], balista: [0, 1, 2, 3, 4, 4, 5, 5, 6, 6], espinho: [2, 4, 6, 6, 8, 8, 10, 10, 12, 12], muro: [28, 44, 50, 56, 62, 68, 74, 80, 86, 90], enfeite: [4, 6, 8, 10, 12, 14, 16, 18, 20, 24],
+  },
+  peso: { tesouro: 1, mina: 1, incub: 1.25, acamp: 1, totem: 1.5, torre: .75, guarda: .75, balista: 1.25, espinho: .2, muro: .05, enfeite: .3 }, // multiplica o tempo e o preço médios da obra
+  fases: [0, 0, 1, 3, 6, 9, 12, 15, 18, 21],  // fases da campanha que cada nível do ninho pede
+  // ---- dragões da vila: usam escamas, nunca ouro ----
+  escHora: [10, 14, 19, 25, 32, 40, 50, 62, 76, 92], // escamas por hora, por nível da Mina
+  dragNivel: [3, 4, 6, 7, 9, 10, 12, 13, 14, 15], dragVagas: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+  treino: { preco: lv => 30 * 1.36 ** (lv - 1), horas: [.02, .2, .5, 1, 2, 3, 4, 6, 8, 10, 12, 14, 18, 24] }, // do nível lv para o seguinte
+  ovo: { preco: n => 40 + n * 40, horas: 4 }, // n = dragões que já tem
+  // ---- previsto para o futuro. NADA disto está ligado (modo-vila/COMPLEMENTO-MONETIZACAO.md) ----
+  anuncio: { ligado: false, tipo: 'premiado', horas: 1, porDia: 5 },  // só quando o jogador toca em acelerar; nunca automático nem entre partidas
+  loja: { ligado: false, menorPreco: 2.99, soAcelera: true, ranking: false, sorteio: false }, // pacotes de escamas em reais
+  lendarias: { ligado: false, ninho: 10, dias: [7, 14] },             // obras lendárias depois do ninho 10, com visual exclusivo
+  teste: { hora: 5, preco: .2, ninho: k => 10 + k * 6, obra: k => 4 + k * 2, treino: lv => 3 + lv * 1.5, ovo: 15 }, // segundos; 1 hora da vila passa em 5 segundos
+};
+const ritmoSeg = (tipo, k, v = 1) => RITMO.modo === 'teste' ? RITMO.teste[tipo](k) * v : RITMO[tipo][k] * 60 * v;
+const ritmoPreco = (tipo, k, v = 1) => Math.max(5, Math.round((tipo === 'ninho' ? RITMO.precoNinho : RITMO.precoObra)[k] * v * (RITMO.modo === 'teste' ? RITMO.teste.preco : 1) / 5) * 5);
+if (typeof module !== 'undefined') module.exports = { RITMO, ritmoSeg, ritmoPreco };

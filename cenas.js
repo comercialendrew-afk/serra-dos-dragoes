@@ -100,11 +100,18 @@ function fitTall() { // menor distância em que toca, pedras e ninho cabem na te
   cam.z = 0; cam.x = 0; for (cam.dist = 20; cam.dist < 70; cam.dist += .75) { let ok = false; for (let i = 0; i < 4; i++) { lookGame(); camera.updateMatrixWorld(); let a = 9, b = -9, c = 9, e = -9; for (const q of L) { fitP.set(...q).project(camera); a = Math.min(a, fitP.y); b = Math.max(b, fitP.y); c = Math.min(c, fitP.x); e = Math.max(e, fitP.x); } ok = b < .84 && a > -.93 && c > -.94 && e < .94; const my = (a + b) / 2 + .045, mx = (c + e) / 2; cam.x -= my * cam.dist * .4; cam.z -= mx * cam.dist * .27; if (ok) break; } if (ok) break; }
   cam.home = { x: cam.x, z: cam.z }; cam.base = cam.dist;
 }
-const following = () => camera.aspect < .95 && S.screen === 'game' && store.follow !== false && !calm;
-function followFight(dt) { // aproxima e segue a tropa durante a onda; mexer na câmera devolve o controle até a próxima onda
-  if (!following() || cam.free || !cam.home) return; let x = cam.home.x, z = cam.home.z, dist = cam.base, L = S.running ? S.foes.filter(e => e.out) : [];
-  if (L.length) { let a = 99, b = -99, c = 99, e = -99; for (const f of L) { a = Math.min(a, f.x); b = Math.max(b, f.x); c = Math.min(c, f.z); e = Math.max(e, f.z); } const far = Math.max((b - a + 11) / 41, (e - c + 9) / 25); dist = cam.base * Math.max(.6, Math.min(1, far)); const w = smooth(1, .7, dist / cam.base); x += ((a + b) / 2 - x) * w; z += ((c + e) / 2 - z) * w; }
-  const k = 1 - Math.exp(-dt * 1.3); cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; cam.dist += (dist - cam.dist) * k;
+const canFollow = () => (camera.aspect < .95 || sideOn.matches) && !calm, following = () => canFollow() && S.screen === 'game' && store.follow !== false; // só no celular; o botão #camb liga e desliga
+// Aproxima e segue a tropa durante a onda, sem balançar: o destino anda devagar (g), só muda quando a tropa se afasta de verdade, e a câmera vai atrás dele.
+// Mexer na câmera devolve o controle até a próxima onda; com uma pedra escolhida, ela espera (o painel também move a câmera).
+const goal = { x: 0, z: 0, d: 0, tx: 0, tz: 0, td: 0, home: null };
+function followFight(dt) {
+  if (!following() || cam.free || !cam.home || S.sel || S.moving) { goal.home = null; return; } const H = cam.home; let x = H.x, z = H.z, d = 1, L = S.running ? S.foes.filter(e => e.out && !e.dead) : [];
+  if (goal.home !== H) Object.assign(goal, { home: H, x: cam.x, z: cam.z, d: cam.dist / cam.base, tx: cam.x, tz: cam.z, td: cam.dist / cam.base });
+  if (L.length) { let mx = 0, mz = 0, sx = 0, sz = 0; for (const f of L) { mx += f.x; mz += f.z; } mx /= L.length; mz /= L.length; for (const f of L) { sx += (f.x - mx) ** 2; sz += (f.z - mz) ** 2; } // média e espalhamento: uma baixa ou uma chegada quase não mexem neles
+    d = Math.max(.7, Math.min(1, Math.max((Math.sqrt(sx / L.length) * 3.4 + 12) / 41, (Math.sqrt(sz / L.length) * 3.4 + 10) / 25))); const w = smooth(1, .78, d), tall = camera.aspect < .95; x += (mx - x) * w * (tall ? 1 : .6); z += (mz - z) * w * (tall ? .3 : .6); } // em pé, segue o avanço e quase ignora o zigue-zague da estrada
+  else if (S.running) { x = goal.tx; z = goal.tz; d = goal.td; } // ninguém à vista no meio da onda: espera onde está
+  const far = Math.hypot(x - goal.tx, z - goal.tz), folga = S.running ? 3 : 0; if (far > folga) { const q = 1 - folga / far; goal.tx += (x - goal.tx) * q; goal.tz += (z - goal.tz) * q; } if (Math.abs(d - goal.td) > .09 || !S.running) goal.td = d;
+  const a = 1 - Math.exp(-dt * .8), k = 1 - Math.exp(-dt * 1.6), top = 5 * dt, m = v => Math.max(-top, Math.min(top, v)); goal.x += m((goal.tx - goal.x) * a); goal.z += m((goal.tz - goal.z) * a); goal.d += (goal.td - goal.d) * a; cam.x += (goal.x - cam.x) * k; cam.z += (goal.z - cam.z) * k; cam.dist += (goal.d * cam.base - cam.dist) * k;
 }
 
 // ---------- cenas da história: o chefe caído e o dragão que o venceu ----------
