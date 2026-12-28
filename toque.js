@@ -1,36 +1,39 @@
 // Batalha no celular (depois de ui.js): botões em roda em volta da pedra ou do dragão, vibração, botão Voltar do Android e tela sempre acesa.
-// Primeiro toque mostra o que o botão faz; o segundo, no mesmo botão, confirma. Aparência em ui/toque.css. No computador, vale o painel de ui.js.
+// Um toque já faz (pedido do dono, 28/12/2026). Segurar o dedo mostra a explicação sem comprar; só vender pergunta antes. Aparência em ui/toque.css. No computador, vale o painel de ui.js.
 const cel = matchMedia('(max-width:640px),(max-height:480px)');
 const vibra = p => { if (TOQUE && store.vibra !== false) try { navigator.vibrate?.(p); } catch (e) {} };
 const Toque = (() => {
   const R = 88, B = 31, dock = $('dock'); // raio da roda e metade do botão, em pontos da tela
   const G = p => `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const UPI = [G('<path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.700 2.200C10.500 8.500 11 5.500 12 3z"/>'), G('<circle cx="12" cy="12" r="3"/><path d="M12 6V2M12 22v-4M6 12H2M22 12h-4"/>'), G('<circle cx="12" cy="7" r="3"/><circle cx="6" cy="16" r="3"/><circle cx="18" cy="16" r="3"/>')];
-  let pick = null, age = 0, nudge = 0, aberta = false, lock = null, chk = 0, abriu = 0, lida = '', tl = 0; // lida: onda cuja pista já foi recolhida
-  const cost = q => q.buy ? dragonCost(q.buy) : q.up ? upCost(S.sel.dragon, +q.up) : 0, key = q => q.buy ? 'b' + q.buy : q.up ? 'u' + q.up : 'sell' in q ? 'v' : null;
+  let pick = null, age = 0, nudge = 0, aberta = false, lock = null, chk = 0, abriu = 0, lida = '', tl = 0, dedo = false, segura = 0, viu = false; // lida: onda cuja pista já foi recolhida
+  const cost = q => q.buy ? dragonCost(q.buy) : q.up ? upCost(S.sel.dragon, +q.up) : 0, key = q => q.buy ? 'b' + q.buy : q.up ? 'u' + q.up : null;
+  // paga: ouro para a chave k
   const paga = k => S.gold >= (k[0] === 'b' ? dragonCost(k.slice(1)) : k[0] === 'u' ? upCost(S.sel.dragon, +k[1]) ?? 1e9 : 0);
-  const bt = (ang, cls, attr, dentro, nome, k) => { const a = ang * Math.PI / 180; return `<button class="rb ${cls}${k && pick === k ? ' sim' : ''}" ${attr} aria-label="${nome}" style="--x:${(Math.cos(a) * R).toFixed(1)}px;--y:${(Math.sin(a) * R).toFixed(1)}px">${k && pick === k && paga(k) ? G('<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3.400"/>') : dentro}</button>`; };
+  const bt = (ang, cls, attr, dentro, nome, k, r) => { const a = ang * Math.PI / 180; return `<button class="rb ${cls}${k && pick === k ? ' sim' : ''}" ${attr} aria-label="${nome}" style="--x:${(Math.cos(a) * R).toFixed(1)}px;--y:${(Math.sin(a) * R).toFixed(1)}px">${dentro}${r ? rot(r) : ''}</button>`; }, rot = t => `<span class="rn">${t}</span>`;
   const falta = c => S.gold < c ? `<em class="nao">Faltam ${c - S.gold} de ouro</em>` : null;
   const ad = c => Anuncio.serve(c) ? `<button class="vead" data-ad>${IC.play}<span>Ver anúncio: +${RITMO.anuncio.ouro} de ouro</span></button>` : '';
 
   function compra() {
     const L = Camp.slots().filter(Camp.has), n = L.length, t = pick && pick[0] === 'b' ? pick.slice(1) : null;
-    const roda = L.map((t, i) => { const c = dragonCost(t), m = Math.round(mapBonus(t) * 100) / 100, no = dayStop(t); return bt(-90 + i * 360 / n, t + (m > 1 ? ' bom' : m < 1 ? ' ruim' : ''), no ? 'disabled' : `data-buy="${t}"`, `${icon(t)}<b>${no ? '–' : c}</b>${comboWith(t) ? '<i class="cbo">+</i>' : ''}`, `${ELEM[t].name}, ${c} de ouro`, 'b' + t); }).join('');
-    if (!t) return [roda, `<h2>Chamar dragão</h2><p>Toque num deles para conhecer.${L.some(t => mapBonus(t) > 1) ? ' A seta verde marca quem é mais forte aqui.' : ''}</p>`];
+    const roda = L.map((t, i) => { const c = dragonCost(t), m = Math.round(mapBonus(t) * 100) / 100, no = dayStop(t); return bt(-90 + i * 360 / n, t + (m > 1 ? ' bom' : m < 1 ? ' ruim' : ''), no ? 'disabled' : `data-buy="${t}"`, `${icon(t)}<b>${no ? '–' : c}</b>${comboWith(t) ? '<i class="cbo">+</i>' : ''}`, `${ELEM[t].name}, ${c} de ouro`, 'b' + t, ELEM[t].name); }).join('');
+    if (!t) return [roda, `<h2>Chamar dragão</h2><p>Toque num dragão para chamar. Para ver o que ele faz, segure o dedo nele.${L.some(t => mapBonus(t) > 1) ? ' A seta verde marca quem é mais forte aqui.' : ''}</p>${ad(Math.min(...L.map(dragonCost)))}`];
     const m = Math.round(mapBonus(t) * 100) / 100, D = DRAGONS[t], c = dragonCost(t);
-    return [roda, `<h2>${icon(t)}${ELEM[t].name}</h2><p>${D.text}</p>${m !== 1 ? `<p class="${m > 1 ? 'up' : 'dn'}">${pct(m)} de força neste lugar</p>` : ''}${comboWith(t) ? '<p class="cb">Combina com um dragão seu: dano extra</p>' : ''}${falta(c) || `<em>Toque de novo para chamar por ${c}</em>`}${ad(c)}`];
+    return [roda, `<h2>${icon(t)}${ELEM[t].name}</h2><p>${D.text}</p>${m !== 1 ? `<p class="${m > 1 ? 'up' : 'dn'}">${pct(m)} de força neste lugar</p>` : ''}${comboWith(t) ? '<p class="cb">Combina com um dragão seu: dano extra</p>' : ''}${falta(c) || `<em>Toque nele para chamar: ${c} de ouro</em>`}${ad(c)}`];
   }
   function cuida(d) {
-    const D = DRAGONS[d.type], s = d.st, lv = d.up[0] + d.up[1] + d.up[2], next = s.stage < 4 ? 3 - lv % 3 : 0, pw = POWERS[d.type];
-    const roda = D.tracks.map((n, k) => { const c = upCost(d, k); return bt(-150 + k * 60, d.type, c === null ? 'disabled' : `data-up="${k}"`, `${UPI[k]}<b>${c === null ? 'Máx.' : c}</b><span class="pp">${[0, 1, 2, 3].map(i => `<i class="${i < d.up[k] ? 'on' : ''}"></i>`).join('')}</span>`, `${n}${c === null ? ', no máximo' : `, ${c} de ouro`}`, 'u' + k); }).join('')
-      + bt(150, 'neu', `data-move ${d.fly || S.running ? 'disabled' : ''}`, `${G('<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>')}<b>Mover</b>`, S.running ? 'Mover só entre as ondas' : 'Mover') + bt(90, 'neu', 'data-mode', `${IC.aim}<b>Alvo</b>`, `Alvo: ${MODES[d.mode]}`) + bt(30, 'neu', 'data-sell', `${IC.coin}<b>Vender</b>`, `Vender por ${sellValue(d)}`, 'v');
-    if (pick === 'v') return [roda, `<h2>Vender?</h2><p>${D.name} vai embora e você recebe ${sellValue(d)} de ouro.</p><em>Toque de novo para vender</em>`];
+    const D = DRAGONS[d.type], s = d.st, lv = d.up[0] + d.up[1] + d.up[2], next = s.stage < 4 ? 3 - lv % 3 : 0, pw = POWERS[d.type], nm = [d.type === 'aurora' ? 'Força' : 'Dano', 'Alcance', 'Alvos'];
+    const roda = D.tracks.map((n, k) => { const c = upCost(d, k); return bt(-150 + k * 60, d.type, c === null ? 'disabled' : `data-up="${k}"`, `${UPI[k]}<b>${c === null ? 'Máx.' : c}</b><span class="pp">${[0, 1, 2, 3].map(i => `<i class="${i < d.up[k] ? 'on' : ''}"></i>`).join('')}</span>${rot(nm[k])}`, `${nm[k]}${c === null ? ', no máximo' : `, ${c} de ouro`}`, 'u' + k); }).join('')
+      + bt(150, 'neu', `data-move ${d.fly || S.running ? 'disabled' : ''}`, `${G('<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>')}<b>Mover</b>`, S.running ? 'Mover só entre as ondas' : 'Mover') + bt(90, 'neu', 'data-mode', `${IC.aim}<b>Alvo</b>${rot(MODES[d.mode])}`, `Alvo: ${MODES[d.mode]}`) + bt(30, 'neu', 'data-vende', `${IC.coin}<b>Vender</b>`, `Vender por ${sellValue(d)}`);
+    if (pick === 'v') return [roda, `<h2>Vender?</h2><p>${D.name} vai embora e você recebe ${sellValue(d)} de ouro.</p><div class="sn"><button data-sell>Vender</button><button data-fica>Não</button></div>`];
     const k = pick && pick[0] === 'u' ? +pick[1] : -1, c = k < 0 ? null : upCost(d, k);
-    if (c === null) return [roda, `<h2>${icon(d.type)}${D.name}</h2><p>${STAGES[s.stage]}. ${next ? `Mais ${next} ${next > 1 ? 'melhorias' : 'melhoria'} e vira ${STAGES[s.stage + 1]}.` : 'Forma final.'}</p>${d.boost ? `<p>Aurora: +${Math.round(d.boost * 100)}% de força</p>` : ''}${Regra.nota(d) ? `<p>${Regra.nota(d).replace(/^\. /, '')}</p>` : ''}<p>Ataca: <b>${MODES[d.mode]}</b></p>${s.stage >= POWER_STAGE ? '' : `<p>Poder no Ancião: ${pw.name.toLowerCase()}</p>`}`];
-    const u = d.up.slice(); u[k]++; const b = stats(d.type, u); b.dmg *= 1 + (d.boost || 0);
-    const v = [q => d.type === 'aurora' ? Math.round((DRAGONS.aurora.boost + (q === b ? u : d.up)[0] * .05 + q.stage * .02) * 100) + '%' : fmt(q.dmg), q => q.range.toFixed(1).replace('.', ','), q => q.targets][k], unit = [d.type === 'poison' ? 'dano por segundo' : d.type === 'aurora' ? 'força aos vizinhos' : 'dano', 'alcance', 'alvos'][k];
-    return [roda, `<h2>${UPI[k]}${D.tracks[k]}</h2><p class="de">${v(s)} <span>→</span> <b>${v(b)}</b> ${unit}</p>${next === 1 ? `<p class="up">Com esta, vira ${STAGES[s.stage + 1]}</p>` : ''}${falta(c) || `<em>Toque de novo: ${c} de ouro</em>`}${ad(c)}`];
+    const val = (k, q, u) => [() => d.type === 'aurora' ? Math.round((DRAGONS.aurora.boost + u[0] * .05 + q.stage * .02) * 100) + '%' : fmt(q.dmg), () => q.range.toFixed(1).replace('.', ','), () => q.targets][k](), com = k => { const u = d.up.slice(); u[k]++; const b = stats(d.type, u); b.dmg *= 1 + (d.boost || 0); return val(k, b, u); };
+    if (c === null) return [roda, `<h2>${icon(d.type)}${D.name}</h2><ul class="tk">${nm.map((n, k) => `<li><span>${n}</span><b>${val(k, s, d.up)}${upCost(d, k) === null ? '' : ` <i>→</i> <u>${com(k)}</u>`}</b></li>`).join('')}</ul><p>${STAGES[s.stage]}. ${next ? `Mais ${next} ${next > 1 ? 'melhorias' : 'melhoria'} e vira ${STAGES[s.stage + 1]}.` : 'Forma final.'}</p>${d.boost ? `<p>Aurora: +${Math.round(d.boost * 100)}% de força</p>` : ''}${Regra.nota(d) ? `<p>${Regra.nota(d).replace(/^\. /, '')}</p>` : ''}${s.stage >= POWER_STAGE ? '' : `<p>Poder no Ancião: ${pw.name.toLowerCase()}</p>`}${ad([0, 1, 2].map(k => upCost(d, k)).filter(c => c !== null).sort((a, b) => a - b)[0])}`];
+    const unit = [d.type === 'poison' ? 'dano por segundo' : d.type === 'aurora' ? 'força aos vizinhos' : 'dano', 'alcance', 'alvos'][k];
+    return [roda, `<h2>${UPI[k]}${nm[k]}</h2><p class="de">${val(k, s, d.up)} <span>→</span> <b>${com(k)}</b> ${unit}</p>${next === 1 ? `<p class="up">Com esta, vira ${STAGES[s.stage + 1]}</p>` : ''}${falta(c) || `<em>Toque no botão para melhorar: ${c} de ouro</em>`}${ad(c)}`];
   }
+  // o ouro mudou: refaz só a explicação, para não trocar os botões debaixo do dedo
+  function explica() { const e = dock.querySelector('.inf'), p = S.sel; if (!e || !p || dedo) return; const h = (p.dragon ? cuida(p.dragon) : compra())[1]; if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }
   function desenha() {
     const p = S.sel; aberta = false; dock.classList.remove('fecha');
     if (S.moving) { dock.dataset.m = 'voo'; dock.innerHTML = `<p>${icon(S.moving.type)}<b>Para onde ele voa?</b> Toque numa pedra livre. É de graça.</p><button data-stay>Cancelar</button>`; }
@@ -63,17 +66,20 @@ const Toque = (() => {
     uncover() { if (cel.matches) { if (S.screen === 'game') this.lay(); } else pc.uncover.call(this); },
     afford() { pc.afford.call(this); for (const b of dock.querySelectorAll('.rb')) { const c = S.sel && cost(b.dataset); b.classList.toggle('caro', c > S.gold); } },
     select(p) { pick = null; age = tl = 0; nudge = .9; abriu = performance.now(); pc.select.call(this, p); if (cel.matches) { this.lay(); if (p) vibra(8); } },
-    frame(dt) { const g = S.gold; pc.frame.call(this, dt); if (cel.matches && S.screen === 'game') { this.lay(); if (aberta) { segue(dt); goal.wait = Math.max(goal.wait, .3); if (S.running && !S.paused && (age += dt) > 6) this.select(null); else if (g !== ouro) { ouro = g; if (pick) desenha(); } } } if (dock.dataset.m === 'dica' && !S.paused && !(S.phase && S.phase.i < 2) && (tl += dt) > 8 && !dock.classList.contains('fecha')) { lida = S.map.id + (S.wave + 1); dock.classList.add('fecha'); } acesa(dt); },
+    frame(dt) { const g = S.gold; pc.frame.call(this, dt); if (cel.matches && S.screen === 'game') { this.lay(); if (aberta) { segue(dt); goal.wait = Math.max(goal.wait, .3); if (S.running && !S.paused && (age += dt) > 6) this.select(null); else if (S.gold !== ouro && !dedo) { ouro = S.gold; explica(); } } } if (dock.dataset.m === 'dica' && !S.paused && !(S.phase && S.phase.i < 2) && (tl += dt) > 8 && !dock.classList.contains('fecha')) { lida = S.map.id + (S.wave + 1); dock.classList.add('fecha'); } acesa(dt); },
     lostEgg() { vibra([60, 40, 60]); pc.lost.call(this); }, waveEnd() { vibra(35); pc.wend.call(this); },
     waveStart() { if (cel.matches && S.sel) this.select(null); pc.wstart.call(this); },
   });
   let ouro = 0;
-  dock.addEventListener('click', e => { // antes do dono do painel (ui.js): o primeiro toque só mostra
+  const larga = () => { dedo = false; clearTimeout(segura); }, chave = b => b && key(b.dataset);
+  dock.addEventListener('pointerdown', e => { viu = false; if (!cel.matches) return; dedo = true; clearTimeout(segura); const k = chave(e.target.closest('.rb')); if (k) segura = setTimeout(() => { if (!dedo || !S.sel) return; viu = true; age = 0; pick = k; if (k[0] === 'b') UI.hoverRange = DRAGONS[k.slice(1)].range; vibra(12); const D = dedo; dedo = false; explica(); dedo = D; for (const b of dock.querySelectorAll('.rb')) b.classList.toggle('sim', chave(b) === k); }, 420); });
+  addEventListener('pointerup', larga); addEventListener('pointercancel', larga); dock.addEventListener('contextmenu', e => { if (cel.matches) e.preventDefault(); });
+  dock.addEventListener('click', e => { // antes do dono do painel (ui.js)
     if (!cel.matches) return; const b = e.target.closest('button'); if (!b) return; if ('vig' in b.dataset) { tl = 0; lida = dock.classList.toggle('fecha') ? S.map.id + (S.wave + 1) : ''; return; } if (!S.sel) return;
-    if (performance.now() - abriu < 280) return e.stopPropagation(); /* o toque que abriu a roda não pode apertar um botão dela */ age = 0; const q = b.dataset, k = key(q); if ('ad' in q) return; if (!k) { pick = null; return vibra(8); }
-    if (pick !== k) { pick = k; if (q.buy) UI.hoverRange = DRAGONS[q.buy].range; e.stopPropagation(); vibra(8); return desenha(); }
-    if (cost(q) > S.gold) { e.stopPropagation(); vibra([20, 40, 20]); b.classList.remove('treme'); void b.offsetWidth; b.classList.add('treme'); return; }
-    vibra(22); if (q.buy) { pick = null; if (Tut.wants('wave')) setTimeout(() => UI.select(null), 500); }
+    if (viu || performance.now() - abriu < 280) { viu = false; return e.stopPropagation(); } /* segurou para ler, ou é o mesmo toque que abriu a roda */ age = 0; const q = b.dataset, k = key(q);
+    if ('ad' in q) return; if ('vende' in q || 'fica' in q) { e.stopPropagation(); pick = 'vende' in q ? 'v' : null; vibra(8); return desenha(); } if (!k) { pick = null; return vibra(8); }
+    if (cost(q) > S.gold) { e.stopPropagation(); pick = k; vibra([20, 40, 20]); desenha(); const n = [...dock.querySelectorAll('.rb')].find(x => chave(x) === k); if (n) n.classList.add('treme'); return; } // falta ouro: mostra quanto
+    pick = null; vibra(22); abriu = performance.now(); if (q.buy) { const p = S.sel; setTimeout(() => { if (S.sel === p && p.dragon) UI.select(null); }, 60); } // chamou: a roda fecha e o dragão aparece
   }, true);
   cel.addEventListener('change', () => { document.documentElement.classList.toggle('cel', cel.matches); UI.lk = null; if (S.screen === 'game') UI.dock(); resize(); });
   document.documentElement.classList.toggle('cel', cel.matches);
