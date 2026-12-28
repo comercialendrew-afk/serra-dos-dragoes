@@ -1,5 +1,6 @@
 # Créditos
 
+- meshoptimizer 1.3, de Arseny Kapoulkine (licença MIT), em `malha.js`: simplifica as peças vistas de longe.
 - Three.js 0.160.0 (licença MIT), carregado de cdn.jsdelivr.net.
 - Trilha sonora original, composta em `ferramentas/som/compose.py` e gravada com o banco FluidR3 GM, de Frank Wen (licença MIT).
 - Efeitos montados com gravações declaradas CC0 dos pacotes npm `game-sound-effects` (Kenney, OpenGameArt, Freesound/FSD50K) e `@fastmotion/sfx` (SFX Kit da Wyzowl).

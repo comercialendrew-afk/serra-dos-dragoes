@@ -1,0 +1,10 @@
+{
+  "id": "/serra-dos-dragoes/", "name": "Serra dos Dragões", "short_name": "Serra dos Dragões", "lang": "pt-BR", "dir": "ltr",
+  "description": "Defesa de torres em 3D: proteja o ninho com os seus dragões, vença 100 fases e monte a sua vila.",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#1d3a2f", "theme_color": "#1d3a2f", "categories": ["games"],
+  "icons": [
+    { "src": "ui/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ui/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ui/icone-recorte.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

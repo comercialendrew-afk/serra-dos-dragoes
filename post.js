@@ -58,6 +58,7 @@ const Post = (() => {
       comp.setSize(m ? w : 4, m ? h : 4); fxT.setSize(m ? w : 4, m ? h : 4); esp.setSize(m ? h2 : 4, m ? v2 : 4); vol.setSize(m ? Math.max(1, w / 3 | 0) : 4, m ? Math.max(1, h / 3 | 0) : 4); volU.setSize(vol.width, vol.height); FX.macia(main.depthTexture, w, h); tem = agua.pronta = false;
       for (let i = 0; i < 3; i++) { const k = 4 << i; A[i].setSize(Math.max(1, w / k | 0), Math.max(1, h / k | 0)); B[i].setSize(A[i].width, A[i].height); }
     },
+    aquece(r) { const L = [[bright, A[0]], [blur, B[0]], ...(this.fine ? [[ao, aoT], [aoB, aoU]] : []), ...(this.max ? [[feixe, vol], [volB, volU], [junta, comp]] : []), [out, null]]; for (const [m, d] of L) { tri.material = m; r.setRenderTarget(d); r.compile(sc, cam); } },
     render(r, scene, camera) {
       const M = this.max, F = this.fine, dt = main.depthTexture; camera.updateMatrixWorld(); if (M) espelha(r, scene, camera, world); else agua.uRk.value = 0;
       FX.points.visible = !M; r.setRenderTarget(main); r.render(scene, camera); FX.points.visible = true;

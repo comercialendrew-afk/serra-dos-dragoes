@@ -11,3 +11,6 @@ modo-vila/
 servidor/dados/
 
 .wrangler/
+
+# ícones do aplicativo precisam ir para o site
+!ui/icone-*.png

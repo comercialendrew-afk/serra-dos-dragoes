@@ -15,14 +15,15 @@ let world, hero;
 const S = { screen: 'menu', map: MAPS[0], wave: 0, gold: 0, nest: 10, lost: 0, running: false, endless: false, speed: 1, paused: false, time: 0, queue: [], foes: [], dragons: [], shots: [], pools: [], sel: null, over: false, ground: [], fetch: 0, rescued: false };
 S.diff = 1; S.purse = 0; S.coins = []; S.kids = []; S.egg = null; S.spotted = []; S.phase = null; S.track = { max: 0, types: [], stage: 0, powers: 0, stolen: 0 };
 const dragonCost = t => Math.round(DRAGONS[t].cost * (1 + ECON.grow * S.dragons.length) * (1 - Camp.nest('cume') - Camp.nest('vulcao')) / 5) * 5;
+const TOQUE = matchMedia('(pointer: coarse)').matches;
 // Qualidade: começa no alto e desce sozinha se o aparelho não acompanhar
 const Gfx = {
-  level: matchMedia('(pointer: fine)').matches ? 3 : 2, auto: true, t: 0, n: 0, calma: 7000, names: ['leve', 'médio', 'alto', 'máximo'],
+  level: matchMedia('(pointer: fine)').matches ? 3 : (navigator.deviceMemory || 8) < 4 ? 1 : 2, auto: true, t: 0, n: 0, calma: 7000, names: ['leve', 'médio', 'alto', 'máximo'],
   apply() {
     const l = this.level; if (world) for (const g of world.grass) g.count = Math.round(g.userData.full * [.15, .5, 1, 1][l]);
-    sun.shadow.radius = l > 2 ? 2 : 1; Post.fine = l > 1; Post.max = l > 2; const s = [1024, 2048, 4096, 4096][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
+    sun.shadow.radius = l > 2 ? 2 : 1; Post.fine = l > 1; Post.max = l > 2; const s = [1024, 2048, TOQUE ? 2048 : 4096, 4096][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
   },
-  tick(ms) { if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (++this.n < 90 && this.t < 5000) return; if (this.t / this.n > (performance.now() < this.calma ? 70 : this.level > 2 ? 22 : 30)) /* logo depois de carregar um mapa há engasgos que não dizem nada sobre o aparelho */ { this.level--; this.apply(); UI.ctl(); } this.t = this.n = 0; },
+  tick(ms) { if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (++this.n < 90 && this.t < 5000) return; if (this.t / this.n > (performance.now() < this.calma ? 70 : this.level > 2 ? 22 : 30)) /* logo depois de carregar um mapa há engasgos que não dizem nada sobre o aparelho */ { this.level--; this.apply(); UI.ctl(); store.nivel = { n: this.level, t: Date.now() }; persist(); } this.t = this.n = 0; },
 };
 
 const overlay = o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthTest: false });
@@ -39,6 +40,9 @@ function loadWorld(map) {
   Gfx.calma = performance.now() + 5000; k.g.value.set(map.gnd).multiplyScalar(.5); Post.tom(map); const es = new THREE.Scene(), em = new THREE.Mesh(sky.geometry, skyMat); es.add(em); k.env.value = 1; const old = envRT; envRT = pmrem.fromScene(es, 0, 1, 400); k.env.value = 0; scene.environment = envRT.texture; if (old) old.dispose();
   Gfx.apply();
 }
+// Pede à placa de vídeo todos os programas de uma vez, para ela montar vários ao mesmo tempo; um por um, no primeiro quadro, a tela ficava parada
+function aquece() { const t = renderer.getRenderTarget(); if (Gfx.level) Post.aquece(renderer); renderer.setRenderTarget(Gfx.level ? Post.alvos.main : null); renderer.compile(scene, camera); renderer.setRenderTarget(t); guarda(); }
+const guardados = new Set(), guarda = () => { for (const p of renderer.info.programs) if (!guardados.has(p)) { guardados.add(p); p.usedTimes++; } }; // programa pronto não é jogado fora ao trocar de mapa
 function dropModel(root) { scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }
 function clearUnits() {
   for (const e of S.foes) scene.remove(e.model.root);
@@ -61,7 +65,7 @@ function showMenu(map) {
     hero = dragonModel(S.show ? S.show.t : map.fav, S.show ? S.show.s : 3, S.show && bondOf(S.show.t) >= 10); hero.root.scale.setScalar(S.show ? 1.15 + S.show.s * .15 : 1.6);
     hero.root.position.set(n.x - .6, Math.max(.2, world.height(n.x - .6, n.z - 3) * .7), n.z - 2.9); hero.root.rotation.y = .5; scene.add(hero.root); if (S.show) showMates(S.show.t);
   }
-  for (const p of world.perches) p.ring.visible = false;
+  for (const p of world.perches) p.ring.visible = false; aquece();
 }
 const newTrack = () => ({ max: 0, types: [], stage: 0, powers: 0, stolen: 0 });
 function startMap(map, save, phase) {
@@ -76,7 +80,7 @@ function startMap(map, save, phase) {
       if (!p || p.dragon) { S.gold += d.s; continue; } // sem pedra livre: devolve o ouro
       const x = placeDragon(p, d.t); x.up = d.up.slice(); x.mode = d.m; x.spent = d.s; refreshDragon(x); }
   }
-  Regra.liga(); setHero(heroPick()); resetCamera(); syncEggs();
+  Regra.liga(); setHero(heroPick()); resetCamera(); syncEggs(); aquece();
 }
 const snapshot = () => ({ v: 2, dy: S.daily || undefined, map: S.map.id, f: S.phase ? S.phase.i : null, track: S.track, diff: S.diff, wave: S.wave, gold: S.gold, lost: S.lost, endless: S.endless, eggs: S.ground.map(o => [+o.d.toFixed(2), +o.lane.toFixed(2)]), resc: S.rescued, dragons: S.dragons.map(d => ({ p: world.perches.indexOf(d.perch), t: d.type, up: d.up.slice(), m: d.mode, s: d.spent })) });
 
@@ -577,7 +581,10 @@ function resize() {
   if (tall === (camera.aspect < .95) && keep.base) { const z = keep.dist / keep.base; cam.dist = cam.base * z; cam.yaw = keep.yaw; cam.free = keep.free; if (z < .97 || S.running) { cam.x = keep.x; cam.z = keep.z; } } // a barra do navegador que aparece ou some não pode mexer na câmera
 }
 
-function draw() { if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
+let vezSombra = 0;
+function draw() { // sombra quadro sim, quadro não: metade do trabalho, e o olho não percebe. No máximo, sempre
+  const m = renderer.shadowMap; m.autoUpdate = Gfx.level > 2; if (!m.autoUpdate && (++vezSombra & 1 || !sun.shadow.map)) m.needsUpdate = true;
+  if (Gfx.level) Post.render(renderer, scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } }
 function tickKids(dt) { // passeiam aos pulinhos
   const n = world.nest; for (const k of S.kids) { k.t += dt; if (k.go > 0) { k.go -= dt; k.a += k.dir * dt * .38; } else if ((k.wait -= dt) < 0) { k.go = 1.2 + Math.random() * 1.6; k.wait = 2 + Math.random() * 4; if (Math.random() < .4) k.dir *= -1; } const x = n.x + Math.sin(k.a) * k.r, z = n.z + Math.cos(k.a) * k.r * .8, hop = k.go > 0 ? Math.abs(Math.sin(k.t * 8)) * .16 : 0, want = k.go > 0 ? k.a + k.dir * 1.57 : Math.atan2(camera.position.x - x, camera.position.z - z); k.m.root.position.set(x, Math.max(.05, world.height(x, z)) + hop, z); k.m.root.rotation.y += wrap(want - k.m.root.rotation.y) * Math.min(1, dt * 5); k.m.animate(k.t, 0, .1, k.go > 0 ? .55 : 0); }
   const g = S.egg; if (g) { g.t += dt; const a = Math.min(1, g.t / 2); g.m.rotation.z = Math.sin(g.t * (14 + a * 26)) * .16 * a; g.m.scale.setScalar(2.6 + a * .3); if (Math.random() < dt * 24 * a) FX.burst(g.m.position, 0xffffff, ELEM[g.type].color, 2, 2.4, 1.2, .3); if (g.t > 2.1) { const t = g.type; S.egg = null; scene.remove(g.m); g.done(t); } }
@@ -592,7 +599,7 @@ function drift(dt) {
 }
 let last = performance.now();
 function frame(t) {
-  requestAnimationFrame(frame); Gfx.tick(t - last); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
+  requestAnimationFrame(frame); if (TOQUE && t - last < 10) return; /* tela de 120 Hz: 60 quadros por segundo bastam, e o celular esquenta menos */ Gfx.tick(t - last); Lod.tick(); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
   if (S.cine && !S.paused) tickScene(real); else if (S.screen === 'game' && !S.paused && !S.over) for (let i = 0; i < S.speed; i++) step(real);
   if (S.tale) tickTale(real); else if (S.screen === 'menu') tickKids(real); if (S.fest) tickFest(real); if (S.over && !S.paused) tickQueen(real); if (world.queen && !queenOut()) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
   tickMates(now);

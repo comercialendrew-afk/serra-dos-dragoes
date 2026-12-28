@@ -10,15 +10,18 @@ function dataTex(n, fill) {
 // Ruído que se repete sem emenda, em várias oitavas de Perlin. R: manchas (com dobra, para não parecer nuvem), G: grão fino, B: rachaduras, A: seixos.
 const RUIDO = (() => {
   const n = 512, h = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, tab = {};
-  const grade = (p, s) => tab[p + '_' + s] ??= (() => { const g = new Float32Array(p * p * 2); for (let j = 0; j < p; j++) for (let i = 0; i < p; i++) { const a = h(i, j, s) * 6.28318; g[(j * p + i) * 2] = Math.cos(a); g[(j * p + i) * 2 + 1] = Math.sin(a); } return g; })();
-  const perlin = (x, y, p, s) => { const g = grade(p, s); x *= p; y *= p; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * u * (u * (u * 6 - 15) + 10), b = v * v * v * (v * (v * 6 - 15) + 10), i0 = ((i % p) + p) % p, j0 = ((j % p) + p) % p, i1 = (i0 + 1) % p, j1 = (j0 + 1) % p, D = (q, w, e, f) => { const k = (w * p + q) * 2; return g[k] * e + g[k + 1] * f; }; return (D(i0, j0, u, v) * (1 - a) + D(i1, j0, u - 1, v) * a) * (1 - b) + (D(i0, j1, u, v - 1) * (1 - a) + D(i1, j1, u - 1, v - 1) * a) * b; };
-  const pontos = (p, s) => tab['c' + p + s] ??= (() => { const g = new Float32Array(p * p * 2); for (let j = 0; j < p; j++) for (let i = 0; i < p; i++) { g[(j * p + i) * 2] = h(i, j, s); g[(j * p + i) * 2 + 1] = h(i, j, s + 9); } return g; })();
-  const cell = (x, y, p, s) => { const g = pontos(p, s); x *= p; y *= p; const i = Math.floor(x), j = Math.floor(y); let a = 81, b = 81; for (let q = -1; q < 2; q++) for (let w = -1; w < 2; w++) { const k = (((j + w + p) % p) * p + (i + q + p) % p) * 2, dx = i + q + g[k] - x, dy = j + w + g[k + 1] - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } return [Math.sqrt(a), Math.sqrt(b) - Math.sqrt(a)]; };
-  const C = [0, 1, 2, 3].map(() => new Float32Array(n * n));
+  const grade = (p, s) => tab[p * 64 + s] ??= (() => { const g = new Float32Array(p * p * 2); for (let j = 0; j < p; j++) for (let i = 0; i < p; i++) { const a = h(i, j, s) * 6.28318; g[(j * p + i) * 2] = Math.cos(a); g[(j * p + i) * 2 + 1] = Math.sin(a); } return g; })();
+  const perlin = (x, y, p, g) => { // g: a grade daquela oitava, já sorteada
+    x *= p; y *= p; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * u * (u * (u * 6 - 15) + 10), b = v * v * v * (v * (v * 6 - 15) + 10), i0 = ((i % p) + p) % p, j0 = ((j % p) + p) % p, i1 = i0 + 1 === p ? 0 : i0 + 1, j1 = j0 + 1 === p ? 0 : j0 + 1, A = (j0 * p + i0) * 2, B = (j0 * p + i1) * 2, E = (j1 * p + i0) * 2, F = (j1 * p + i1) * 2;
+    return ((g[A] * u + g[A + 1] * v) * (1 - a) + (g[B] * (u - 1) + g[B + 1] * v) * a) * (1 - b) + ((g[E] * u + g[E + 1] * (v - 1)) * (1 - a) + (g[F] * (u - 1) + g[F + 1] * (v - 1)) * a) * b;
+  };
+  const pontos = (p, s) => tab[-p * 64 - s] ??= (() => { const g = new Float32Array(p * p * 2); for (let j = 0; j < p; j++) for (let i = 0; i < p; i++) { g[(j * p + i) * 2] = h(i, j, s); g[(j * p + i) * 2 + 1] = h(i, j, s + 9); } return g; })();
+  const cell = (x, y, p, g, borda) => { x *= p; y *= p; const i = Math.floor(x), j = Math.floor(y); let a = 81, b = 81; for (let q = -1; q < 2; q++) for (let w = -1; w < 2; w++) { const k = (((j + w + p) % p) * p + (i + q + p) % p) * 2, dx = i + q + g[k] - x, dy = j + w + g[k + 1] - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } return borda ? Math.sqrt(b) - Math.sqrt(a) : Math.sqrt(a); };
+  const C = [0, 1, 2, 3].map(() => new Float32Array(n * n)), [g21, g22, g1, g2, g3, g4, g8, g9, g5, g6, g7, g10] = [[4, 21], [4, 22], [4, 1], [8, 2], [16, 3], [32, 4], [64, 8], [128, 9], [24, 5], [48, 6], [96, 7], [192, 10]].map(q => grade(...q)), p11 = pontos(8, 11), p12 = pontos(14, 12);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = i / n, y = j / n, k = j * n + i, wx = perlin(x, y, 4, 21) * .05, wy = perlin(x, y, 4, 22) * .05;
-    const r = perlin(x + wx, y + wy, 4, 1) * .5 + perlin(x + wx, y + wy, 8, 2) * .3 + perlin(x, y, 16, 3) * .17 + perlin(x, y, 32, 4) * .1 + perlin(x, y, 64, 8) * .055 + perlin(x, y, 128, 9) * .03, g = perlin(x, y, 24, 5) * .4 + perlin(x, y, 48, 6) * .34 + perlin(x, y, 96, 7) * .24 + perlin(x, y, 192, 10) * .14;
-    C[0][k] = r; C[1][k] = g; C[2][k] = cell(x + g * .03, y + r * .1, 8, 11)[1]; C[3][k] = cell(x, y, 14, 12)[0];
+    const x = i / n, y = j / n, k = j * n + i, wx = perlin(x, y, 4, g21) * .05, wy = perlin(x, y, 4, g22) * .05;
+    const r = perlin(x + wx, y + wy, 4, g1) * .5 + perlin(x + wx, y + wy, 8, g2) * .3 + perlin(x, y, 16, g3) * .17 + perlin(x, y, 32, g4) * .1 + perlin(x, y, 64, g8) * .055 + perlin(x, y, 128, g9) * .03, g = perlin(x, y, 24, g5) * .4 + perlin(x, y, 48, g6) * .34 + perlin(x, y, 96, g7) * .24 + perlin(x, y, 192, g10) * .14;
+    C[0][k] = r; C[1][k] = g; C[2][k] = cell(x + g * .03, y + r * .1, 8, p11, true); C[3][k] = cell(x, y, 14, p12, false);
   }
   [[.45, .18], [.485, .18]].forEach(([m, d], k) => { const a = C[k]; let s = 0, q = 0; for (const v of a) { s += v; q += v * v; } s /= a.length; const f = d / Math.sqrt(q / a.length - s * s); for (let i = 0; i < a.length; i++) a[i] = (a[i] - s) * f + m; });
   return { n, C };
@@ -26,8 +29,8 @@ const RUIDO = (() => {
 const NOISE = dataTex(RUIDO.n, (x, y) => { const k = Math.round(y * RUIDO.n) * RUIDO.n + Math.round(x * RUIDO.n); return RUIDO.C.map(c => c[k]); });
 // Mapa de normais do relevo fino, calculado do ruído em precisão cheia (RG: rocha, BA: grão)
 const GRAD = (() => {
-  const n = RUIDO.n, at = (c, x, y) => c[((y + n) % n) * n + (x + n) % n], soft = (c, x, y) => (at(c, x, y) * 2 + at(c, x + 1, y) + at(c, x - 1, y) + at(c, x, y + 1) + at(c, x, y - 1)) / 6;
-  return dataTex(n, (u, v) => { const x = Math.round(u * n), y = Math.round(v * n), g = (c, m) => [(soft(c, x + 1, y) - soft(c, x - 1, y)) * m + .5, (soft(c, x, y + 1) - soft(c, x, y - 1)) * m + .5]; return [...g(RUIDO.C[0], 4.8), ...g(RUIDO.C[1], 2.2)]; });
+  const n = RUIDO.n, m1 = n - 1, liso = c => { const s = new Float64Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) s[y * n + x] = (c[y * n + x] * 2 + c[y * n + (x + 1 & m1)] + c[y * n + (x - 1 & m1)] + c[(y + 1 & m1) * n + x] + c[(y - 1 & m1) * n + x]) / 6; return s; }, S0 = liso(RUIDO.C[0]), S1 = liso(RUIDO.C[1]);
+  return dataTex(n, (u, v) => { const x = Math.round(u * n), y = Math.round(v * n), e = y * n + (x - 1 & m1), d = y * n + (x + 1 & m1), a = (y - 1 & m1) * n + x, b = (y + 1 & m1) * n + x; return [(S0[d] - S0[e]) * 4.8 + .5, (S0[b] - S0[a]) * 4.8 + .5, (S1[d] - S1[e]) * 2.2 + .5, (S1[b] - S1[a]) * 2.2 + .5]; });
 })();
 // Escamas em fileiras alternadas: cor, mapa de normais (cada escama abaulada, com quilha) e mapa de rugosidade (fresta fosca, dorso polido)
 const [SCALES, SCALEN, SCALER] = (() => {

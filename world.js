@@ -1,9 +1,12 @@
 // Cenário: relevo da serra, caminho, rochedos, ninho, vegetação.
 const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+// Guarda os cantos já sorteados: o relevo pede os mesmos milhares de vezes, e o seno é o que mais pesa num celular
+const cantoI = new Int32Array(65536).fill(0x7fffffff), cantoJ = new Int32Array(65536), cantoV = new Float64Array(65536);
+const canto = (i, j) => { const k = (i & 255) << 8 | j & 255; if (cantoI[k] === i && cantoJ[k] === j) return cantoV[k]; cantoI[k] = i; cantoJ[k] = j; return cantoV[k] = hash(i, j); };
 function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b;
+  return (canto(i, j) * (1 - a) + canto(i + 1, j) * a) * (1 - b) + (canto(i, j + 1) * (1 - a) + canto(i + 1, j + 1) * a) * b;
 }
 const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1, y * 2.1) * .3 + noise(x * 4.3, y * 4.3) * .15;
 
@@ -13,6 +16,8 @@ const perchMark = (() => { let t; return () => { if (t) return t; const c = docu
   x.save(); x.translate(22, 12); x.scale(4.5, 4.5); x.fillStyle = '#ffffff'; x.fill(new Path2D('M3 18c4 1 6-1 7-4 1-4 3-7 7-8l-1-3 5 4-.5 5-4-.5c-1 5-5 9-10 9z')); x.restore();
   x.strokeStyle = '#ffd15a'; x.lineWidth = 11; x.lineCap = 'round'; x.beginPath(); x.moveTo(48, 34); x.lineTo(48, 66); x.moveTo(32, 50); x.lineTo(64, 50); x.stroke(); t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }; })();
 
+// Cópia do material só para as peças repetidas: o mesmo material em peças repetidas e soltas obriga a trocar de programa a cada desenho
+const REPETE = new Map(), repetido = m => { let r = REPETE.get(m); if (!r) { r = m.clone(); r.onBeforeCompile = m.onBeforeCompile; r.customProgramCacheKey = m.customProgramCacheKey; REPETE.set(m, r); } return r; };
 const CAVE = 4.6, OUT = CAVE - 3.3; // antes de OUT o invasor ainda está escondido no escuro
 const NEVE = m => m.id === 'pico' || m.id === 'banquisa'; // terra coberta de neve
 function buildWorld(map) {
@@ -20,7 +25,14 @@ function buildWorld(map) {
   const curve = new THREE.CatmullRomCurve3(map.pts.map(p => V(p[0], 0, p[1])), false, 'catmullrom', .6);
   const N = 400, pts = curve.getSpacedPoints(N), len = curve.getLength(), nest = pts[N];
   const near = pts.filter((_, i) => i % 3 === 0);
-  const dist = (x, z) => { let m = 1e9; for (const p of near) { const a = p.x - x, b = p.z - z, d = a * a + b * b; if (d < m) m = d; } return Math.min(Math.sqrt(m), Math.max(0, Math.hypot(x - nest.x, z - nest.z) - 1.6)); };
+  // Distância ao caminho. O mapa é dividido em quadrados de 2 m, e cada um guarda só os pontos da trilha que podem ser o mais próximo dele: mesmo resultado, com muito menos conta
+  const QX = 72, casa = new Array(QX * QX), perto = (cx, cz) => { const x = cx * 2 - 71, z = cz * 2 - 71; let m = 1e9; for (const p of near) { const d = Math.hypot(p.x - x, p.z - z); if (d < m) m = d; } const L = []; for (const p of near) if (Math.hypot(p.x - x, p.z - z) <= m + 2.84) L.push(p.x, p.z); return new Float64Array(L); };
+  const dist = (x, z) => {
+    let m = 1e9; const cx = Math.floor((x + 72) / 2), cz = Math.floor((z + 72) / 2);
+    if (cx >= 0 && cz >= 0 && cx < QX && cz < QX) { const L = casa[cz * QX + cx] ??= perto(cx, cz); for (let i = 0; i < L.length; i += 2) { const a = L[i] - x, b = L[i + 1] - z, d = a * a + b * b; if (d < m) m = d; } }
+    else for (const p of near) { const a = p.x - x, b = p.z - z, d = a * a + b * b; if (d < m) m = d; }
+    const r = Math.sqrt(m), a = x - nest.x, b = z - nest.z; return Math.sqrt(a * a + b * b) - 1.6 > r + 1e-6 ? r : Math.min(r, Math.max(0, Math.hypot(a, b) - 1.6));
+  };
   const at = d => { const f = Math.min(N - .001, Math.max(0, d / len * N)), i = f | 0; return V(0, 0, 0).lerpVectors(pts[i], pts[i + 1], f - i); };
 
   // Boca da toca, a CAVE metros do começo da trilha; nada nasce em cima dela
@@ -50,7 +62,7 @@ function buildWorld(map) {
     let h = smooth(1.5, 4.2, d) * (.7 + n * 2.2) + noise(x * 1.3, z * 1.3) * .12;
     const e = Math.max(smooth(20, 34, -x), smooth(12.5, 24, -z)), low = Math.max(smooth(22, 40, x), smooth(15, 32, z));
     h += smooth(2, 7, d) * (e * (4 + 13 * Math.abs(fbm(x * .11 + 9, z * .11 + seed) - .25) * 1.6) + low * 1.5);
-    for (const p of pools) { const q = Math.hypot(x - p.x, z - p.z); h += (.05 - h) * (1 - smooth(p.r * .75, p.r * 1.5, q)); }
+    for (const p of pools) { const X = x - p.x, Y = z - p.z; if (X * X + Y * Y > p.r * p.r * 2.3) continue; const q = Math.hypot(X, Y); h += (.05 - h) * (1 - smooth(p.r * .75, p.r * 1.5, q)); }
     if (map.flat) h = .08 + (h - .08) * smooth(8, 14, Math.hypot((x - nest.x) * .8, z - nest.z - 3)); // cenas da história: chão plano em volta do ninho
     if (map.vila) h = .05 + (h - .05) * smooth(map.vila, map.vila + 5, Math.hypot(x, z)) + noise(x * .9, z * .9) * .04; // vila: terreiro plano para construir
     return h;
@@ -63,7 +75,7 @@ function buildWorld(map) {
   const MW = 512, MH = 384, mk = new Uint8Array(MW * MH * 4); // máscara: distância ao caminho, às poças e aos rochedos
   for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
     const x = (i + .5) / MW * 64 - 32, z = (j + .5) / MH * 48 - 24, o = (j * MW + i) * 4; let a = 9, b = 9;
-    for (const p of pools) a = Math.min(a, Math.hypot(p.x - x, p.z - z) - p.r); for (const p of perches) b = Math.min(b, Math.hypot(p.x - x, p.z - z));
+    for (const p of pools) { const X = p.x - x, Y = p.z - z; a = Math.min(a, Math.sqrt(X * X + Y * Y) - p.r); } for (const p of perches) { const X = p.x - x, Y = p.z - z; b = Math.min(b, Math.sqrt(X * X + Y * Y)); }
     mk[o] = Math.min(255, dist(x, z) / 6 * 255); mk[o + 1] = Math.max(0, Math.min(255, (a + 3) / 6 * 255)); mk[o + 2] = Math.min(255, b / 4 * 255); mk[o + 3] = 255;
   }
   const mask = new THREE.DataTexture(mk, MW, MH); mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.needsUpdate = true;
@@ -181,7 +193,7 @@ function buildWorld(map) {
     for (let i = 0; i < 6; i++) { const a = i * 2.4, q = i ? .3 + (i % 3) * .2 : 0; M.push(P(G_.ball, 0xfff1d4, V(x + Math.cos(a) * q * r, h + r * 1.35 * (.42 - q * q * .4), z + Math.sin(a) * q * r), V(r * .12, r * .06, r * .12))); } } return merge(M); };
   const spire = () => merge([[0, 0, 1.5, .34, 0], [.32, .1, .85, .22, -.35], [-.24, .22, .65, .2, .4]].map(([x, z, h, r, k], i) => { const g = new THREE.ConeGeometry(r, h, 14, 9), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j), a = Math.atan2(p.getZ(j), p.getX(j)), s = 1 + Math.sin(a * 3 + y * 4 + i) * .16; p.setXYZ(j, p.getX(j) * s + Math.sin(y * 3) * .05, y, p.getZ(j) * s); } g.rotateZ(k).translate(x, h / 2 - .15, z); return paint(weld(g), (X, Y) => tint.copy(leaf).lerp(C3(0xff5a1a), smooth(.35, -.05, Y) * .5)); }).concat([P(G_.octa, 0xff7a2a, V(-.24, .1, -.22), V(.07, .17, .07)), P(G_.octa, 0xff7a2a, V(.2, .08, .32), V(.06, .13, .06))]));
   const scatter = (g, count, minD, s0, s1, mat) => {
-    const im = new THREE.InstancedMesh(g, mat, count), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
+    const im = new THREE.InstancedMesh(g, repetido(mat), count), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
     for (let t = 0; t < count * 12 && k < count; t++) {
       const x = map.vila ? R() * 96 - 48 : R() * 72 - 38, z = map.vila ? R() * 74 - 44 : R() * 50 - 28, y = height(x, z);
       if (map.vila && (Math.hypot(x, z) < map.vila + (s1 > .8 ? 1.8 : -.4) || s1 > .8 && z > map.vila * .66 && Math.abs(x) < map.vila * 1.25)) continue; // vila: terreiro limpo e nada alto na frente da câmera
@@ -281,7 +293,7 @@ function buildWorld(map) {
     const pd = (x, y) => tint.set(0x7a4a4a).lerp(C3(0xffd898), smooth(0, 1.7, y)); scatter(merge([P(G_.cyl, pd, V(0, .86, 0), V(.82, .2, .82), [Math.PI / 2 - .15, 0, 0]), P(new THREE.TorusGeometry(.6, .045, 8, 34), 0xffd060, V(0, .87, .12), 1, [-.15, 0, 0], 2), P(G_.ball2, 0xffe08a, V(0, .87, .11), V(.2, .2, .05), [-.15, 0, 0], 2), ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 6.283; return P(roundBox, 0xffc040, V(Math.cos(a) * .4, .87 + Math.sin(a) * .4, .12), V(.2, .045, .03), [0, 0, a], 2); }), P(G_.rock, pd, V(-.6, .05, .1), V(.34, .26, .3)), P(G_.rock, pd, V(.62, .02, -.05), V(.3, .22, .3))]), 24, 3, 1, 1.7, MAT.base);
     scatter(merge([[0, 0, 2, .28, 0], [.42, .15, 1.3, .22, -.2], [-.4, .1, 1.5, .22, .18]].map(([x, z, h, w, k]) => blade(CRYSTAL, V(x, -.12, z), V(x - k * h * .6, h, z - .1), w, w, [0x7a3a3a, 0xf0a860], V(0, 0, 1), 0))), 40, 3, .9, 1.7, MAT.base); scatter(shard([0xc05a18, 0xffc050]), 40, 2.2, .45, .79, MAT.base);
   }
-  if (!snow && !map.hotPool && !['dunas', 'canion', 'origem', 'espelhos', 'nuvens', 'alvorada'].includes(map.id)) { const im = new THREE.InstancedMesh(reed(), MAT.tree, pools.length * 12), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0; for (const p of pools) for (let i = 0; i < 12; i++) { if (R() < .35) continue; const a = R() * 6.28, r = p.r * (1.02 + R() * .22), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, s = .6 + R() * .5; if (dist(x, z) < 1.7) continue; q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, height(x, z) - .04, z), q, V(s, s, s))); } im.count = k; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im); }
+  if (!snow && !map.hotPool && !['dunas', 'canion', 'origem', 'espelhos', 'nuvens', 'alvorada'].includes(map.id)) { const im = new THREE.InstancedMesh(reed(), repetido(MAT.tree), pools.length * 12), m = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0; for (const p of pools) for (let i = 0; i < 12; i++) { if (R() < .35) continue; const a = R() * 6.28, r = p.r * (1.02 + R() * .22), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, s = .6 + R() * .5; if (dist(x, z) < 1.7) continue; q.setFromEuler(new THREE.Euler(0, R() * 6, 0)); im.setMatrixAt(k++, m.compose(V(x, height(x, z) - .04, z), q, V(s, s, s))); } im.count = k; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im); }
 
   // Capim (e flores): milhares de tufos instanciados que balançam ao vento
   const tuft = (n, h, w, tipC) => { const pos = [], nor = [], col = [], uv = [], sf = [], idx = []; for (let i = 0; i < n; i++) { const a = i * 2.4, r = .1 + (i % 3) * .06, x = Math.cos(a) * r, z = Math.sin(a) * r, dx = Math.cos(a + 1.5) * w, dz = Math.sin(a + 1.5) * w, H = h * (.7 + (i % 4) * .13), ox = Math.cos(a) * H * .4, oz = Math.sin(a) * H * .4, b = pos.length / 3;
