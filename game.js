@@ -553,10 +553,10 @@ canvas.addEventListener('pointermove', e => {
   if (S.screen === 'vila' && ptr.size === 1 && Vila.drag(e)) return;
   if (ptr.size === 2) {
     const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), g = Math.atan2(b.y - a.y, b.x - a.x);
-    if (pinch) { cam.dist *= pinch.d / d; cam.yaw += wrap(g - pinch.g); } pinch = { d, g }; moved = 99; cam.free = true;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; if (pinch) { cam.dist *= pinch.d / d; cam.yaw += wrap(g - pinch.g); if (S.screen === 'vila') pan(mx - pinch.mx, my - pinch.my); } pinch = { d, g, mx, my }; moved = 99; cam.free = true;
   } else if (moved > 8) { cam.free = true; if (e.buttons === 2) cam.yaw -= dx * .005; else pan(dx, dy); }
 });
-const release = e => { if (!ptr.delete(e.pointerId)) return; pinch = null; if (e.type === 'pointerup' && moved <= 8) { if (S.screen === 'game') tap(e); else if (S.screen === 'vila') Vila.tap(e); } if (S.screen === 'vila') Vila.up(); };
+const release = e => { if (!ptr.delete(e.pointerId)) return; pinch = null; if (e.type === 'pointerup' && moved <= 8) { if (S.screen === 'game') tap(e); else if (S.screen === 'vila') Vila.tap(e); } if (S.screen === 'vila') Vila.up(e); };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (S.screen === 'game' || S.screen === 'vila') { cam.free = true; cam.dist *= Math.exp(e.deltaY * .001); } }, { passive: false });
 const scr = V(0, 0, 0);

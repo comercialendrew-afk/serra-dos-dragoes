@@ -28,7 +28,7 @@ const VB = (() => {
   // o = { b: construções da vila (como em v.b), dr: dragões da vila (os de guarda defendem), time: [{ sp, lv }], pe: { goblin, gking }, peLv, semente }
   function nova(o) {
     const s = { sorte: { n: o.semente | 0 }, robo: { n: (o.semente | 0) + 77 }, tick: 0, resta: TEMPO, fim: false, forca: o.forca || 1, ev: [], ordens: [], fila: [], comecou: false }; let R = 0;
-    s.b = o.b.filter(b => b.lv > 0).map(b => { const g = b.d && (o.dr || []).find(d => d.id === b.d), lv = b.t === 'muro' || b.t === 'espinho' ? VR.ninho(o).lv : b.lv; let hp = sobe(B[b.t].hp * F.base, lv, F.hp); if (g) hp += up(D[g.sp].hp * (g.sp === 'steel' ? 1.5 : .8), g.lv); R = Math.max(R, Math.sqrt(b.x * b.x + b.z * b.z)); return { id: b.id, t: b.t, lv, x: b.x, z: b.z, r: VR.B[b.t].r, d: g ? { sp: g.sp, lv: g.lv } : null, hp, max: hp, up: true, cd: .5, gelo: 0, atraso: 0, alvo: null, novo: true, ...(g ? { px: b.x, pz: b.z } : {}) }; }); // px, pz: onde está o dragão de guarda, que sai voando do rochedo
+    s.b = o.b.filter(b => b.lv > 0).map(b => { const g = b.d && (o.dr || []).find(d => d.id === b.d), lv = b.t === 'muro' ? VR.nivelMuro(o, b) : b.t === 'espinho' ? VR.ninho(o).lv : b.lv; let hp = sobe(B[b.t].hp * F.base, lv, F.hp); if (g) hp += up(D[g.sp].hp * (g.sp === 'steel' ? 1.5 : .8), g.lv); R = Math.max(R, Math.sqrt(b.x * b.x + b.z * b.z)); return { id: b.id, t: b.t, lv, x: b.x, z: b.z, r: VR.B[b.t].r, d: g ? { sp: g.sp, lv: g.lv } : null, hp, max: hp, up: true, cd: .5, gelo: 0, atraso: 0, alvo: null, novo: true, ...(g ? { px: b.x, pz: b.z } : {}) }; }); // px, pz: onde está o dragão de guarda, que sai voando do rochedo
     s.borda = R + 5.5;
     s.time = o.time.map((q, i) => { const hp = up(D[q.sp].hp, q.lv) * s.forca; return { i, sp: q.sp, lv: q.lv, hp, max: hp, x: 0, z: 0, on: false, up: true, vai: null, alvo: null, cd: 0, pw: CARGA.primeira, furia: 0, lento: 0, some: D[q.sp].some || 0, espera: 0, forte: 0, preso: 0 }; });
     s.pe = []; s.reforco = { goblin: (o.pe && o.pe.goblin) || 0, gking: (o.pe && o.pe.gking) || 0 }; s.peLv = o.peLv || 1; s.total = s.b.filter(b => conta(b.t)).reduce((a, b) => a + b.max, 0); return s;
@@ -162,6 +162,7 @@ const VB = (() => {
   const pontosDef = (v, grau, est) => Math.round((3 - est) * VR.ninho(v).lv * 10 * GRAU[grau][3]), pontos = v => RIVAIS.reduce((a, r) => a + ((v.est || {})[r.id] || 0) * r.n * 10, 0) + (v.def || 0);
   function defende(v, grau, est) { const p = pontosDef(v, grau, est), novo = p > (v.def || 0); if (novo || v.def == null) v.def = Math.max(p, v.def || 0); return { pontos: p, recorde: novo }; }
   const ranking = v => [...RIVAIS.map(r => ({ nome: r.nome, n: r.n, pts: r.n * r.n * 12 + r.n * 55 - 7 })), { nome: 'Sua vila', n: VR.ninho(v).lv, pts: pontos(v), eu: true }].sort((a, b) => b.pts - a.pts || (a.eu ? 1 : -1));
-  return { GRAU, invasor, defende, pontos, ranking, DT, TEMPO, F, B, D, PE, PODER, CARGA, conta, nova, ordem, passo, desiste, placar, robo, repete, up, dist, acha, vilaRobo, RIVAIS, rival, livres, aliados, premio, ganha };
+  const vida = (t, lv) => Math.round(sobe(B[t].hp * F.base, lv, F.hp)); // vida de uma construção sem dragão
+  return { vida, GRAU, invasor, defende, pontos, ranking, DT, TEMPO, F, B, D, PE, PODER, CARGA, conta, nova, ordem, passo, desiste, placar, robo, repete, up, dist, acha, vilaRobo, RIVAIS, rival, livres, aliados, premio, ganha };
 })();
 if (typeof module !== 'undefined') module.exports = VB;

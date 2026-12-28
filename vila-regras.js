@@ -14,7 +14,7 @@ const VR = (() => {
     totem: { nome: 'Runa do escudo', r: 1, txt: 'Enquanto estiver de pé, o ninho recebe só 30% do dano.' },
     balista: { nome: 'Balista', r: .95, alcance: 9.5, txt: 'Alcança longe e fere muito, mas só acerta quem voa.' },
     espinho: { nome: 'Espinhos', r: .7, pronto: true, txt: 'Armadilha que fere quem passa a pé.' },
-    muro: { nome: 'Muralha', r: .7, pronto: true, passo: 1.5, txt: 'Segura quem vem a pé. Fica mais forte junto com o ninho.' },
+    muro: { nome: 'Muralha', r: .7, pronto: true, passo: 1.5, txt: 'Segura quem vem a pé. Cada nível deixa o pedaço mais resistente.' },
     enfeite: { nome: 'Enfeite', r: .7, pronto: true, txt: 'Só para deixar a vila do seu jeito.' },
   };
   // região que precisa estar vencida (0 a 7); -1 = livre. fase: basta vencer aquela fase
@@ -31,7 +31,10 @@ const VR = (() => {
   const raio = v => RITMO.terreno.comeco + (ninho(v).lv - 1) * RITMO.terreno.cresce, teste = () => RITMO.modo === 'teste', hora = () => (teste() ? RITMO.teste.hora : 3600) * 1000; // uma hora da vila, em ms
   const ninho = v => v.b.find(b => b.t === 'ninho'), conta = (v, t) => v.b.filter(b => b.t === t).length, limite = (v, t) => RITMO.limite[t][ninho(v).lv - 1], obras = v => v.b.filter(b => b.fim).length;
   const cinco = n => Math.max(5, Math.round(n * (teste() ? RITMO.teste.preco : 1) / 5) * 5), nivelK = v => Math.min(8, ninho(v).lv - 1);
-  const preco = (v, t) => ritmoPreco(t === 'ninho' ? 'ninho' : 'obra', nivelK(v), t === 'ninho' ? 1 : RITMO.peso[t]);
+  // Muralha: cada pedaço tem o seu nível (b.n), pago só com ouro e na hora. Sem b.n (vilas de robôs e batalhas antigas), vale o nível do ninho
+  const acertaMuros = v => { for (const b of v.b) if (b.t === 'muro' && !b.n) b.n = ninho(v).lv; };
+  const nivelMuro = (v, b) => b.n || ninho(v).lv, muroPreco = lv => ritmoPreco('obra', Math.min(8, lv - 1), RITMO.peso.muro);
+  const preco = (v, t) => t === 'muro' ? muroPreco(1) : ritmoPreco(t === 'ninho' ? 'ninho' : 'obra', nivelK(v), t === 'ninho' ? 1 : RITMO.peso[t]);
   const tempo = (v, t) => ritmoSeg(t === 'ninho' ? 'ninho' : 'obra', nivelK(v), t === 'ninho' ? 1 : RITMO.peso[t]);
   const rende = b => b.t === 'tesouro' ? RITMO.hora[b.lv - 1] / RITMO.limite.tesouro[b.lv - 1] : b.t === 'mina' ? RITMO.escHora[b.lv - 1] / RITMO.limite.mina[b.lv - 1] : 0; // por hora; 0 em obra nova
   const cabeMax = b => Math.round((rende(b) || 0) * RITMO.deposito), pedidas = n => RITMO.obras.slice(0, n).reduce((a, b) => a + b, 0); // obras já feitas, ao todo, para sair do ninho n
@@ -43,12 +46,13 @@ const VR = (() => {
   function nova(t) {
     const v = { v: 1, ouro: RITMO.inicio.ouro, esc: RITMO.inicio.escamas, cena: 'serra', tudo: false, t, prox: 100, feitas: 0, viu: {}, dr: [{ id: 1, sp: 'fire', lv: 2 }, { id: 2, sp: 'ice', lv: 1 }, { id: 3, sp: 'poison', lv: 1 }], ovo: null, treino: null, b: [] };
     v.b = [{ id: 1, t: 'ninho', lv: 1, x: 0, z: 0 }, { id: 2, t: 'tesouro', lv: 1, x: 5.25, z: -2.25, s: 0 }, { id: 3, t: 'mina', lv: 1, x: .75, z: -6, s: 0 }, { id: 4, t: 'torre', lv: 1, x: -4.5, z: 6.75 }, { id: 5, t: 'guarda', lv: 1, x: -6.75, z: -.75, d: 2 }];
-    let id = 20; for (const [x, z] of [[-6, -4], [-6, -3], [-6, -2], [-6, -1], [-6, 0], [-6, 1], [-6, 4], [-5, 5], [-4, 6], [-3, 6], [-2, 6], [-1, 6], [0, 6], [1, 6]]) v.b.push({ id: id++, t: 'muro', lv: 1, x: x * 1.5, z: z * 1.5 }); // meia muralha, aberta na estrada
+    let id = 20; for (const [x, z] of [[-6, -4], [-6, -3], [-6, -2], [-6, -1], [-6, 0], [-6, 1], [-6, 4], [-5, 5], [-4, 6], [-3, 6], [-2, 6], [-1, 6], [0, 6], [1, 6]]) v.b.push({ id: id++, t: 'muro', lv: 1, n: 1, x: x * 1.5, z: z * 1.5 }); // meia muralha, aberta na estrada
     return v;
   }
   // Faz o relógio andar: depósitos enchem, obras terminam. Devolve o que aconteceu, na ordem
   function avanca(v, t) {
     const ev = []; if (t < v.t) v.t = t; // relógio do aparelho voltou: não pune nem dá nada
+    acertaMuros(v); // muro feito antes de existir melhoria: começa no nível do ninho, como já valia
     const enche = ate => { const h = (ate - v.t) / hora(); for (const b of v.b) if (rende(b)) b.s = Math.min(cabeMax(b), Math.max(b.s || 0, (b.s || 0) + rende(b) * h)); v.t = ate; };
     for (;;) {
       const L = v.b.filter(b => b.fim && b.fim <= t).map(b => ({ em: b.fim, b })); if (v.ovo && v.ovo.fim <= t) L.push({ em: v.ovo.fim, ovo: 1 }); if (v.treino && v.treino.fim <= t) L.push({ em: v.treino.fim, tr: 1 }); if (!L.length) break;
@@ -75,19 +79,27 @@ const VR = (() => {
   const naoChoca = (v, sp, C) => !v.b.some(b => b.t === 'incub' && b.lv) ? 'Construa a Incubadora' : v.ovo ? 'Já há um ovo chocando' : v.dr.length >= RITMO.dragVagas[ninho(v).lv - 1] ? 'Melhore o ninho para ter mais dragões' : !v.tudo && !C.tem(sp) ? 'Liberte na campanha' : falta(v.esc, ovoPreco(v), 'escamas');
   const naoTreina = (v, d) => v.treino ? v.treino.id === d.id ? 'Treinando' : 'Outro dragão está treinando' : d.lv >= 15 ? 'Nível máximo' : d.lv >= RITMO.dragNivel[ninho(v).lv - 1] ? 'Melhore o ninho' : falta(v.esc, treinoPreco(d), 'escamas');
   function constroi(v, q, t, C) { // q: { t, x, z, k }
-    if (naoConstroi(v, q.t, q.k, C) || !cabe(v, q)) return null; v.ouro -= preco(v, q.t); const b = { id: v.prox++, t: q.t, lv: 1, x: q.x, z: q.z }; if (q.k) b.k = q.k; if (B[q.t].pronto) b.p = preco(v, q.t);
+    if (naoConstroi(v, q.t, q.k, C) || !cabe(v, q)) return null; v.ouro -= preco(v, q.t); const b = { id: v.prox++, t: q.t, lv: 1, x: q.x, z: q.z }; if (q.k) b.k = q.k; if (B[q.t].pronto) b.p = preco(v, q.t); if (q.t === 'muro') b.n = 1;
     if (!B[q.t].pronto) { b.lv = 0; b.ini = t; b.fim = t + tempo(v, q.t) * 1000; } v.b.push(b); return b;
   }
   function melhora(v, b, t, C) { if (naoMelhora(v, b, C)) return false; v.ouro -= preco(v, b.t); b.ini = t; b.fim = t + tempo(v, b.t) * 1000; return true; }
   function move(v, b, x, z) { if (!cabe(v, { ...b, x, z }, b.id)) return false; b.x = x; b.z = z; return true; }
   function recolhe(v, b) { const n = Math.floor(b.s || 0); if (n < 1) return 0; b.s -= n; v[b.t === 'mina' ? 'esc' : 'ouro'] += n; return n; }
-  function retira(v, b) { if (!B[b.t].pronto) return false; v.ouro += Math.floor(Math.min(b.p == null ? Infinity : b.p, preco(v, b.t)) / 2); v.b = v.b.filter(q => q !== b); return true; }
+  // Pedaços em linha reta com b, sem falha, na direção em que a linha é mais comprida
+  function linhaMuro(v, b) {
+    const K = new Map(v.b.filter(q => q.t === 'muro').map(q => [Math.round(q.x / B.muro.passo) + ',' + Math.round(q.z / B.muro.passo), q])), i = Math.round(b.x / B.muro.passo), j = Math.round(b.z / B.muro.passo); let o = [b];
+    for (const [dx, dz] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const L = [b]; for (const s of [1, -1]) for (let k = 1; ; k++) { const q = K.get(i + dx * k * s + ',' + (j + dz * k * s)); if (!q) break; L.push(q); } if (L.length > o.length) o = L; } return o;
+  }
+  // Quanto custa subir um nível em cada pedaço da lista e quais o ouro paga, do mais fraco ao mais forte
+  function contaMuros(v, L) { acertaMuros(v); const n = ninho(v).lv, P = L.filter(b => b.t === 'muro' && b.n < n && b.n < 10).sort((a, b) => a.n - b.n || a.id - b.id), paga = []; let total = 0, custo = 0; for (const b of P) { const c = muroPreco(b.n); total += c; if (custo + c <= v.ouro) { custo += c; paga.push(b); } } return { pode: P.length, total, paga, custo }; }
+  function melhoraMuros(v, L) { const { paga } = contaMuros(v, L); for (const b of paga) { const c = muroPreco(b.n); v.ouro -= c; b.p = (b.p || 0) + c; b.n++; } return paga.length; }
+  function retira(v, b) { if (!B[b.t].pronto) return false; v.ouro += b.t === 'muro' ? Math.floor((b.p || 0) / 2) : Math.floor(Math.min(b.p == null ? Infinity : b.p, preco(v, b.t)) / 2); v.b = v.b.filter(q => q !== b); return true; }
   function poe(v, b, id) { if (b.t !== 'guarda' || !b.lv) return false; const a = guarda(v, id); if (a === b) { b.d = null; return true; } if (a) a.d = null; b.d = id; return true; } // tocar de novo tira
   function choca(v, sp, t, C) { if (naoChoca(v, sp, C)) return false; v.esc -= ovoPreco(v); v.ovo = { sp, ini: t, fim: t + ovoTempo() * 1000 }; return true; }
   function treina(v, d, t) { if (naoTreina(v, d)) return false; v.esc -= treinoPreco(d); v.treino = { id: d.id, ini: t, fim: t + treinoTempo(d) * 1000 }; return true; }
   // Terminar na hora com escamas. q: construção em obra, v.ovo ou v.treino. O fim passa a ser agora, e avanca() entrega o resultado
   const aceleraPreco = (v, q, t) => Math.max(1, Math.ceil(RITMO.acelera * RITMO.escHora[ninho(v).lv - 1] * Math.max(0, q.fim - t) / hora()));
   function acelera(v, q, t) { if (!q || !q.fim) return false; const p = aceleraPreco(v, q, t); if (v.esc < p) return false; v.esc -= p; q.fim = t; return true; }
-  return { aceleraPreco, acelera, B, DECO, CENA, LADO, raio, hora, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
+  return { nivelMuro, muroPreco, linhaMuro, contaMuros, melhoraMuros, aceleraPreco, acelera, B, DECO, CENA, LADO, raio, hora, ninho, conta, limite, obras, preco, tempo, rende, cabeMax, pedidas, ovoPreco, ovoTempo, treinoPreco, treinoTempo, guarda, forma, prende, cabe, nova, avanca, naoConstroi, naoMelhora, naoChoca, naoTreina, constroi, melhora, move, recolhe, retira, poe, choca, treina };
 })();
 if (typeof module !== 'undefined') module.exports = VR;

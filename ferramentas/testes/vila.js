@@ -21,3 +21,9 @@ const T = joga('teste', null, 0, 4 * 36e5); console.log('modo teste, minutos  ',
   { const a = VR.nova(9); a.ouro = 9999; const b = VR.constroi(a, lugar(a, 'torre'), 9, C), p = VR.aceleraPreco(a, b, 9), e = a.esc; ok(p >= 1 && VR.acelera(a, b, 9) && a.esc === e - p, 'acelerar cobra'); VR.avanca(a, 10); ok(b.lv === 1 && !b.fim, 'acelerar termina'); ok(!VR.acelera(a, b, 10), 'acelerar obra pronta'); const c = VR.constroi(a, lugar(a, 'incub'), 10, C); a.esc = 0; ok(!VR.acelera(a, c, 10) && c.fim > 10, 'acelerar sem escamas'); }
 }
 console.log(process.exitCode ? 'com falhas' : 'regras ok');
+{ // muralha: níveis
+  const a = VR.nova(0), m = a.b.filter(b => b.t === 'muro'), falha = process.exitCode; ok(m.every(b => b.n === 1), 'muro novo no nível 1'); a.ouro = 1e6; ok(!VR.melhoraMuros(a, m), 'muro passou do ninho'); VR.ninho(a).lv = 3; const antes = a.ouro, c = VR.contaMuros(a, m); ok(VR.melhoraMuros(a, m) === 14 && antes - a.ouro === c.custo && m.every(b => b.n === 2), 'melhorar todos');
+  a.ouro = VR.muroPreco(2) * 3; ok(VR.melhoraMuros(a, m) === 3 && a.ouro === 0, 'paga só o que dá'); const g = m.find(b => b.n === 3), p = g.p; ok(VR.retira(a, g) && a.ouro === Math.floor(p / 2), 'devolve metade');
+  const velha = VR.nova(0); VR.ninho(velha).lv = 6; for (const b of velha.b) delete b.n; VR.avanca(velha, 1); ok(velha.b.every(b => b.t !== 'muro' || b.n === 6), 'muro antigo ganhou o nível do ninho'); const q = velha.b.find(b => b.t === 'muro' && b.x === 0); ok(VR.linhaMuro(velha, q).length === 6, 'linha de ' + VR.linhaMuro(velha, q).length);
+  if (process.exitCode && !falha) console.log('com falhas na muralha'); else console.log('muralha ok');
+}

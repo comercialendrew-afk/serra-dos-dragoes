@@ -31,6 +31,7 @@ const acha = (v, id) => int(id) ? v.b.find(b => b.id === id) : null, lugar = (t,
 const ACAO = {
   constroi(v, q, t, C) { if (!propria(VR.B, q.t) || q.t === 'ninho' || (q.t === 'enfeite') !== propria(VR.DECO, q.k)) return false; const p = lugar(q.t, q); return !!p && !!VR.constroi(v, { t: q.t, ...p, ...(q.t === 'enfeite' ? { k: q.k } : {}) }, t, C); },
   melhora(v, q, t, C) { const b = acha(v, q.b); return !!b && VR.melhora(v, b, t, C); }, move(v, q) { const b = acha(v, q.b), p = b && b.t !== 'ninho' && lugar(b.t, q); return !!p && VR.move(v, b, p.x, p.z); },
+  muros(v, q) { if (!Array.isArray(q.L) || !q.L.length || q.L.length > 130) return false; const L = [...new Set(q.L)].map(id => acha(v, id)); return L.every(b => b && b.t === 'muro') && VR.melhoraMuros(v, L) > 0; },
   recolhe(v, q) { const b = acha(v, q.b); return !!b && VR.rende(b) > 0 && VR.recolhe(v, b) > 0; }, retira(v, q) { const b = acha(v, q.b); return !!b && VR.retira(v, b); },
   poe(v, q) { const b = acha(v, q.b); return !!b && v.dr.some(d => d.id === q.d) && VR.poe(v, b, q.d); }, choca(v, q, t, C) { return propria(VB.D, q.sp) && VR.choca(v, q.sp, t, C); },
   acelera(v, q, t) { if (!VR.acelera(v, q.o === 'ovo' ? v.ovo : q.o === 'treino' ? v.treino : acha(v, q.b), t)) return false; VR.avanca(v, t); return true; },
@@ -67,7 +68,7 @@ function criaApi({ db, agora = () => Date.now(), entrada = '', limite = null, pe
       if (trava && !(await um(`SELECT 1 AS ok WHERE 1 = 1${trava}`, ...argT))) nega(409, 'Este ataque já foi contado');
     } nega(409, 'Muitos pedidos juntos. Tente de novo');
   }
-  const devolve = v => { const { vistos, ...o } = v; return o; }, publica = v => ({ v: 1, cena: v.cena, b: v.b.map(({ id, t, lv, x, z, k, d }) => ({ id, t, lv, x, z, ...(k ? { k } : {}), ...(d ? { d } : {}) })), dr: v.dr.filter(d => VR.guarda(v, d.id)) }); // o visitante não vê ouro, obras nem dragões livres
+  const devolve = v => { const { vistos, ...o } = v; return o; }, publica = v => ({ v: 1, cena: v.cena, b: v.b.map(({ id, t, lv, x, z, k, d, n }) => ({ id, t, lv, x, z, ...(n ? { n } : {}), ...(k ? { k } : {}), ...(d ? { d } : {}) })), dr: v.dr.filter(d => VR.guarda(v, d.id)) }); // o visitante não vê ouro, obras nem dragões livres
   async function sessao(conta) { const t = sorteia(32); await faz('INSERT INTO sessoes (token, conta, criada) VALUES (?, ?, ?)', await resumo(t), conta, agora()).run(); await faz('DELETE FROM sessoes WHERE conta = ? AND token NOT IN (SELECT token FROM sessoes WHERE conta = ? ORDER BY criada DESC, rowid DESC LIMIT 5)', conta, conta).run(); return t; } // até 5 aparelhos
 
   const conta1 = (nome, n = 1) => faz('INSERT INTO medida (dia, nome, n) VALUES (?, ?, ?) ON CONFLICT (dia, nome) DO UPDATE SET n = n + excluded.n', hojeBR(agora()), nome, n), amigo = (a, b) => um("SELECT 1 AS ok FROM amigos WHERE estado = 'sim' AND (de = ? AND para = ? OR de = ? AND para = ?)", a, b, b, a);
