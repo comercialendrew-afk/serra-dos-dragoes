@@ -31,7 +31,7 @@ const RITMO = {
   treino: { preco: lv => 30 * 1.36 ** (lv - 1), horas: [.02, .2, .5, 1, 2, 3, 4, 6, 8, 10, 12, 14, 18, 24] }, // do nível lv para o seguinte
   ovo: { preco: n => 40 + n * 40, horas: 4 }, // n = dragões que já tem
   // ---- previsto para o futuro. NADA disto está ligado (modo-vila/COMPLEMENTO-MONETIZACAO.md) ----
-  anuncio: { ligado: false, tipo: 'premiado', horas: 1, porDia: 5 },  // só quando o jogador toca em acelerar; nunca automático nem entre partidas
+  anuncio: { ligado: false, cliente: '', geral: true, tipo: 'premiado', horas: .25, ouro: 25, escamas: 2, espaco: 15 }, // sem limite de quantos (decisão do dono): a dificuldade é o prêmio pequeno. horas: o que cada um vale na vila (tira de uma obra, ou rende em ouro ou escamas). ouro: na partida da campanha. escamas: no Santuário. espaco: segundos que um anúncio leva, para o servidor recusar rajadas. geral: anúncio sem perfil da pessoa. Só quando o jogador toca; nunca automático nem entre partidas
   loja: { ligado: false, menorPreco: 2.99, soAcelera: true, ranking: false, sorteio: false }, // pacotes de escamas em reais
   lendarias: { ligado: false, ninho: 10, dias: [7, 14] },             // obras lendárias depois do ninho 10, com visual exclusivo
   teste: { hora: 5, preco: .2, ninho: k => 10 + k * 6, obra: k => 4 + k * 2, treino: lv => 3 + lv * 1.5, ovo: 15 }, // segundos; 1 hora da vila passa em 5 segundos

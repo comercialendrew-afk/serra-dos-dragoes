@@ -54,7 +54,7 @@ const UI = {
     if (k !== this.pk) { this.pk = k; el.innerHTML = L.map(d => `<button class="pw ${d.type}" data-p="${world.perches.indexOf(d.perch)}" title="${POWERS[d.type].text}">${icon(d.type)}<span><b>${POWERS[d.type].name}</b><small></small></span></button>`).join(''); }
     L.forEach((d, i) => { const b = el.children[i], r = powerReady(d) || (S.paused && S.running && d.pcd <= 0), t = !S.running && d.pcd <= 0 ? 'Use durante a onda' : d.pcd > 0 ? Math.ceil(d.pcd) + ' s' : 'Pronto'; b.disabled = !r; b.lastElementChild.lastElementChild.textContent = t; b.style.setProperty('--k', d.pcd > 0 ? 100 - d.pcd / POWER_CD[d.stage] * 100 + '%' : '100%'); });
   },
-  afford() { for (const b of $('dock').querySelectorAll('[data-cost]')) b.disabled = S.gold < +b.dataset.cost; },
+  afford() { for (const b of $('dock').querySelectorAll('[data-cost]')) b.disabled = S.gold < +b.dataset.cost; const a = $('dock').querySelector('.anu'); if (a) { const L = [...$('dock').querySelectorAll('[data-cost]')].map(b => +b.dataset.cost), c = L.filter(c => c > S.gold); a.hidden = !c.length || !Anuncio.serve(Math.min(...c)); } },
   toast(html, ms = 2600) { $('toast').innerHTML = html; $('toast').classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => $('toast').classList.remove('on'), ms); },
   startMove(d) { if (S.running || d.fly) return; S.moving = d; this.dock(); },
   moveTo(p) { // segundo toque: rochedo livre voa até lá; outro dragão cancela e seleciona
@@ -85,6 +85,7 @@ const UI = {
         return `<button class="card ${d.type}" ${c === null ? 'disabled' : `data-up="${k}" data-cost="${c}"`}><span class="t"><b>${n}</b></span><span class="c">${c === null ? 'Máximo' : c + ' <small>ouro</small>'}</span><span class="pips">${[0, 1, 2, 3].map(i => `<i class="${i < d.up[k] ? 'on' : ''}"></i>`).join('')}</span><span class="d">${v(s)}${c === null ? '' : ` → <b>${v(b)}</b>`} ${unit}</span></button>`;
       }).join('')}</div>`;
     }
+    if (p && Anuncio.ligado && Anuncio.vale()) el.insertAdjacentHTML('beforeend', `<div class="anu" hidden><button data-ad>${IC.play}Falta ouro? Ver anúncio: +${RITMO.anuncio.ouro} de ouro</button></div>`);
     this.afford(); this.uncover();
   },
   waveStart() {
@@ -183,6 +184,7 @@ $('dock').onclick = e => {
   if ('stay' in q) return UI.select(p);
   if ('move' in q) return UI.startMove(p.dragon);
   if ('x' in q) return UI.select(null);
+  if ('ad' in q) return Anuncio.ouro();
   if ('sell' in q) { sell(p.dragon); return UI.select(null); }
   if (q.buy) buy(p, q.buy); else if (q.up) upgrade(p.dragon, +q.up); else if ('mode' in q) p.dragon.mode = (p.dragon.mode + 1) % 3;
   UI.dock(); const f = q.up ? `[data-up="${q.up}"]` : 'mode' in q ? '[data-mode]' : null; if (f) $('dock').querySelector(f)?.focus();

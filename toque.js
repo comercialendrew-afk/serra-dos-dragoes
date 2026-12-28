@@ -11,13 +11,14 @@ const Toque = (() => {
   const paga = k => S.gold >= (k[0] === 'b' ? dragonCost(k.slice(1)) : k[0] === 'u' ? upCost(S.sel.dragon, +k[1]) ?? 1e9 : 0);
   const bt = (ang, cls, attr, dentro, nome, k) => { const a = ang * Math.PI / 180; return `<button class="rb ${cls}${k && pick === k ? ' sim' : ''}" ${attr} aria-label="${nome}" style="--x:${(Math.cos(a) * R).toFixed(1)}px;--y:${(Math.sin(a) * R).toFixed(1)}px">${k && pick === k && paga(k) ? G('<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3.400"/>') : dentro}</button>`; };
   const falta = c => S.gold < c ? `<em class="nao">Faltam ${c - S.gold} de ouro</em>` : null;
+  const ad = c => Anuncio.serve(c) ? `<button class="vead" data-ad>${IC.play}<span>Ver anúncio: +${RITMO.anuncio.ouro} de ouro</span></button>` : '';
 
   function compra() {
     const L = Camp.slots().filter(Camp.has), n = L.length, t = pick && pick[0] === 'b' ? pick.slice(1) : null;
     const roda = L.map((t, i) => { const c = dragonCost(t), m = Math.round(mapBonus(t) * 100) / 100, no = dayStop(t); return bt(-90 + i * 360 / n, t + (m > 1 ? ' bom' : m < 1 ? ' ruim' : ''), no ? 'disabled' : `data-buy="${t}"`, `${icon(t)}<b>${no ? '–' : c}</b>${comboWith(t) ? '<i class="cbo">+</i>' : ''}`, `${ELEM[t].name}, ${c} de ouro`, 'b' + t); }).join('');
     if (!t) return [roda, `<h2>Chamar dragão</h2><p>Toque num deles para conhecer.${L.some(t => mapBonus(t) > 1) ? ' A seta verde marca quem é mais forte aqui.' : ''}</p>`];
     const m = Math.round(mapBonus(t) * 100) / 100, D = DRAGONS[t], c = dragonCost(t);
-    return [roda, `<h2>${icon(t)}${ELEM[t].name}</h2><p>${D.text}</p>${m !== 1 ? `<p class="${m > 1 ? 'up' : 'dn'}">${pct(m)} de força neste lugar</p>` : ''}${comboWith(t) ? '<p class="cb">Combina com um dragão seu: dano extra</p>' : ''}${falta(c) || `<em>Toque de novo para chamar por ${c}</em>`}`];
+    return [roda, `<h2>${icon(t)}${ELEM[t].name}</h2><p>${D.text}</p>${m !== 1 ? `<p class="${m > 1 ? 'up' : 'dn'}">${pct(m)} de força neste lugar</p>` : ''}${comboWith(t) ? '<p class="cb">Combina com um dragão seu: dano extra</p>' : ''}${falta(c) || `<em>Toque de novo para chamar por ${c}</em>`}${ad(c)}`];
   }
   function cuida(d) {
     const D = DRAGONS[d.type], s = d.st, lv = d.up[0] + d.up[1] + d.up[2], next = s.stage < 4 ? 3 - lv % 3 : 0, pw = POWERS[d.type];
@@ -28,7 +29,7 @@ const Toque = (() => {
     if (c === null) return [roda, `<h2>${icon(d.type)}${D.name}</h2><p>${STAGES[s.stage]}. ${next ? `Mais ${next} ${next > 1 ? 'melhorias' : 'melhoria'} e vira ${STAGES[s.stage + 1]}.` : 'Forma final.'}</p>${d.boost ? `<p>Aurora: +${Math.round(d.boost * 100)}% de força</p>` : ''}${Regra.nota(d) ? `<p>${Regra.nota(d).replace(/^\. /, '')}</p>` : ''}<p>Ataca: <b>${MODES[d.mode]}</b></p>${s.stage >= POWER_STAGE ? '' : `<p>Poder no Ancião: ${pw.name.toLowerCase()}</p>`}`];
     const u = d.up.slice(); u[k]++; const b = stats(d.type, u); b.dmg *= 1 + (d.boost || 0);
     const v = [q => d.type === 'aurora' ? Math.round((DRAGONS.aurora.boost + (q === b ? u : d.up)[0] * .05 + q.stage * .02) * 100) + '%' : fmt(q.dmg), q => q.range.toFixed(1).replace('.', ','), q => q.targets][k], unit = [d.type === 'poison' ? 'dano por segundo' : d.type === 'aurora' ? 'força aos vizinhos' : 'dano', 'alcance', 'alvos'][k];
-    return [roda, `<h2>${UPI[k]}${D.tracks[k]}</h2><p class="de">${v(s)} <span>→</span> <b>${v(b)}</b> ${unit}</p>${next === 1 ? `<p class="up">Com esta, vira ${STAGES[s.stage + 1]}</p>` : ''}${falta(c) || `<em>Toque de novo: ${c} de ouro</em>`}`];
+    return [roda, `<h2>${UPI[k]}${D.tracks[k]}</h2><p class="de">${v(s)} <span>→</span> <b>${v(b)}</b> ${unit}</p>${next === 1 ? `<p class="up">Com esta, vira ${STAGES[s.stage + 1]}</p>` : ''}${falta(c) || `<em>Toque de novo: ${c} de ouro</em>`}${ad(c)}`];
   }
   function desenha() {
     const p = S.sel; aberta = false; dock.classList.remove('fecha');
@@ -69,7 +70,7 @@ const Toque = (() => {
   let ouro = 0;
   dock.addEventListener('click', e => { // antes do dono do painel (ui.js): o primeiro toque só mostra
     if (!cel.matches) return; const b = e.target.closest('button'); if (!b) return; if ('vig' in b.dataset) { tl = 0; lida = dock.classList.toggle('fecha') ? S.map.id + (S.wave + 1) : ''; return; } if (!S.sel) return;
-    if (performance.now() - abriu < 280) return e.stopPropagation(); /* o toque que abriu a roda não pode apertar um botão dela */ age = 0; const q = b.dataset, k = key(q); if (!k) { pick = null; return vibra(8); }
+    if (performance.now() - abriu < 280) return e.stopPropagation(); /* o toque que abriu a roda não pode apertar um botão dela */ age = 0; const q = b.dataset, k = key(q); if ('ad' in q) return; if (!k) { pick = null; return vibra(8); }
     if (pick !== k) { pick = k; if (q.buy) UI.hoverRange = DRAGONS[q.buy].range; e.stopPropagation(); vibra(8); return desenha(); }
     if (cost(q) > S.gold) { e.stopPropagation(); vibra([20, 40, 20]); b.classList.remove('treme'); void b.offsetWidth; b.classList.add('treme'); return; }
     vibra(22); if (q.buy) { pick = null; if (Tut.wants('wave')) setTimeout(() => UI.select(null), 500); }
@@ -87,5 +88,5 @@ const Toque = (() => {
   if (TOQUE) { const guarda = () => { if (!history.state?.jogo) history.pushState({ jogo: 1 }, ''); }; addEventListener('pointerup', guarda, { passive: true }); addEventListener('popstate', () => { if (!history.state?.jogo && volta()) guarda(); }); }
   // A tela não apaga no meio da batalha
   function acesa(dt) { if ((chk -= dt) > 0 || !TOQUE || !navigator.wakeLock) return; chk = 2; const quer = S.screen === 'game' && !S.paused && !document.hidden; if (quer && !lock) { lock = 1; navigator.wakeLock.request('screen').then(l => { lock = l; l.addEventListener('release', () => { lock = null; }); }).catch(() => { lock = null; chk = 30; }); } else if (!quer && lock?.release) lock.release().catch(() => {}); }
-  return { volta, cabe, get roda() { if (!aberta) return null; const r = dock.querySelector('.roda').getBoundingClientRect(); return { x: r.left, y: r.top, lado: dock.dataset.l, m: R + B }; }, get pick() { return pick; } };
+  return { volta, cabe, refaz() { if (cel.matches) desenha(); else UI.afford(); },  get roda() { if (!aberta) return null; const r = dock.querySelector('.roda').getBoundingClientRect(); return { x: r.left, y: r.top, lado: dock.dataset.l, m: R + B }; }, get pick() { return pick; } };
 })();

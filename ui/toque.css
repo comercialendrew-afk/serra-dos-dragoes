@@ -53,3 +53,8 @@ html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-to
 .cel body:has(#coach:not([hidden])) .inf,.cel body:has(#coach:not([hidden])) #dock[data-m=dica]:not(:has(.coached)){visibility:hidden}
 @media(max-width:400px){:root:root:root.cel.full .game #hud{padding-inline:6px;gap:3px}:root:root:root.cel.full .game #hud .s{font-size:15px;padding:0 7px 0 4px;gap:3px}:root:root:root.cel.full .game #hud .s:has(#wave)::before{content:none}:root:root:root.cel.full .game #hud .s:has(#wave){padding-left:8px}:root:root:root.cel #hud nav{gap:4px}}
 @media(max-width:640px){:root:root .vnovo #vbar>.main:last-child{grid-column:1/-1}}
+/* anúncio premiado: só com o anúncio ligado */
+.anu{margin-top:9px}.anu[hidden]{display:none}.anu button{width:100%;min-height:44px;font-size:15.5px}.anesc{display:flex;margin:10px auto 0;min-height:46px}
+#dock .inf .vead{width:100%;min-height:48px;margin-top:8px;font-size:14.5px;line-height:1.15;gap:7px;text-align:left}.vead small{display:block;font-size:12.5px;font-weight:500}
+#anun{text-align:center;max-width:340px}#anun .ct0{display:block;font:700 54px/1.2 var(--f1);margin:8px 0}#anun button{width:100%;min-height:48px}
+@media(max-height:480px) and (min-width:641px){#homebar .main{padding-inline:18px 10px!important;gap:7px!important}#homebar .main b,#homebar .main{font-size:clamp(14px,2vw,18px)!important}#homebar .main small{font-size:13px!important}#camp nav button{padding-inline:8px 11px!important;gap:4px!important;font-size:14px!important}}
