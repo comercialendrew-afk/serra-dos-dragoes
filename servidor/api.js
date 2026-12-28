@@ -87,10 +87,16 @@ function criaApi({ db, agora = () => Date.now(), entrada = '', limite = null, pe
   const doGoogle = async cred => { const s = await confereGoogle(cred, google, agora(), chaves); if (!s) nega(403, 'O Google não confirmou a conta. Tente entrar de novo'); return resumo('google:' + s); };
   const LIVRE = {
     async oi() { return { ok: true, modo: RITMO.modo, agora: agora(), entrada: !!entrada, google, termos: ON.termos }; },
+    // público: só somas por dia, com valores de lista fechada. O lugar (país e estado) vem da Cloudflare e o endereço de internet não é guardado
+    async publico(q, ip, onde) {
+      if (limite && !(await limite('pub:' + ip))) nega(429, 'Espere um minuto'); const P = RITMO.publico; for (const k of ['ap', 'de', 'fase', 'lingua']) if (!P[k].includes(q[k])) nega(400, 'Pedido inválido'); if (typeof q.novo !== 'boolean' || typeof q.app !== 'boolean') nega(400, 'Pedido inválido');
+      const pais = /^[A-Z]{2}$/.test(onde.pais || '') ? onde.pais : '??', uf = pais === 'BR' ? /^[A-Z]{2}$/.test(onde.uf || '') ? onde.uf : '??' : '', nv = q.novo ? 'novo' : 'volta', h = Math.floor((agora() / 36e5 + 21) % 24 / 6);
+      await db.batch(['total:' + nv, `ap:${q.ap}`, `de:${q.de}:${nv}`, `fase:${q.fase}`, `lingua:${q.lingua}`, `modo:${q.app ? 'app' : 'site'}`, `pais:${pais}`, `hora:${['madrugada', 'manha', 'tarde', 'noite'][h]}`, ...(uf ? ['uf:' + uf] : [])].map(n => conta1('pub:' + n))); return { ok: true };
+    },
     async criar(q, ip) {
       if (limite && !(await limite('criar:' + ip))) nega(429, 'Muitas contas criadas agora. Espere um minuto'); if (entrada && limpaCodigo(q.entrada) !== limpaCodigo(entrada)) nega(403, 'Palavra de entrada errada');
       const a = apelidoBom(q.apelido), fx = aceitou(q, agora()), gg = q.google === undefined ? null : await doGoogle(q.google), pa = typeof q.amigo === 'string' && chaveDe(q.amigo.slice(0, 40)), pd = pa ? await um('SELECT id FROM contas WHERE chave = ?', pa) : null, id = sorteia(12), cod = novoCodigo(), t = agora(), v = VR.nova(t);
-      try { await db.batch([faz('INSERT INTO contas (id, apelido, chave, codigo, criada, padrinho, aceite, aceito, faixa, google) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, a, chaveDe(a), await resumo(limpaCodigo(cod)), t, pd ? pd.id : null, ON.termos, t, fx, gg), faz('INSERT INTO vilas (conta, dados, marca, ninho, escudo, visto) VALUES (?, ?, ?, 1, ?, ?)', id, JSON.stringify(v), sorteia(16), t + ON.novato * VR.hora(), t), ...(pd ? [faz("INSERT INTO amigos (de, para, estado, t) VALUES (?, ?, 'pede', ?)", id, pd.id, t)] : []), conta1('contas')]); }
+      try { await db.batch([faz('INSERT INTO contas (id, apelido, chave, codigo, criada, padrinho, aceite, aceito, faixa, google) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, a, chaveDe(a), await resumo(limpaCodigo(cod)), t, pd ? pd.id : null, ON.termos, t, fx, gg), faz('INSERT INTO vilas (conta, dados, marca, ninho, escudo, visto) VALUES (?, ?, ?, 1, ?, ?)', id, JSON.stringify(v), sorteia(16), t + ON.novato * VR.hora(), t), ...(pd ? [faz("INSERT INTO amigos (de, para, estado, t) VALUES (?, ?, 'pede', ?)", id, pd.id, t)] : []), conta1('contas'), conta1('pub:idade:' + fx)]); }
       catch (e) { if (/UNIQUE.*google/i.test(e.message)) nega(409, 'Essa conta Google já tem um jogador'); if (/UNIQUE/i.test(e.message)) nega(409, 'Esse apelido já tem dono'); throw e; } return { token: await sessao(id), codigo: gg ? '' : cod, apelido: a, convidado: !!pd };
     },
     async entrar(q, ip) { if (limite && !(await limite('entrar:' + ip))) nega(429, 'Muitas tentativas. Espere um minuto'); const c = limpaCodigo(q.codigo), l = c.length === 16 && await um('SELECT id, apelido FROM contas WHERE codigo = ?', await resumo(c)); if (!l) nega(403, 'Código secreto errado'); return { token: await sessao(l.id), apelido: l.apelido }; },
@@ -158,10 +164,10 @@ function criaApi({ db, agora = () => Date.now(), entrada = '', limite = null, pe
     async apagar(q, c) { if (typeof q.apelido !== 'string' || chaveDe(q.apelido.slice(0, 40)) !== chaveDe(c.apelido)) nega(400, 'Escreva o seu apelido para confirmar'); await db.batch([faz('DELETE FROM ataques WHERE de = ? OR alvo = ?', c.id, c.id), faz('DELETE FROM sessoes WHERE conta = ?', c.id), faz('DELETE FROM pontos WHERE conta = ?', c.id), faz('DELETE FROM amigos WHERE de = ? OR para = ?', c.id, c.id), faz('DELETE FROM premios WHERE conta = ?', c.id), faz('DELETE FROM denuncias WHERE de = ? OR alvo = ?', c.id, c.id), faz('UPDATE contas SET padrinho = NULL WHERE padrinho = ?', c.id), faz('DELETE FROM vilas WHERE conta = ?', c.id), faz('DELETE FROM contas WHERE id = ?', c.id)]); return { ok: true }; },
   };
   // rota: nome do pedido; token: segredo do aparelho; corpo: texto JSON. Devolve [status, resposta]
-  return async function responde({ rota, token = '', corpo = '', ip = '' }) {
+  return async function responde({ rota, token = '', corpo = '', ip = '', onde = {} }) {
     try {
       if (corpo.length > 120000) nega(413, 'Pedido grande demais'); let q = {}; if (corpo) try { q = obj(JSON.parse(corpo)); } catch (e) { nega(400, 'Pedido inválido'); }
-      if (propria(LIVRE, rota)) return [200, await LIVRE[rota](q, ip)]; if (!propria(DONO, rota)) nega(404, 'Não existe');
+      if (propria(LIVRE, rota)) return [200, await LIVRE[rota](q, ip, onde)]; if (!propria(DONO, rota)) nega(404, 'Não existe');
       const h = /^[A-Z0-9]{32}$/.test(token) ? await resumo(token) : '', c = h && await um('SELECT c.id, c.apelido, c.camp, c.criada, c.padrinho, c.convpago, c.aceite, c.google FROM sessoes s JOIN contas c ON c.id = s.conta WHERE s.token = ?', h); if (!c) nega(401, 'Entre de novo na sua conta'); if (limite && !(await limite('uso:' + c.id))) nega(429, 'Devagar! Espere um minuto');
       if (c.aceite !== ON.termos && !SEMACEITE.includes(rota)) nega(428, 'Feche e abra o jogo para ler e aceitar os termos');
       return [200, await DONO[rota](q, { ...c, camp: JSON.parse(c.camp), token: h })];
