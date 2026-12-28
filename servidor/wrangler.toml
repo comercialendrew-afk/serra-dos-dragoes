@@ -7,6 +7,7 @@ workers_dev = true
 [vars]
 ORIGEM = "https://comercialendrew-afk.github.io"
 MODO = "real"
+GOOGLE_ID = "" # número público do login do Google (termina em .apps.googleusercontent.com). Vazio = o botão não aparece
 PEDACO = "150" # plano gratuito: 10 ms de cálculo por pedido, então a batalha é conferida em pedaços. No plano pago, apagar esta linha
 
 [placement]

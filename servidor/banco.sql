@@ -1,6 +1,8 @@
 -- Tabelas do modo on-line (SQLite no computador, D1 na Cloudflare). Horas em milissegundos.
 -- padrinho: quem convidou; convpago: quando o convite virou prêmio; dia: último dia em que abriu o jogo (para contar quem volta)
-CREATE TABLE IF NOT EXISTS contas (id TEXT PRIMARY KEY, apelido TEXT NOT NULL, chave TEXT NOT NULL UNIQUE, codigo TEXT NOT NULL UNIQUE, camp TEXT NOT NULL DEFAULT '{}', criada INTEGER NOT NULL, padrinho TEXT, convpago INTEGER NOT NULL DEFAULT 0, dia INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS contas (id TEXT PRIMARY KEY, apelido TEXT NOT NULL, chave TEXT NOT NULL UNIQUE, codigo TEXT NOT NULL UNIQUE, camp TEXT NOT NULL DEFAULT '{}', criada INTEGER NOT NULL, padrinho TEXT, convpago INTEGER NOT NULL DEFAULT 0, dia INTEGER NOT NULL DEFAULT 0, aceite INTEGER NOT NULL DEFAULT 0, aceito INTEGER NOT NULL DEFAULT 0, faixa TEXT NOT NULL DEFAULT '', google TEXT);
+-- aceite: versão dos termos aceita; aceito: quando; faixa: 'adulto' ou 'jovem' (13 a 17, com autorização declarada); google: resumo do número da conta Google, sem nome nem e-mail
+CREATE UNIQUE INDEX IF NOT EXISTS contas_google ON contas (google);
 CREATE INDEX IF NOT EXISTS contas_padrinho ON contas (padrinho, convpago);
 CREATE TABLE IF NOT EXISTS sessoes (token TEXT PRIMARY KEY, conta TEXT NOT NULL, criada INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS sessoes_conta ON sessoes (conta);
@@ -17,6 +19,7 @@ CREATE INDEX IF NOT EXISTS pontos_ordem ON pontos (semana, pts DESC, t);
 CREATE TABLE IF NOT EXISTS amigos (de TEXT NOT NULL, para TEXT NOT NULL, estado TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (de, para));
 CREATE INDEX IF NOT EXISTS amigos_para ON amigos (para, estado);
 -- prêmios esperando o dono abrir o jogo; valem horas do Tesouro de quem recebe
+CREATE TABLE IF NOT EXISTS denuncias (de TEXT NOT NULL, alvo TEXT NOT NULL, apelido TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (de, alvo));
 CREATE TABLE IF NOT EXISTS premios (id TEXT PRIMARY KEY, conta TEXT NOT NULL, horas REAL NOT NULL, motivo TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS premios_conta ON premios (conta);
 -- só somas por dia, sem dizer quem
