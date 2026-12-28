@@ -1,0 +1,3 @@
+// Dentro da página: devolve o centro de um botão ou de uma pedra, para o teste de toque (toques.js).
+window.onde = s => { if (typeof s === 'number') { const p = world.perches[s], q = project(p.x, p.y + (p.dragon ? .8 : 0), p.z); return [q.x, q.y]; } const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; const t = document.elementFromPoint(x, y); return e.contains(t) ? [x, y] : ['coberto', t && (t.id || t.className)]; };
+window.pedra = () => world.perches.findIndex((p, i) => { const q = onde(i); return !p.dragon && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 70 && document.elementFromPoint(...q) === canvas; });

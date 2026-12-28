@@ -6,6 +6,7 @@ const chk = n => { const h = document.body.innerHTML.replace(/<script[\s\S]*?<\/
 const go2 = (n, f) => { try { f(); chk(n); } catch (e) { bad.push(n + ' ERRO ' + e.message + ' ' + (e.stack || '').split('\n')[1]); } D(); };
 const all = b => { Camp.data = newCamp(); PHASES.forEach((f, i) => Camp.data.ph[i] = { e: 10, s: 3, m: [true, true], d: 1 }); TYPES.forEach(t => { Camp.data.sp[t] = true; Camp.data.bond[t] = b; }); Camp.data.esc = 900; };
 const fila = []; let feito = 0; const anda = () => { const j = fila.shift(); if (!j) return; go2(...j); feito++; setTimeout(anda, 30); };
+window.pula = n => fila.splice(0, n).length; // para dividir o teste em partes
 window.como = () => `${feito} feitos, faltam ${fila.length}\n${bad.slice(0, 12).join('\n') || 'sem erros'}`; // roda em segundo plano: chame como() para ver
 window.telas = () => {
   for (const won of [0, 1, 3, 6, 10, 15, 25, 26, 30, 40, 45, 49, 50, 54, 60, 74, 75, 80, 85, 99, 100]) { const pre = () => { Camp.data = newCamp(); for (let i = 0; i < won; i++) Camp.data.ph[i] = { e: 5, s: 2, m: [true, false], d: 1 }; REGIONS.forEach((r, k) => { if (r.gift && nestDone(k)) Camp.data.sp[r.gift] = true; }); }; for (const v of ['home', 'camp', 'sanct', 'free']) fila.push([v + won, () => { pre(); go(v); }]); fila.push(['equipe' + won, () => crew()]); if (won > 2) fila.push(['dia' + won, () => { pre(); dayDialog(); }]); }
