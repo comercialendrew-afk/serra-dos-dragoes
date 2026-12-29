@@ -16,5 +16,7 @@ const Publico = (() => {
     const novo = !d.de; if (novo) d.de = origem; d.dia = hoje; if (!grava()) return; // sem lugar para lembrar, contaria de novo a cada abertura
     Rede.publico({ ap: aparelho(), de: d.de, novo, app: matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone, fase: fase(), lingua: /^pt/i.test(navigator.language) ? 'pt' : /^es/i.test(navigator.language) ? 'es' : /^en/i.test(navigator.language) ? 'en' : 'outra' });
   }
-  const origem = veio(); return { conta, get ligado() { return !d.nao; }, troca() { if (d.nao) delete d.nao; else d.nao = 1; grava(); } };
+  // fim de fase da campanha: só o número da fase e se venceu, sem mais nada junto. No máximo uma vitória e uma derrota de cada fase por dia
+  function resultado(i, venceu, noFim) { if (d.nao || navigator.globalPrivacyControl || store.lei !== RITMO.online.termos) return; const hoje = Math.floor((Date.now() - 3 * 36e5) / 864e5); if (d.fd !== hoje) { d.fd = hoje; d.fl = []; } const k = (venceu ? 'v' : 'p') + i; if (d.fl.includes(k)) return; d.fl.push(k); if (grava()) Rede.publico({ fim: i, venceu, chefe: !venceu && noFim }); }
+  const origem = veio(); return { conta, fase: resultado, get ligado() { return !d.nao; }, troca() { if (d.nao) delete d.nao; else d.nao = 1; grava(); } };
 })();
