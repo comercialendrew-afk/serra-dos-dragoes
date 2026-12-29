@@ -55,7 +55,7 @@ const add = (s, where, at, code) => { s[where] = s[where].replace(`#include <${a
 // surf: 0 fosco, 1 metal, 2 aceso (olhos, cristais, brasas)
 const objectMaterial = (o, wind) => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, envMapIntensity: .55, ...o }), 'obj' + (wind || 0), s => {
   add(s, 'vertexShader', 'common', 'attribute float surf;varying float vS;varying vec3 vO,vON;uniform float uT;');
-  add(s, 'vertexShader', 'begin_vertex', 'vS=surf;vO=position;vON=objectNormal;' + (wind ? `vec3 ip=instanceMatrix[3].xyz;transformed.x+=(sin(uT*1.3+ip.x*.6+ip.z*.4)+sin(uT*2.9+ip.x)*.35)*${wind}*position.y*position.y;` : ''));
+  add(s, 'vertexShader', 'begin_vertex', 'vS=surf;vO=position;vON=normal;' + (wind ? `vec3 ip=instanceMatrix[3].xyz;transformed.x+=(sin(uT*1.3+ip.x*.6+ip.z*.4)+sin(uT*2.9+ip.x)*.35)*${wind}*position.y*position.y;` : ''));
   add(s, 'fragmentShader', 'common', 'varying float vS;varying vec3 vO,vON;uniform sampler2D uN;uniform mat3 normalMatrix;');
   if (wind !== '.28') { // relevo fino por toda a peça; no capim não faz diferença
     s.fragmentShader = s.fragmentShader.replace('void main() {', GLSL.bump + '\nvoid main() {');

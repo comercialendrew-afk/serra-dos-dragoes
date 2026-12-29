@@ -6,9 +6,9 @@ const Lod = (() => {
   const TOL = [1.5, 1.1, .85, .55]; // erro aceito em pontos da tela, por qualidade
   const tri = g => (g.index ? g.index.count : 0) / 3;
   function manda(g) { // envia cópias; a peça original continua sendo desenhada inteira até a resposta chegar
-    const p = g.attributes.position, n = p.count, N = g.attributes.normal, C = g.attributes.color, S = g.attributes.surf, at = new Float32Array(n * 7), pos = p.array.slice(), ix = new Uint32Array(g.index.array);
+    const p = g.attributes.position, n = p.count, N = g.attributes.normal, C = g.attributes.color, S = g.attributes.surf, at = new Float32Array(n * 7), pos = (g.userData.real || p.array).slice() /* peças juntadas: a posição de verdade, com o dragão montado */, ix = new Uint32Array(g.index.array);
     for (let i = 0; i < n; i++) { if (N) { at[i * 7] = N.array[i * 3]; at[i * 7 + 1] = N.array[i * 3 + 1]; at[i * 7 + 2] = N.array[i * 3 + 2]; } if (C) { at[i * 7 + 3] = C.array[i * 3]; at[i * 7 + 4] = C.array[i * 3 + 1]; at[i * 7 + 5] = C.array[i * 3 + 2]; } if (S) at[i * 7 + 6] = S.array[i]; }
-    indo.set(++num, g); M.postMessage({ id: num, pos, ix, at }, [pos.buffer, ix.buffer, at.buffer]);
+    indo.set(++num, g); M.postMessage({ id: num, pos, ix, at, fina: !!g.userData.real }, [pos.buffer, ix.buffer, at.buffer]);
   }
   function chega({ data: d }) { const g = indo.get(d.id); indo.delete(d.id); if (!g) return; if (d.all) { g.setIndex(new THREE.BufferAttribute(d.all, 1)); g.setDrawRange(0, d.L[0][1]); } g.userData.lod = d.L; }
   function pede(g) { if (visto.has(g)) return; visto.add(g); if (g.index && g.attributes.position.array instanceof Float32Array && g.attributes.position.itemSize === 3 && !g.attributes.position.isInterleavedBufferAttribute && !g.groups.length && !g.morphAttributes.position && tri(g) >= 160) { fila.add(g); g.addEventListener('dispose', foi); } }

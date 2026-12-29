@@ -37,14 +37,14 @@ function devourerDragon() { const s = SKIN.poison, b = BODY.poison, m = matCache
 // Chefes do capítulo 3: a Serpente do Mar Partido e O Primeiro, com a mesma troca de pele e anatomia
 const FROSTY = { horn: 0xe8f6ff, eye: 0xffe04a, glow: 0x9ae4ff, rough: .3, kind: 5, forms: Array(5).fill([0x3a7aa8, 0x1c3f68, 0xe4f4fc, 0x7ac8e8, 0x265a86]) }, ANCIENT = { horn: 0xd8c8a0, eye: 0xffffff, glow: 0xffe0a0, rough: .7, kind: 5, forms: Array(5).fill([0x8a7c78, 0x4c4250, 0xe0d4bc, 0xb89a5c, 0x5e5262]) };
 function outroDragao(base, skin, body, id) { const s = SKIN[base], b = BODY[base], k = base + 4, m = matCache[k]; SKIN[base] = skin; matCache[k] = matCache[id]; BODY[base] = { ...b, ...body(b) }; try { return dragonModel(base, 4); } finally { matCache[id] = matCache[k]; SKIN[base] = s; BODY[base] = b; if (m) matCache[k] = m; else delete matCache[k]; } }
-const serpentDragon = () => outroDragao('tide', FROSTY, b => ({ H: .7, lift: .3, trunk: b.trunk.map(([w, h]) => [w * 1.3, h * 1.24]), neck: .46, nw: [1.4, 1.42, 1.4, 1.3, 1.2], nh: [1.35, 1.32, 1.28, 1.22, 1.15], TL: 1.6, legs: [1.1, .8, -.38, 1] }), 'serpent');
+const serpentDragon = () => outroDragao('tide', FROSTY, b => ({ H: .7, lift: .3, trunk: b.trunk.map(([w, h]) => [w * 1.3, h * 1.24]), neck: .46, nw: [1.4, 1.42, 1.4, 1.3, 1.2], nh: [1.35, 1.32, 1.28, 1.22, 1.15], TL: 1.6, legs: [1.1, .8, -.38, 1], semAsas: true }), 'serpent');
 const firstDragon = () => outroDragao('thunder', ANCIENT, b => ({ H: 1.02, lift: .2, trunk: b.trunk.map(([w, h]) => [w * 1.55, h * 1.3]), neck: .36, nw: [1.45, 1.4, 1.35, 1.3, 1.25], nh: [1.4, 1.34, 1.28, 1.22, 1.2], TL: 1.3, legs: [1.15, 1.5, -.38, 1], wing: ['rag', 1.34, .46, .24] }), 'first');
 // O Eclipse, chefe do final: anatomia do dragão de Areia, com a gola em chamas em volta do couro negro
 const CORONA = { horn: 0xffc860, eye: 0xffe49a, glow: 0xffa030, rough: .5, kind: 5, forms: Array(5).fill([0x1c1628, 0x08060e, 0x3a2c50, 0xff9a28, 0x120e1e]) };
 const eclipseDragon = () => outroDragao('sand', CORONA, b => ({ H: 1, lift: .2, trunk: b.trunk.map(([w, h]) => [w * 1.42, h * 1.5]), neck: .38, nw: [1.45, 1.4, 1.34, 1.28, 1.2], nh: [1.4, 1.34, 1.28, 1.22, 1.16], TL: 1.35, legs: [1.15, 1.5, -.38, 1], wing: ['rag', 1.42, .46, .24] }), 'eclipse');
 // O Verme das Dunas: a mesma troca de pele e anatomia, baixo e comprido
 const DUNE = { horn: 0x5a3420, eye: 0x4ae8d8, glow: 0xffc860, rough: .6, kind: 5, forms: Array(5).fill([0xc08a50, 0x7a4426, 0xf0d8a8, 0xb06a3c, 0x7a4426]) };
-function wormDragon() { const s = SKIN.poison, b = BODY.poison, m = matCache.poison4; SKIN.poison = DUNE; matCache.poison4 = matCache.worm; BODY.poison = { ...b, H: .66, lift: .26, trunk: b.trunk.map(([w, h]) => [w * 1.4, h * 1.2]), neck: .42, nw: [1.6, 1.65, 1.7, 1.6, 1.4], nh: [1.5, 1.45, 1.4, 1.35, 1.3], TL: 1.6, legs: [1.1, .7, -.38, 1] }; try { return dragonModel('poison', 4); } finally { matCache.worm = matCache.poison4; SKIN.poison = s; BODY.poison = b; if (m) matCache.poison4 = m; else delete matCache.poison4; } }
+function wormDragon() { const s = SKIN.poison, b = BODY.poison, m = matCache.poison4; SKIN.poison = DUNE; matCache.poison4 = matCache.worm; BODY.poison = { ...b, H: .66, lift: .26, trunk: b.trunk.map(([w, h]) => [w * 1.4, h * 1.2]), neck: .42, nw: [1.6, 1.65, 1.7, 1.6, 1.4], nh: [1.5, 1.45, 1.4, 1.35, 1.3], TL: 1.6, legs: [1.1, .7, -.38, 1], semAsas: true }; try { return dragonModel('poison', 4); } finally { matCache.worm = matCache.poison4; SKIN.poison = s; BODY.poison = b; if (m) matCache.poison4 = m; else delete matCache.poison4; } }
 // Traços que mudam a cada forma: quanto maior, mais imponente
 const FORM = {
   head: [1.38, 1.16, 1.04, 1.02, 1.05], eye: [1.6, 1.3, 1.05, .95, .95], neck: [.72, .9, 1, 1.08, 1.14], bulk: [.94, .96, 1.02, 1.08, 1.15], wing: [.68, .85, 1, 1.09, 1.17],
@@ -141,6 +141,24 @@ function blade(geo, a, b, w, th, color, up = V(0, 1, 0), surf = 3) { // color: c
   paint(g, A ? (_, __, k) => t.copy(A[0]).lerp(A[1], smooth(.15, .95, k)) : color, surf); return g.applyMatrix4(new THREE.Matrix4().makeBasis(x.multiplyScalar(w), y.multiplyScalar(th), z).setPosition(a));
 }
 
+// Junta todas as peças do dragão que usam o mesmo material numa peça só, movida por um esqueleto. O desenho fica igual (cada vértice guarda a posição
+// da sua própria peça, de onde sai a pintura) e o processador do celular faz 1 ou 2 pedidos de desenho por dragão, em vez de uns 25.
+function funde(root, mats) {
+  root.updateMatrixWorld(true); const nos = [], invs = [], osso = (n, inv) => { nos.push(n); invs.push(inv); return nos.length - 1; }, fixo = new Map(), feitas = [], um = new THREE.Matrix4(), v = new THREE.Vector3();
+  for (const mat of mats) {
+    const L = []; root.traverse(o => { if (o.isMesh && o.material === mat) L.push(o); }); if (L.length < 2 && mat !== mats[0]) continue;
+    let n = 0; for (const m of L) n += m.geometry.attributes.position.count; const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), real = new Float32Array(n * 3); let o = 0, R = 0;
+    for (const m of L) {
+      const p = m.geometry.attributes.position, c = p.count;
+      if (m.isSkinnedMesh) { const K = m.skeleton, id = K.bones.map((b, i) => osso(b, K.boneInverses[i])), A = m.geometry.attributes.skinIndex.array, W = m.geometry.attributes.skinWeight.array; for (let i = 0; i < c * 4; i++) si[o * 4 + i] = id[A[i]]; sw.set(W, o * 4); K.dispose(); }
+      else { let k = fixo.get(m.parent); if (k === undefined) fixo.set(m.parent, k = osso(m.parent, um)); for (let i = 0; i < c; i++) { si[(o + i) * 4] = k; sw[(o + i) * 4] = 1; } }
+      for (let i = 0; i < c; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); real[(o + i) * 3] = v.x; real[(o + i) * 3 + 1] = v.y; real[(o + i) * 3 + 2] = v.z; const d = v.length(); if (d > R) R = d; } o += c;
+    }
+    const g = merge(L.map(m => m.geometry)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.userData.real = real; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R);
+    const s = new THREE.SkinnedMesh(g, mat); s.castShadow = s.receiveShadow = true; s.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R * 1.3); for (const m of L) m.parent.remove(m); feitas.push(s);
+  }
+  const K = new THREE.Skeleton(nos, invs); for (const s of feitas) { root.add(s); s.bind(K, um); }
+}
 function dragonModel(type, stage, gold) { // gold: laço no nível máximo, com chifres e coleira de ouro
   const c = gold ? { ...SKIN[type], horn: 0xffcc4a } : SKIN[type], B = BODY[type], M = skinMats(type, stage), skin = M.hide, root = new THREE.Group(), body = new THREE.Bone(); root.add(body);
   const twin = type === 'twin', F = k => FORM[k][stage], NN = 5, NT = 7, bulk = F('bulk'), len = B.neck * F('neck'), TS = .3 * B.TL * (.85 + stage * .05), tmp = C3(0), tm2 = C3(0), grow = .55 + stage * .15;
@@ -414,7 +432,7 @@ for (let i = 0; i < 6; i++) { const z = .42 - i * .2, h = 1 - Math.abs(i - 2) * 
     }
     outer.position.copy(W); inner.add(outer); body.add(inner); wings.push({ inner, outer, s, rear });
   }
-  body.position.y = B.H;
+  if (B.semAsas) for (const w of wings) body.remove(w.inner); funde(root, [skin, M.wing]); body.position.y = B.H;
   const rest = B.rest, trest = B.tr, low = type === 'night', snake = type === 'poison' ? 1.4 : low ? 1.5 : 1, op = heads.map(() => 0); let any = 0;
   const R = {
     swipe: 0, side: 1, bite: 0, lunge: 0, shake: 0, /* mordida: boca aberta, pescoço esticado, sacudida */ root, wings, heads, mouths: heads.map(h => h.mouth), mouth: heads[0].mouth,

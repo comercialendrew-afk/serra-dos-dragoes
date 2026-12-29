@@ -23,7 +23,15 @@ const Gfx = {
     const l = this.level; if (world) for (const g of world.grass) g.count = Math.round(g.userData.full * [.15, .5, 1, 1][l]);
     sun.shadow.radius = l > 2 ? 2 : 1; Post.fine = l > 1; Post.max = l > 2; const s = [1024, 2048, TOQUE ? 2048 : 4096, 4096][l]; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
   },
-  tick(ms) { if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (++this.n < 90 && this.t < 5000) return; if (this.t / this.n > (performance.now() < this.calma ? 70 : this.level > 2 ? 22 : 30)) /* logo depois de carregar um mapa há engasgos que não dizem nada sobre o aparelho */ { this.level--; this.apply(); UI.ctl(); store.nivel = { n: this.level, t: Date.now() }; persist(); } this.t = this.n = 0; },
+  corte: 0, preso: false, // corte 1: menos pontos na tela. preso: o aparelho só mostra 30 quadros por segundo (Modo Pouca Energia do iPhone); piorar a imagem não adianta
+  nitidez() { return Math.min(devicePixelRatio || 1, [1, 1.3, TOQUE ? 1.75 : 2, 2][this.level]) * (this.corte ? .82 : 1); },
+  desce() { if (TOQUE && !this.corte) { this.corte = 1; resize(); } else { this.level--; this.apply(); UI.ctl(); } if (!this.preso) { store.nivel = { n: this.level, c: this.corte, t: Date.now(), v: 2 }; persist(); } },
+  tick(ms) {
+    if (!this.auto || !this.level || ms <= 0) return; this.t += Math.min(ms, 500); if (Math.abs(ms - 33.3) < 4) this.r = (this.r || 0) + 1; if (++this.n < 90 && this.t < 5000) return; const m = this.t / this.n, r = (this.r || 0) / this.n; this.t = this.n = this.r = 0;
+    if (performance.now() < this.calma) { if (m > 70) this.desce(); return; } // logo depois de carregar um mapa há engasgos que não dizem nada sobre o aparelho
+    if (TOQUE && r > .85) { if (!this.preso) { this.preso = true; if (!this.corte) this.desce(); } return; } // 30 certinhos: é o aparelho economizando. Só tira um pouco dos pontos e para aí
+    if (m < 26) this.preso = false; if (m > (TOQUE ? 21 : this.level > 2 ? 22 : 30)) this.desce();
+  },
 };
 
 const overlay = o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthTest: false });
@@ -41,7 +49,9 @@ function loadWorld(map) {
   Gfx.apply();
 }
 // Pede à placa de vídeo todos os programas de uma vez, para ela montar vários ao mesmo tempo; um por um, no primeiro quadro, a tela ficava parada
-function aquece() { const t = renderer.getRenderTarget(); if (Gfx.level) Post.aquece(renderer); renderer.setRenderTarget(Gfx.level ? Post.alvos.main : null); renderer.compile(scene, camera); renderer.setRenderTarget(t); guarda(); }
+function aquece() { const t = renderer.getRenderTarget(); if (Gfx.level) Post.aquece(renderer); renderer.setRenderTarget(Gfx.level ? Post.alvos.main : null); const p = prova(); scene.add(p); renderer.compile(scene, camera); scene.remove(p); renderer.setRenderTarget(t); guarda(); }
+// Um invasor em miniatura de cada material (gelo, fogo, raio, veneno, morte), para o celular preparar tudo antes da luta e não engasgar no primeiro golpe
+let provas = null; const prova = () => { if (provas) return provas; const M = enemyModel('goblin', 0), g = M.tinta.geometry, r = provas = new THREE.Group(); r.add(M.root); for (const m of [MAT.frozen, MAT.shock, MAT.burn, MAT.poison, melts[0].m]) { const s = new THREE.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.bind(M.tinta.skeleton, UM); r.add(s); } return r; };
 const guardados = new Set(), guarda = () => { for (const p of renderer.info.programs) if (!guardados.has(p)) { guardados.add(p); p.usedTimes++; } }; // programa pronto não é jogado fora ao trocar de mapa
 function dropModel(root) { scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }
 function clearUnits() {
@@ -314,7 +324,17 @@ function tickDive(d, dt) { // sobe, mergulha no alvo, explode e volta
 
 // ---------- inimigos ----------
 const barG = new THREE.PlaneGeometry(1, .13), flat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false });
-const barBg = flat(0x1a0d10), barFg = flat(0x62e38c), barBoss = flat(0xff4f5e), immTex = {};
+const immTex = {}, BARC = [0x1a0d10, 0x62e38c, 0xff4f5e].map(c => new THREE.Color(c));
+// Todas as barras de vida saem num pedido de desenho só: fundo e vida de cada invasor, sempre de frente para a câmera
+const barras = new THREE.InstancedMesh(barG, flat(0xffffff), 300); barras.count = 0; barras.frustumCulled = false; barras.renderOrder = 8; barras.setColorAt(0, BARC[0]); scene.add(barras);
+const barM = new THREE.Matrix4(), barP = V(0, 0, 0), barS = V(1, 1, 1), barX = V(1, 0, 0);
+function desenhaBarras() {
+  let n = 0; barX.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  for (const e of S.foes) { const r = e.model.root, k = r.scale.x; if (!e.bar.visible || !r.visible || n > 297) continue; if (e.icon) e.bar.quaternion.copy(r.quaternion).invert().multiply(camera.quaternion);
+    barP.copy(r.position); barP.y += e.bar.position.y * k; barras.setMatrixAt(n, barM.compose(barP, camera.quaternion, barS.set((e.bw + .08) * k, 1.5 * k, k))); barras.setColorAt(n++, BARC[0]);
+    barP.addScaledVector(barX, -e.bw * (1 - e.vida) / 2 * k); barras.setMatrixAt(n, barM.compose(barP, camera.quaternion, barS.set(e.bw * e.vida * k, k, k))); barras.setColorAt(n++, BARC[e.def.boss ? 2 : 1]); }
+  barras.count = n; barras.visible = n > 0; if (n) { for (const a of [barras.instanceMatrix, barras.instanceColor]) { a.clearUpdateRanges?.(); a.needsUpdate = true; } }
+}
 for (const e of TYPES) { // selo de imunidade: símbolo do elemento riscado
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   x.fillStyle = '#1a0d10'; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill();
@@ -340,8 +360,7 @@ function spawn(type) {
     yaw: Math.PI / 2,
     burnT: 0, burn: 0, slowT: 0, slow: 0, freezeT: 0, thaw: 0, poison: new Map(), healT: 2, sayT: 0, cyc: 0, crackT: 9, toolT: 1 + Math.random() * 5, hitT: 0,
   };
-  const b = e.bar = new THREE.Group(), w = e.bw = def.boss ? 2 : .55 + model.height * .22, bg = new THREE.Mesh(barG, barBg);
-  bg.scale.set(w + .08, 1.5, 1); bg.renderOrder = 8; e.fg = new THREE.Mesh(barG, def.boss ? barBoss : barFg); e.fg.renderOrder = 9; b.add(bg, e.fg); b.position.y = model.height + .35;
+  const b = e.bar = new THREE.Group(), w = e.bw = def.boss ? 2 : .55 + model.height * .22; e.vida = 1; b.position.y = model.height + .35;
   if (e.imm.length) { e.icon = new THREE.Mesh(immG, immTex[rune || e.imm[0]]); e.icon.position.x = -w / 2 - .3; e.icon.renderOrder = 10; b.add(e.icon); }
   if (def.boss) { e.aura = new THREE.Mesh(auraG, new THREE.MeshBasicMaterial({ transparent: true, opacity: .85 })); e.aura.position.y = .2; model.root.add(e.aura); e.aura.material.color.set(def.imm.length ? ELEM[def.imm[0]].color : 0xffc83a); Snd.play('horn', null, { rate: .8 }); }
   if (rune) { e.ring = runeRing(rune); e.ring.position.y = model.height * .42; model.root.add(e.ring); }
@@ -500,7 +519,7 @@ function tickFoe(e, dt) {
   suffer(e, dt, pois); e.model.walk(e.walk, e.hitT > 0 ? Math.sin(e.hitT / .5 * Math.PI) : 0, e.pain, e.shockT > 0 ? 1.6 : e.slowT > 0 && e.freezeT <= 0 && !e.imm.includes('ice') ? .7 : 0, S.time); 
   if (e.shockT > 0) e.shockT -= dt;
   e.model.setMat(e.shockT > 0 ? (Math.sin(S.time * 60) > -.3 ? MAT.shock : MAT.base) : e.freezeT > 0 || (e.slowT > 0 && !pois && e.burnT <= 0) ? MAT.frozen : e.burnT > 0 ? MAT.burn : pois ? MAT.poison : MAT.base);
-  const f = Math.max(.001, e.hp / e.max); e.fg.scale.x = e.bw * f; e.fg.position.x = -e.bw * (1 - f) / 2;
+  e.vida = Math.max(.001, e.hp / e.max);
 }
 
 // ---------- ondas ----------
@@ -575,7 +594,7 @@ function tap(e) {
 canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || S.screen !== 'game') return; const p = perchAt(e); S.hover = p; canvas.style.cursor = p ? 'pointer' : ''; });
 function resize() {
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight; if (!w || !h) return;
-  const pr = Math.min(devicePixelRatio || 1, [1, 1.3, 2, 2][Gfx.level]), tall = camera.aspect < .95, keep = { ...cam };
+  const pr = Gfx.nitidez(), tall = camera.aspect < .95, keep = { ...cam };
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); if (Gfx.level) Post.size(Math.round(w * pr), Math.round(h * pr)); camera.aspect = w / h; camera.updateProjectionMatrix(); FX.scale(h * pr / (2 * Math.tan(20 * Math.PI / 180)));
   if (S.screen === 'vila') return Vila.enquadra(tall === (camera.aspect < .95)); if (S.screen !== 'game') return; resetCamera();
   if (tall === (camera.aspect < .95) && keep.base) { const z = keep.dist / keep.base; cam.dist = cam.base * z; cam.yaw = keep.yaw; cam.free = keep.free; if (z < .97 || S.running) { cam.x = keep.x; cam.z = keep.z; } } // a barra do navegador que aparece ou some não pode mexer na câmera
@@ -597,16 +616,19 @@ function drift(dt) {
   const [n, a, b, gl, s, vy] = AIR[S.map.id] || AIR.serra, menu = S.screen === 'menu', c = menu ? world.nest : { x: cam.x, z: cam.z }, R = menu ? 9 : Math.min(26, cam.dist * .6);
   for (let k = dt * n * (calm ? .3 : 1); k > 0; k--) if (Math.random() < k) FX.emit({ x: c.x + FX.r(R), y: vy < 0 ? 4 + Math.random() * 5 : .4 + Math.random() * 2.5, z: c.z + FX.r(R * .75) }, { x: .25 + FX.r(.4), y: vy, z: FX.r(.3) }, 3.2 + Math.random() * 2, s, s * .7, a, b, gl);
 }
+// Nada acontecendo (menu, pausa, janela aberta, ou esperando entre as ondas sem ninguém tocar na tela): metade dos quadros, para poupar bateria e calor
+let dedoEm = 0; for (const k of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(k, () => { dedoEm = performance.now(); }, { passive: true, capture: true });
+const calmaria = () => { if (S.cine || S.tale || S.fest || Filma.on || ptr.size || performance.now() - dedoEm < 1500) return false; return S.paused || S.screen === 'menu' || S.over || S.screen === 'game' && !S.running && !S.dragons.some(d => d.fly || d.dive || d.got) || !!document.querySelector('dialog[open]'); };
 let last = performance.now();
 function frame(t) {
-  requestAnimationFrame(frame); if (TOQUE && t - last < 10) return; /* tela de 120 Hz: 60 quadros por segundo bastam, e o celular esquenta menos */ Gfx.tick(t - last); Lod.tick(); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
+  requestAnimationFrame(frame); const manso = TOQUE && calmaria(); if (TOQUE && t - last < (manso ? 28 : 10)) return; /* tela de 120 Hz: 60 quadros por segundo bastam, e o celular esquenta menos; parado, 30 */ if (manso) Gfx.t = Gfx.n = Gfx.r = 0; else Gfx.tick(t - last); Lod.tick(); const real = Math.max(0, Math.min(.05, (t - last) / 1000)), now = t / 1000; last = t; if (document.hidden) return;
   if (S.cine && !S.paused) tickScene(real); else if (S.screen === 'game' && !S.paused && !S.over) for (let i = 0; i < S.speed; i++) step(real);
   if (S.tale) tickTale(real); else if (S.screen === 'menu') tickKids(real); if (S.fest) tickFest(real); if (S.over && !S.paused) tickQueen(real); if (world.queen && !queenOut()) world.queen.animate(now, now % 9 > 7.6 ? 1 : 0, .1);
   tickMates(now);
   if (hero) hero.animate(now, S.show && now % 7 > 5.6 ? 1 : 0, .15, S.show && now % 7 > 2 && now % 7 < 3.6 ? Math.sin((now % 7 - 2) / 1.6 * Math.PI) * .6 : 0);
   if (!S.paused) FX.update(real * (S.screen === 'game' ? S.speed : 1));
   if (!S.cine && !S.paused) followFight(real); placeCamera(now); if (S.shake > 0 && !calm && S.screen === 'game' && !S.paused) { camera.position.x += FX.r(S.shake * .5); camera.position.y += FX.r(S.shake * .5); }
-  for (const e of S.foes) e.bar.quaternion.copy(e.model.root.quaternion).invert().multiply(camera.quaternion);
+  desenhaBarras();
   const sel = S.moving && S.hover && !S.hover.dragon ? S.hover : S.sel;
   if (S.screen === 'game') for (const p of world.perches) if (!p.dragon) { p.ring.visible = !S.cine; const on = p === sel; const w = calm ? .5 : .5 + .5 * Math.sin(now * (S.moving ? 6 : 3) + p.x), t = S.running && !S.moving ? .55 : 1; p.ring.scale.setScalar(on ? 1.07 : 1 + w * .025); p.ring.material.color.set(on ? 0xffffff : 0x4ff0d4).multiplyScalar(on ? 1.5 : 1 + w * .7); p.glow.material.opacity = (on ? .5 : .05 + w * .1) * t; const k = .058 * (on ? 1.25 : 1) * (S.moving ? 1.15 : 1); p.mark.scale.set(k, k, 1); p.mark.position.y = .95 + (calm ? 0 : Math.sin(now * 2.4 + p.x) * .09); p.mark.material.opacity = t; }
   const rr = sel && (S.moving ? S.moving.st.range : sel.dragon ? !sel.dragon.fly && sel.dragon.st.range : UI.hoverRange); rangeRing.visible = rangeFill.visible = !!rr;

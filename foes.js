@@ -257,7 +257,7 @@ function ironModel() {
   }
   T.push(P(roundBox, 0x4a1a22, V(0, 1.6, .02), V(.34, .08, .42)));
   const arm = mesh(merge(T), MAT.base); D.root.add(arm); parts.push(arm); let up = 1;
-  const M = { root, g, parts, rider: h.root, armor: arm, dragon: D, air: 1, height: 4.1,
+  const M = { root, g, parts, pecas: parts, rider: h.root, armor: arm, dragon: D, air: 1, height: 4.1,
     setMat(m) { arm.material = m; }, // só a armadura muda com gelo, raio e veneno
     walk(p, beat = 0, pain = 0, shiver = 0, t = 0) { up += (M.air - up) * .06; D.animate(t, beat, .3, up); g.position.set(shiver ? Math.sin(t * 71) * .03 * shiver : 0, up * Math.sin(t * 10) * -.06, 0); g.rotation.set(up * .08, 0, pain * .06 * Math.sin(t * 15)); } };
   return M;
@@ -265,11 +265,11 @@ function ironModel() {
 // O Devorador: sempre rente ao chão, com placas de osso e costelas à mostra
 function wormModel() { // o Verme das Dunas: serpente encouraçada, quase sem asas, com crista de areia
   const T = [], bn = 0xe8c890; for (let i = 0; i < 6; i++) { const z = .5 - i * .24, w = [.6, .72, .72, .64, .54, .44][i], y = [1.42, 1.38, 1.32, 1.26, 1.2, 1.14][i]; T.push(P(DOME, i % 2 ? 0xa86a3c : 0xc88a50, V(0, y - .34, z), V(w * .98, .42, .19), [.18, 0, 0])); for (const s of [-1, 0, 1]) T.push(blade(LEAF, V(w * .5 * s, y + (s ? -.1 : .04), z), V(w * .8 * s, y + (s ? .12 : .4), z - .22), .05, .07, [0x7a4426, bn], V(1, 0, 0), 3)); }
-  const M = devourerModel({ D: wormDragon(), K: 1.95, T }); M.air = 0; for (const w of M.dragon.wings) w.inner.visible = false; return M;
+  const M = devourerModel({ D: wormDragon(), K: 1.95, T }); M.air = 0; return M;
 }
 function serpentModel() { // serpente do mar com placas e lâminas de gelo no dorso
   const T = []; for (let i = 0; i < 7; i++) { const z = .56 - i * .22, y = 1.42 - i * .045, h = .5 - Math.abs(i - 2.5) * .06; T.push(blade(CRYSTAL, V(0, y - .1, z), V(0, y + h, z - .2), .1, .1, [0x4aa8d8, 0xf0fcff], V(0, 1, 0), 2)); for (const s of [-1, 1]) T.push(blade(CRYSTAL, V(.16 * s, y - .12, z), V(.44 * s, y + h * .5, z - .16), .075, .075, [0x2a78b0, 0xd0f0ff], V(0, 1, 0), 3)); }
-  const M = devourerModel({ D: serpentDragon(), K: 1.9, T }); M.air = 0; for (const w of M.dragon.wings) w.inner.visible = false; return M;
+  const M = devourerModel({ D: serpentDragon(), K: 1.9, T }); M.air = 0; return M;
 }
 function eclipseModel() { // o último acordado: couro da cor da noite e uma coroa de fogo erguida atrás dos ombros
   const T = [], c = V(0, 1.72, .02); T.push(P(new THREE.TorusGeometry(.78, .035, 10, 64), 0xffd070, c, 1, [-.12, 0, 0], 2)); for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283, l = i % 4 === 0 ? .56 : i % 2 ? .24 : .38, d = V(Math.cos(a), Math.sin(a), 0); if (d.y < -.72) continue; T.push(blade(LEAF, c.clone().addScaledVector(d, .77), c.clone().addScaledVector(d, .8 + l).add(V(0, 0, -.12)), .075, .02, [0xff7a14, 0xffe08a], V(0, 0, 1), 2)); }
@@ -286,19 +286,28 @@ function devourerModel(o) {
   if (!o) for (let i = 0; i < 5; i++) { const z = .42 - i * .24, w = [.62, .7, .68, .6, .5][i]; for (const s of [-1, 1]) T.push(tube([V(.05 * s, 1.62 - i * .05, z), V(w * .82 * s, 1.44 - i * .05, z - .02), V(w * 1.02 * s, 1.02, z + .02), V(w * .72 * s, .62, z + .1)], [.035, .05, .042, .006], bn, 18, 8)); }
   if (!o) for (let i = 0; i < 7; i++) { const z = .5 - i * .2, h = .34 + (3 - Math.abs(i - 3)) * .09; T.push(blade(LEAF, V(0, 1.5 - i * .035, z), V(0, 1.58 + h - i * .035, z - .24), .03, .07, [bn, 0xff3a30], V(1, 0, 0), 3)); }
   const arm = mesh(merge(T), MAT.base); D.root.add(arm); parts.push(arm);
-  const M = { root, g, parts, dragon: D, armor: arm, air: 1, down: 0, height: 4.4, setMat(m) { arm.material = m; },
+  const M = { root, g, parts, pecas: parts, dragon: D, armor: arm, air: 1, down: 0, height: 4.4, setMat(m) { arm.material = m; },
     walk(p, beat = 0, pain = 0, shiver = 0, t = 0) { D.animate(t * .72, beat, .28 + M.down * 1.25, M.air); if (M.down) for (const w of D.wings) { const q = M.down; w.inner.rotation.z += (w.s * -.34 - w.inner.rotation.z) * q; w.outer.rotation.z += (w.s * .1 - w.outer.rotation.z) * q; w.inner.rotation.y += (w.s * -.25 - w.inner.rotation.y) * q; } if (M.down) for (const H of D.heads) { const q = M.down; H.neck.forEach((n, i) => { n.rotation.x += ((M.nx || [.02, .02, .04, .04, .04])[i] - n.rotation.x) * q; n.rotation.y += ((M.ny || [-.1, -.14, -.16, -.16, -.12])[i] - n.rotation.y) * q; }); H.hd.rotation.x += (-.05 - H.hd.rotation.x) * q; H.jaw.rotation.x += (.3 - H.jaw.rotation.x) * q; } g.position.set(shiver ? Math.sin(t * 71) * .03 * shiver : 0, Math.sin(t * 7.2) * -.07 * M.air, 0); g.position.y -= M.down * 1.25; g.rotation.set(.05 * (1 - M.down), 0, pain * .06 * Math.sin(t * 15) + M.down * .16); } }; // down 1: desabou de bruços, com as asas no chão
   return M;
+}
+const UM = new THREE.Matrix4();
+function unida(L) { // [peça, x, y]: junta as peças; cada vértice guarda a posição da sua peça e o número da articulação
+  const g = merge(L.map(l => l[0])), n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), real = g.attributes.position.array.slice(); let o = 0, R = 0;
+  L.forEach(([q, x, y], k) => { for (let i = 0; i < q.attributes.position.count; i++, o++) { si[o * 4] = k; sw[o * 4] = 1; real[o * 3] += x; real[o * 3 + 1] += y; R = Math.max(R, Math.hypot(real[o * 3], real[o * 3 + 1], real[o * 3 + 2])); } });
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.userData.real = real; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R * 1.25); return g;
 }
 function enemyModel(type, tier) {
   if (type === 'iron') return ironModel(); if (type === 'devourer') return devourerModel(); if (type === 'worm') return wormModel(); if (type === 'serpent') return serpentModel(); if (type === 'first') return firstModel(); if (type === 'eclipse') return eclipseModel(); if (type === 'rune') { type = 'soldier'; tier = 2; }
   const o = enemyParts(type, tier), V0 = BIG[type] || 1, root = new THREE.Group(), g = new THREE.Group(), ms = [];
   g.scale.setScalar(o.h * (1 + tier * .06) * 1.15 * V0); root.add(g);
-  const add = (geo, x, y) => { const m = mesh(geo); m.position.set(x, y, 0); g.add(m); ms.push(m); const k = new THREE.Mesh(geo, INK); m.add(k); return m; };
+  // Corpo, pernas e braços são articulações vazias; quem aparece é uma peça só (e o contorno dela), com cada vértice preso à sua articulação. São 2 pedidos de desenho por invasor, em vez de 10
+  const add = (geo, x, y) => { const m = new THREE.Group(); m.position.set(x, y, 0); g.add(m); ms.push(m); return m; };
+  const U = o.unida ??= unida([[o.body, 0, 0], [o.legG, -o.sx * .45, o.leg], [o.legG, o.sx * .45, o.leg], [o.armG, o.sx, o.sy], [o.larmG, -o.sx, o.sy]]), pele = new THREE.SkinnedMesh(U, MAT.base), tinta = new THREE.SkinnedMesh(U, INK); pele.castShadow = pele.receiveShadow = true;
   const body = add(o.body, 0, 0), l1 = add(o.legG, -o.sx * .45, o.leg), l2 = add(o.legG, o.sx * .45, o.leg), a1 = add(o.armG, o.sx, o.sy), a2 = add(o.larmG, -o.sx, o.sy);
+  { const K = new THREE.Skeleton(ms, ms.map(() => UM)); for (const s of [pele, tinta]) { s.boundingSphere = U.boundingSphere; g.add(s); s.bind(K, UM); } }
   const M = {
-    root, g, o, parts: ms, height: o.h * 1.9 * V0 + .1,
-    setMat(m) { if (body.material !== m) for (const x of ms) x.material = m; },
+    root, g, o, parts: ms /* articulações */, pecas: [pele] /* o que se pinta */, tinta, height: o.h * 1.9 * V0 + .1,
+    setMat(m) { pele.material = m; },
     // beat 0..1 = ergue a arma e bate no escudo; pain 0..1 = se contorce de dor; shiver = tremor rápido
     walk(p, beat = 0, pain = 0, shiver = 0, t = 0) {
       if (o.fly) { // bate as asas, corpo inclinado e garras penduradas

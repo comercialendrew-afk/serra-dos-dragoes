@@ -39,7 +39,7 @@ function lay(e) { // o invasor saiu de S.foes; aqui o corpo termina a cena
   if (how === 'ice' || rock && how !== 'night') { scene.remove(M.root); shatter(e, how === 'ice' || e.type === 'geode' ? 'ice' : 'stone'); return; }
   const slot = melts.find(q => !q.busy); if (!slot) { scene.remove(M.root); FX.burst(V(e.x, e.y + .6, e.z), 0xfff2d0, 0x8a6a50, 10, 2.5, .2); return; }
   const [c, edge, T] = SOFT[how] || SOFT.fall; slot.busy = true; slot.u.uD.value = slot.u.uK.value = 0; slot.u.uC.value.set(c); slot.u.uE.value.set(edge).multiplyScalar(how === 'fall' ? .3 : 3);
-  for (const k of M.root.children) if (k !== M.g) k.visible = false; for (const m of M.parts) { m.material = slot.m; m.children[0].visible = false; }
+  for (const k of M.root.children) if (k !== M.g) k.visible = false; for (const m of M.pecas) m.material = slot.m; if (M.tinta) M.tinta.visible = false;
   const o = { e, M, how, slot, t: 0, T: T * (e.def.boss ? 1.35 : 1), vy: 0, y: e.y, s: M.g.scale.x, side: Math.random() < .5 ? -1 : 1 };
   if (how === 'poison') { const m = o.pool = new THREE.Mesh(poolG, POOLM.clone()); m.position.set(e.x, .22, e.z); m.renderOrder = 1; scene.add(m); }
   S.dead.push(o);
@@ -70,7 +70,7 @@ function tickDead(dt) {
       const q = k * k; u.uK.value = smooth(0, .5, k); M.g.scale.setScalar(o.s * (1 - q)); R.position.y = o.y + q * h * .5; M.g.rotation.y = k * k * 9; u.uD.value = k * .5; for (let j = 0; j < 2; j++) { const a = Math.random() * 6.3; FX.emit({ x: e.x + Math.cos(a) * 1.1, y: o.y + h * .5 + FX.r(.6), z: e.z + Math.sin(a) * 1.1 }, { x: -Math.cos(a) * 3, y: 0, z: -Math.sin(a) * 3 }, .34, .12, .4, 0xe8d8ff, 0x6a30e0, 1.2); }
       if (k > .9 && !o.hit) { o.hit = true; shockwave(e.x, o.y + h * .5, e.z, 1.3, 0x8a5aff); }
     } else { M.g.rotation.x = -1.5 * down * down; M.g.position.y = .16 * down; u.uD.value = smooth(.55, 1, k) * 1.1; }
-    if (u.uD.value > .5) for (const m of M.parts) m.castShadow = false;
+    if (u.uD.value > .5) for (const m of M.pecas) m.castShadow = false;
   }
 }
 function clearDead() { for (const o of S.dead) unlay(o); for (const b of S.bits) scene.remove(b.m); S.dead = []; S.bits = []; S.cine = null; document.getElementById('view').classList.remove('cine'); }
@@ -173,7 +173,7 @@ function tickTale(dt) {
   if (t > .15 && hit(1)) Snd.play('dieBig', null, { vol: .9, rate: .85 });
   if (t > FALL_AT + .55 && hit(2)) { c.shake = .35; Snd.play('stomp', null, { vol: 1.5, rate: .7 }); for (let i = 0; i < 34; i++) { const u = Math.random() - .5, s = i % 2 ? 1 : -1; FX.emit({ x: c.x + c.fx * u * h, y: c.c.y + .2, z: c.z + c.fz * u * h }, { x: c.fz * s * (1 + Math.random() * 3) + FX.r(1), y: .5 + Math.random() * 1.6, z: -c.fx * s * (1 + Math.random() * 3) }, .8 + Math.random() * .8, .35, 1.25, 0xd8ccb8, 0x8a7a68, 0, 0, 2); } if (T.boss === 'warden') Snd.play('clang', null, { vol: .9, rate: .45, delay: .1 }); }
   const lying = t > FALL_AT + .7; if (lying && Math.random() < dt * 15) { const u = Math.random() - .5; FX.emit({ x: c.x + c.fx * u * h * .8 + FX.r(.3), y: c.c.y + .35 + Math.random() * .4, z: c.z + c.fz * u * h * .8 + FX.r(.3) }, { x: .12 + FX.r(.15), y: .75, z: FX.r(.15) }, 2.2, .1 + Math.random() * .1, .04, ...T.pal); }
-  if (c.slot) { const u = c.slot.u; if (lying && M.parts[0].material !== c.slot.m) for (const m of M.parts) { m.material = c.slot.m; if (m.children[0]) m.children[0].visible = false; } u.uK.value = smooth(2.4, 5, t) * .55; u.uD.value = smooth(3, 8, t) * .46; }
+  if (c.slot) { const u = c.slot.u; if (lying && M.pecas[0].material !== c.slot.m) { for (const m of M.pecas) m.material = c.slot.m; if (M.tinta) M.tinta.visible = false; } u.uK.value = smooth(2.4, 5, t) * .55; u.uD.value = smooth(3, 8, t) * .46; }
   // o dragão desce, pousa e ruge
   const e = Math.max(0, Math.min(1, (t - FLY_IN) / FLY_T)), s = 1 - (1 - e) * (1 - e), r = D.root, fly = e < 1 ? Math.min(1, (1 - e) * 6) : 0, dx = c.to.x - c.from.x, dz = c.to.z - c.from.z;
   r.position.lerpVectors(c.from, c.to, s); r.position.y = c.to.y + (c.from.y - c.to.y) * Math.pow(1 - s, 1.5) + fly * Math.sin(t * 10) * .08; const turn = Math.atan2(dx, dz); r.rotation.set(-.3 * Math.sin(e * Math.PI) * fly, turn + (c.face - turn) * smooth(.6, 1, e), 0, 'YXZ');

@@ -224,4 +224,4 @@ $('mix').onchange = e => { if (e.target.dataset.g) Snd.sample(e.target.dataset.g
 $('mix').onclick = e => { const g = e.target.dataset.t; if (!g) return; Snd.off[g] = !Snd.off[g]; saveMix(); mixer(); $('mix').querySelector(`[data-t="${g}"]`).focus(); };
 $('mixreset').onclick = () => { Object.assign(Snd.mix, DEFAULT_MIX); for (const g in Snd.off) Snd.off[g] = false; saveMix(); mixer(); };
 mixer(); if (store.gfx !== 'auto') { Gfx.auto = false; Gfx.level = +store.gfx || 0; }
-else if (store.nivel) { const { n, t } = store.nivel, d = Date.now() - t; Gfx.level = Math.min(Gfx.level, Math.max(0, (n | 0) + (d > 6048e5 ? 1 : 0))); } // o que este aparelho aguentou da última vez; depois de uma semana, tenta um nível acima
+else if (store.nivel && store.nivel.v === 2) { /* v 2: medida feita depois de o jogo ficar mais leve; as antigas não valem */ const { n, t, c } = store.nivel, d = Date.now() - t; Gfx.level = Math.min(Gfx.level, Math.max(0, (n | 0) + (d > 6048e5 ? 1 : 0))); Gfx.corte = c && d < 6048e5 ? 1 : 0; } // o que este aparelho aguentou da última vez; depois de uma semana, tenta um nível acima

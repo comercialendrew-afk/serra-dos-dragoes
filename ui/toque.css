@@ -48,8 +48,9 @@ html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-to
 :root:root:root.cel.full:not(.idle) .game #toast,.cel .game:has(#dock[data-m=voo]) #go{display:none!important}
 #optbox header .mini{margin:4px 0 0}
 /* a pista se recolhe num botão com um olho; o balão do tutorial tem preferência */
-:root:root:root.cel #dock .vig{display:none}:root:root:root.cel.full .game #dock.fecha[data-m=dica]{background:none;border:0;box-shadow:none;padding:0;right:auto}#dock.fecha[data-m=dica]>:not(.vig){display:none!important}
+:root:root:root.cel #dock .vig{display:none}:root:root:root.cel.full .game #dock.fecha:is([data-m=dica],[data-m=tropa]){background:none;border:0;box-shadow:none;padding:0;right:auto}:root:root:root.cel #dock.fecha:is([data-m=dica],[data-m=tropa])>:not(.vig){display:none!important}
 :root:root:root.cel #dock.fecha .vig{display:grid;place-items:center;pointer-events:auto;width:56px;height:56px;border-radius:50%;padding:0 0 3px!important}.vig .bi{width:28px;height:28px}
+:root:root:root.cel #dock.fecha[data-m=tropa] .vig{width:46px;height:46px}:root:root:root.cel.full .game:has(#stolen:not(:empty)) #dock[data-m=tropa]{top:calc(80px + var(--st))} /* abaixo do aviso de ovos no chão */
 .cel body:has(#coach:not([hidden])) .inf,.cel body:has(#coach:not([hidden])) #dock[data-m=dica]:not(:has(.coached)){visibility:hidden}
 @media(max-width:400px){:root:root:root.cel.full .game #hud{padding-inline:6px;gap:3px}:root:root:root.cel.full .game #hud .s{font-size:15px;padding:0 7px 0 4px;gap:3px}:root:root:root.cel.full .game #hud .s:has(#wave)::before{content:none}:root:root:root.cel.full .game #hud .s:has(#wave){padding-left:8px}:root:root:root.cel #hud nav{gap:4px}}
 @media(max-width:640px){:root:root .vnovo #vbar>.main:last-child{grid-column:1/-1}}
