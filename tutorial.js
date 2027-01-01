@@ -19,7 +19,7 @@ const Tut = (() => {
     // ---- Fase 2: estratégia ----
     { id: 'missions', when: () => ph(1) && calmNow() && S.wave === 0 && !S.sel, at: () => q('#dock .mini'), t: 'Missões da fase', x: 'São opcionais, mas rendem escamas extras para o Santuário.' },
     { id: 'elements', when: () => ph(1) && calmNow() && S.sel && !S.sel.dragon && S.dragons.length === 1, at: () => q(`#dock [data-buy]:not(.${S.dragons[0].type})`), t: 'Misture os elementos', x: 'Alguns invasores são imunes a fogo, veneno ou gelo. Quem usa um elemento só acaba perdendo.' },
-    { id: 'speed', when: () => ph(1) && S.running && S.wave >= 2 && S.waveT > 2, at: () => q('#speed'), t: 'Com pressa?', x: 'Este botão acelera a batalha. Ao lado fica a pausa.' },
+    { id: 'speed', when: () => ph(1) && S.running && S.wave >= 2 && S.waveT > 2, at: () => q('#speed'), t: 'Com pressa?', get x() { return Anuncio.preso() ? 'Este botão acelera a batalha. Um anúncio libera a velocidade até você fechar o jogo. Ao lado fica a pausa.' : 'Este botão acelera a batalha. Ao lado fica a pausa.'; } },
     { id: 'move', when: () => ph(1) && calmNow() && S.wave >= 2 && S.sel && S.sel.dragon, at: () => q('#dock [data-move]'), t: 'Mude de pedra', x: 'Entre as ondas, o dragão pode voar de graça para outra pedra livre.' },
     // ---- Fase 3: chefe ----
     { id: 'boss', when: () => S.phase && S.phase.boss && calmNow() && S.wave === S.phase.n - 1 && !S.sel, at: () => q('#go'), t: 'O chefe vem aí', x: 'A próxima é a última onda, e o chefe da região vem junto. Gaste seu ouro antes de chamar.' },

@@ -103,7 +103,7 @@ const BASIS = (x, y) => { const m = new THREE.Matrix4(), a = x.clone().normalize
 
 function mateModel(t) {
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g); g.scale.setScalar(TALL[t] || 1.13);
-  const M = { root, g, id: t, height: 2, aim: 0, pull: 0, want: 'idle', play(n) { if (M.want === n) return; M.want = n; if (M.mix) go(n); }, swing() { if (M.mix) once({ thunder: 'sword', night: 'jab', steel: 'sword', tide: 'jab', poison: 'cast', root: 'cast', sand: 'jab', echo: 'cast', magma: 'sword', mirror: 'sword', sun: 'cast' }[t]); }, tick(dt) { if (!M.mix) return; M.mix.update(dt); if (M.after) M.after(dt); } };
+  const M = { root, g, id: t, height: 2, aim: 0, pull: 0, want: 'idle', play(n) { if (M.want === n) return; M.want = n; if (M.mix) go(n); }, swing() { if (M.mix) once({ thunder: 'sword', night: 'jab', steel: 'sword', tide: 'jab', poison: 'cast', root: 'cast', sand: 'jab', echo: 'cast', magma: 'sword', mirror: 'sword', sun: 'cast', fire: 'sword', twin: 'sword', twin2: 'cast', wind: 'cast', crystal: 'sword', aurora: 'cast' }[t]); }, tick(dt) { if (!M.mix) return; M.mix.update(dt); if (M.after) M.after(dt); } };
   let cur = null, shot = null; const go = n => { const a = M.act(n); if (a === cur) return; a.reset().play(); if (cur) a.crossFadeFrom(cur, .22, false); cur = a; };
   const once = n => { if (!n) return; if (shot) shot.stop(); shot = M.act(n); shot.reset(); shot.setLoop(THREE.LoopOnce, 1); shot.setEffectiveTimeScale(ONCE[n] || 1); shot.weight = 6; shot.fadeOut(shot.getClip().duration / (ONCE[n] || 1)); shot.play(); };
   loadMate(t).then(A => {

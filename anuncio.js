@@ -26,6 +26,16 @@ const Anuncio = (() => {
   const serve = c => ligado && vale() && c != null && S.gold < c && pode();
   function ouro() { const p = S.sel; if (vale()) ve(() => { if (S.screen !== 'game' || !vale()) return; S.gold += A.ouro; Snd.play('coin', null, { vol: 1.6 }); if (p) UI.float(p.x, p.y + 2.5, p.z, '+' + A.ouro, '#ffd15a'); Toque.refaz(); }); }
   function escamas() { ve(() => { Camp.data.esc += A.escamas; persist(); Snd.play('coin', null, { vol: 1.6 }); if (S.view === 'sanct' || document.body.dataset.v === 'sanct') sanct(); }); }
+  // ---------- velocidade 2× e 3×: um anúncio libera todas as partidas, até fechar o jogo (fica só na memória) ou voltar noutro dia ----------
+  let solto = '', toque = 0, livre = null; const dia = () => new Date().toDateString();
+  addEventListener('pointerdown', () => { const t = Date.now(); if (solto && solto !== dia()) solto = t - toque < 18e5 ? dia() : ''; toque = t; }, true); // virou o dia jogando sem parar: continua liberado
+  const preso = () => ligado && A.velocidade && !solto && livre !== S.dragons; // S.dragons é uma lista nova a cada partida
+  function veloz() { // devolve true quando a velocidade pode mudar na hora
+    if (!preso()) return true; if (!pode()) { livre = S.dragons; return true; } // sem anúncio para mostrar, a partida fica liberada
+    const era = S.paused, d = document.createElement('dialog'); let quer = false; d.id = 'anun'; d.innerHTML = `<h2>Jogar mais rápido?</h2><p>Veja um anúncio e use a velocidade <b>2× e 3×</b> em todas as partidas, até fechar o jogo.</p><div class="fi"><button class="main" data-s>${IC.play}Ver anúncio</button><button data-n>Agora não</button></div>`;
+    document.body.append(d); pause(true); d.showModal(); d.onclick = e => { const b = e.target.closest('button'); if (b) { quer = 's' in b.dataset; d.close(); } };
+    d.onclose = () => { d.remove(); pause(era); if (quer) ve(() => { solto = dia(); toque = Date.now(); if (S.screen !== 'game') return; S.speed = 2; UI.ctl(); UI.toast('<b>Velocidade liberada</b>2× e 3× em todas as partidas, até fechar o jogo.', 3200); }); }; return false;
+  }
   document.addEventListener('click', e => { if (e.target.closest('[data-anesc]')) escamas(); });
-  return { ligado, teste, pode, ve, vale, serve, ouro, escamas, get vendo() { return vendo; } };
+  return { ligado, teste, pode, ve, vale, serve, ouro, escamas, preso, veloz, get vendo() { return vendo; } };
 })();

@@ -115,7 +115,7 @@ const UI = {
     $('mapinfo').innerHTML = `<p>${m.text} ${modText(m)}</p>${crewRow()}`;
     $('diffs').innerHTML = DIFFS.map((d, i) => `<button data-diff="${i}" aria-pressed="${i === store.diff}">${d.name}</button>`).join(''); $('difftext').textContent = DIFFS[store.diff].text;
   },
-  ctl() { $('full').innerHTML = store.full ? IC.unfull : IC.full; $('full').setAttribute('aria-pressed', !!store.full); $('speed').textContent = S.speed + '×'; $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('camb').hidden = !canFollow(); $('camb').innerHTML = IC.cam; $('camb').setAttribute('aria-pressed', followOn()); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
+  ctl() { $('full').innerHTML = store.full ? IC.unfull : IC.full; $('full').setAttribute('aria-pressed', !!store.full); $('speed').textContent = S.speed + '×'; const pv = Anuncio.preso(); if (pv) Anuncio.pode(); $('speed').classList.toggle('preso', !!pv); $('speed').setAttribute('aria-label', `Velocidade ${S.speed} vezes${pv ? '. Mais rápido com um anúncio' : ''}`); $('pause').innerHTML = S.paused ? IC.play : IC.pause; $('pause').setAttribute('aria-label', S.paused ? 'Retomar' : 'Pausar'); $('pause').classList.toggle('on', S.paused); $('camb').hidden = !canFollow(); $('camb').innerHTML = IC.cam; $('camb').setAttribute('aria-pressed', followOn()); $('paused').hidden = !S.paused || !!document.querySelector('dialog[open]'); },
 };
 $('powers').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const d = world.perches[b.dataset.p].dragon; if (d) usePower(d); } };
 // Galeria: ver as cinco formas de cada dragão
@@ -146,7 +146,7 @@ $('go').onclick = startWave;
 function setFollow(on) { store.follow = on; persist(); if (S.screen === 'game') { if (on) { cam.free = false; goal.wait = 0; } else resetCamera(); } UI.ctl(); } // câmera que segue a tropa: escolha do jogador
 $('camb').onclick = () => { const on = !followOn(); setFollow(on); UI.toast(on ? '<b>Câmera segue a batalha</b>' : '<b>Câmera parada</b>', 1500); };
 $('resc').onclick = e => { const b = e.target.closest('[data-e]'); if (b && rescue(S.ground[b.dataset.e])) { UI.save(); if (!S.sel || S.sel.dragon) UI.dock(); } };
-$('speed').onclick = () => { S.speed = S.speed % 3 + 1; UI.ctl(); };
+$('speed').onclick = () => { if (!Anuncio.veloz()) return; S.speed = S.speed % 3 + 1; UI.ctl(); };
 $('pause').onclick = () => pause(!S.paused);
 let wasPaused = false;
 function openDlg(id) { const cur = document.querySelector('dialog[open]'); if (!cur) wasPaused = S.paused; pause(true); $(id).showModal(); if (cur) cur.close(); UI.ctl(); }
