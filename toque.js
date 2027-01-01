@@ -86,7 +86,7 @@ const Toque = (() => {
 
   // Botão Voltar do Android: fecha o que estiver aberto em vez de sair do jogo
   function volta() {
-    const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { if (d.id === 'end') return true; if (d.id === 'lei' && store.lei !== RITMO.online.termos) return false; d.close(); return true; }
+    const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { if (d.id === 'end') return true; if (d.id === 'lei' && store.lei !== RITMO.online.termos || d.id === 'entrada' && Conta.presa) return false; d.close(); return true; }
     if (S.screen === 'vila') { Vila.volta(); return true; }
     if (S.screen === 'game') { if (S.cine) endScene(); else if (S.moving) UI.select(S.sel); else if (S.sel) UI.select(null); else openOptions(); return true; }
     const v = document.body.dataset.v; if (v === 'thanks') { $('thanksgo').click(); return true; } if (v === 'story') { [...$('story').querySelectorAll('button')].pop()?.click(); return true; } if (v !== 'home' || S.show) { go('home'); return true; } return false;

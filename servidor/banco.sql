@@ -22,5 +22,7 @@ CREATE INDEX IF NOT EXISTS amigos_para ON amigos (para, estado);
 CREATE TABLE IF NOT EXISTS denuncias (de TEXT NOT NULL, alvo TEXT NOT NULL, apelido TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (de, alvo));
 CREATE TABLE IF NOT EXISTS premios (id TEXT PRIMARY KEY, conta TEXT NOT NULL, horas REAL NOT NULL, motivo TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS premios_conta ON premios (conta);
+-- cópia do progresso da campanha, para quem troca de aparelho. Só o dono da conta lê. v: conta as gravações, para um aparelho não apagar o trabalho do outro
+CREATE TABLE IF NOT EXISTS salvos (conta TEXT PRIMARY KEY, dados TEXT NOT NULL, v INTEGER NOT NULL, t INTEGER NOT NULL);
 -- só somas por dia, sem dizer quem
 CREATE TABLE IF NOT EXISTS medida (dia INTEGER NOT NULL, nome TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, nome));

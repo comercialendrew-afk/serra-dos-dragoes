@@ -7,7 +7,7 @@ workers_dev = true
 [vars]
 ORIGEM = "https://comercialendrew-afk.github.io"
 MODO = "real"
-ABERTO = "nao" # "sim" = qualquer pessoa cria conta, sem palavra de convite
+ABERTO = "sim" # "sim" = qualquer pessoa cria conta, sem palavra de convite
 GOOGLE_ID = "226627137093-u1k7365mba8rbe9me2sgeh1n3td0topa.apps.googleusercontent.com" # número público do login do Google (termina em .apps.googleusercontent.com). Vazio = o botão não aparece
 PEDACO = "150" # plano gratuito: 10 ms de cálculo por pedido, então a batalha é conferida em pedaços. No plano pago, apagar esta linha
 

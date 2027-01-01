@@ -102,11 +102,16 @@ function endAct(a) { // devolve true se a campanha cuidou do botão
 // ---------- código de progresso ----------
 const pack = () => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, camp: Camp.data, stars: store.stars, best: store.best }))));
 $('pcopy').onclick = async () => { $('pcode').value = pack(); $('pcode').select(); let ok = false; try { await navigator.clipboard.writeText($('pcode').value); ok = true; } catch (e) {} $('pmsg').textContent = ok ? 'Código copiado. Guarde-o num lugar seguro.' : 'Selecione o código acima e copie.'; };
+// Lê um progresso vindo de fora (código ou servidor), aceitando só o que o jogo conhece
+function lePacote(o) {
+  const c = o.camp; if (o.v !== 1 || !c || typeof c.ph !== 'object' || !Array.isArray(c.eggs)) throw 0; const num = (v, m) => Math.max(0, Math.min(m, Math.floor(+v) || 0)), N = { ph: {}, esc: num(c.esc, 9999), up: {}, sp: {}, eggs: c.eggs.filter(t => TYPES.includes(t)), seen: {}, bond: {}, nests: {}, team: Array.isArray(c.team) ? TYPES.filter(t => c.team.includes(t)) : null, hero: HEROES[c.hero] || c.hero === 'none' ? c.hero : null, pres: { k: /^\d{4}-\d\d-\d\d$/.test((c.pres || {}).k) ? c.pres.k : undefined, n: num((c.pres || {}).n, 6) }, day: { k: /^\d{4}-\d\d-\d\d$/.test((c.day || {}).k) ? c.day.k : undefined, n: num((c.day || {}).n, 9999) } }; for (const t of TYPES) if ((c.bond || {})[t]) N.bond[t] = num(c.bond[t], BOND_MAX); for (const q of NESTS) if ((c.nests || {})[q.id]) N.nests[q.id] = num(c.nests[q.id], 3);
+  PHASES.forEach((f, i) => { const p = c.ph[i]; if (p) N.ph[i] = { e: num(p.e, 10), s: num(p.s, 3), m: [!!(p.m || [])[0], !!(p.m || [])[1]], d: num(p.d, 2) }; }); for (const p of PERKS) N.up[p.id] = num((c.up || {})[p.id], p.max); for (const t of TYPES) if ((c.sp || {})[t]) N.sp[t] = true; for (const k of [...Object.keys(STORY), ...Tut.ids]) if ((c.seen || {})[k]) N.seen[k] = true;
+  return { camp: N, stars: Object.fromEntries(MAPS.map(m => [m.id, num((o.stars || {})[m.id], 3)])) };
+}
 $('pload').onclick = () => {
   try {
-    const o = JSON.parse(decodeURIComponent(escape(atob($('pcode').value.trim())))), c = o.camp; if (o.v !== 1 || !c || typeof c.ph !== 'object' || !Array.isArray(c.eggs)) throw 0; const num = (v, m) => Math.max(0, Math.min(m, Math.floor(+v) || 0)), N = { ph: {}, esc: num(c.esc, 9999), up: {}, sp: {}, eggs: c.eggs.filter(t => TYPES.includes(t)), seen: {}, bond: {}, nests: {}, team: Array.isArray(c.team) ? TYPES.filter(t => c.team.includes(t)) : null, hero: HEROES[c.hero] || c.hero === 'none' ? c.hero : null, pres: { k: /^\d{4}-\d\d-\d\d$/.test((c.pres || {}).k) ? c.pres.k : undefined, n: num((c.pres || {}).n, 6) }, day: { k: /^\d{4}-\d\d-\d\d$/.test((c.day || {}).k) ? c.day.k : undefined, n: num((c.day || {}).n, 9999) } }; for (const t of TYPES) if ((c.bond || {})[t]) N.bond[t] = num(c.bond[t], BOND_MAX); for (const q of NESTS) if ((c.nests || {})[q.id]) N.nests[q.id] = num(c.nests[q.id], 3);
-    PHASES.forEach((f, i) => { const p = c.ph[i]; if (p) N.ph[i] = { e: num(p.e, 10), s: num(p.s, 3), m: [!!(p.m || [])[0], !!(p.m || [])[1]], d: num(p.d, 2) }; }); for (const p of PERKS) N.up[p.id] = num((c.up || {})[p.id], p.max); for (const t of TYPES) if ((c.sp || {})[t]) N.sp[t] = true; for (const k of [...Object.keys(STORY), ...Tut.ids]) if ((c.seen || {})[k]) N.seen[k] = true;
-    Camp.data = N; reopen(); oldEggs(); for (const m of MAPS) { store.stars[m.id] = num((o.stars || {})[m.id], 3); } saveCamp(); $('pmsg').textContent = 'Progresso carregado.'; if (S.screen === 'menu') go('home');
+    const L = lePacote(JSON.parse(decodeURIComponent(escape(atob($('pcode').value.trim())))));
+    Camp.data = L.camp; reopen(); oldEggs(); store.stars = L.stars; store.zero = Date.now(); /* vale mais do que a cópia do servidor */ saveCamp(); $('pmsg').textContent = 'Progresso carregado.'; if (S.screen === 'menu') go('home');
   } catch (e) { $('pmsg').textContent = 'Este código não é válido. Confira se copiou tudo.'; }
 };
 
